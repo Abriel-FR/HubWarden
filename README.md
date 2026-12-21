@@ -140,7 +140,7 @@ Coming next (subject to change):
 - **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.
 - **French interface**.
 - Being studied: French security news (CERT-FR), real screenshots, WinGet package.
-- In progress: code signing (SignPath Foundation application pending).
+- Later: code signing (new SignPath Foundation application once the project is better known).
 
 ## Install
 
@@ -193,8 +193,9 @@ One project per tab (`src/HubWarden.Modules.*`), tests with xUnit v3 (they also 
 ## Code signing policy
 
 **Current status: releases are not code-signed.** Windows SmartScreen may warn you. Check the installer against
-`SHA256SUMS.txt`. We have **applied** (December 2026) for free code signing from the [SignPath Foundation](https://signpath.org/).
-The application is pending: HubWarden is **not** signed today, and this section will say so as soon as it is.
+`SHA256SUMS.txt`. We applied in December 2026 for free code signing from the [SignPath Foundation](https://signpath.org/). The
+application was **declined for now**: the Foundation requires more public visibility than this young project has yet.
+We will apply again once HubWarden is better known. HubWarden is **not** signed today.
 Meanwhile each installer is checked on VirusTotal (link in the release notes).
 
 If accepted, signed releases will carry this mention:
