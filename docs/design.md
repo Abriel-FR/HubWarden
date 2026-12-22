@@ -56,6 +56,14 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 - Tab counters use `InfoBadge` (e.g. driver updates found). Health dots per tab come with the health score (sprint 5).
 - "100% local" card above Settings. NavigationView brushes are overridden in `HubWardenTheme.xaml`.
 
+## Disk page
+Reference: "Disk" board of the design canvas (client feedback 22/12). List and map get all the height left.
+- Header: title + scan status on the left; Choose folder, Scan / Rescan (accent) and a "..." menu (Refresh drives, Export CSV) on the right.
+- Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), no shared background; selected = 2 px Azur outline.
+- Tabs (`SelectorBar`) under the cards. The list and the map (with its legend) each sit in their own card.
+- Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
+- Gauges: `GaugeBar`, 6 px, track `HwGaugeTrackBrush`.
+
 ## Settings pages
 Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2" board of the design canvas.
 - Left sub-menu with one entry per section, selected entry = inset fill + 3 px Azur bar; the content scrolls in one column (max 720 px).

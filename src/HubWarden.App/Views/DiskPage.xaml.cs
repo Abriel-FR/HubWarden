@@ -41,6 +41,37 @@ public sealed partial class DiskPage : Page
 
     private void OnSplitterCommitted(object? sender, EventArgs e) => DiskSplit.Save(DiskSplit.DefaultPath, _treeShare);
 
+    // Equal cards that share the row.
+    private void OnDriveBoxSizeChanged(object sender, SizeChangedEventArgs e) => FitDriveCards();
+
+    private void FitDriveCards()
+    {
+        if (DriveBox.ItemsPanelRoot is ItemsWrapGrid panel && ViewModel is not null)
+        {
+            // The box is one gap wider than the page (see its margin); an item is a card plus its gap.
+            var card = DriveCardLayout.CardWidth(DriveBox.ActualWidth - DriveCardLayout.Gap, ViewModel.Drives.Count);
+            panel.ItemWidth = card + DriveCardLayout.Gap;
+        }
+    }
+
+    // 20 = left and right padding of a line (ItemContainerStyle).
+    private void OnRowListSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel?.Columns.Fit(e.NewSize.Width - 20);
+
+    // Drive cards stay visible on both tabs; the scan buttons only make sense for Space.
+    private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        // Raised once while the page is still loading.
+        if (DuplicatesView is null)
+        {
+            return;
+        }
+
+        var space = !ReferenceEquals(sender.SelectedItem, DuplicatesTab);
+        SpaceView.Visibility = space ? Visibility.Visible : Visibility.Collapsed;
+        SpaceActions.Visibility = SpaceView.Visibility;
+        DuplicatesView.Visibility = space ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     public DiskViewModel ViewModel { get; private set; } = null!;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -203,6 +234,7 @@ public sealed partial class DiskPage : Page
     private void OnRefreshDrives(object sender, RoutedEventArgs e)
     {
         ViewModel.RefreshDrivesCommand.Execute(null);
+        FitDriveCards();
         DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
     }
 

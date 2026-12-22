@@ -73,6 +73,9 @@ public sealed class DiskViewModel : ObservableObject
 
     public ObservableCollection<DriveSummary> Drives { get; } = [];
 
+    /// <summary>Columns of the size tree that fit in the current list width.</summary>
+    public DiskColumns Columns { get; } = new();
+
     /// <summary>Flattened, visible lines of the tree.</summary>
     public ObservableCollection<DiskRowViewModel> Rows { get; } = [];
 
@@ -156,6 +159,7 @@ public sealed class DiskViewModel : ObservableObject
             if (SetProperty(ref _root, value))
             {
                 UpdateTypeBreakdown();
+                OnPropertyChanged(nameof(ScanLabel));
                 ExportCsvCommand.NotifyCanExecuteChanged();
             }
         }
@@ -190,6 +194,13 @@ public sealed class DiskViewModel : ObservableObject
     }
 
     public string? ScanTarget => Folder ?? SelectedDrive?.RootPath;
+
+    /// <summary>Main button: "Rescan" when the result on screen is already the one of the current target.</summary>
+    public string ScanLabel =>
+        Root is { } root && ScanTarget is { } target
+        && string.Equals(Path.TrimEndingDirectorySeparator(root.FullPath), Path.TrimEndingDirectorySeparator(target), StringComparison.OrdinalIgnoreCase)
+            ? "Rescan"
+            : "Scan";
 
     public double Progress
     {
@@ -236,6 +247,7 @@ public sealed class DiskViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(ScanTarget));
         OnPropertyChanged(nameof(ParentTarget));
+        OnPropertyChanged(nameof(ScanLabel));
         ScanCommand.NotifyCanExecuteChanged();
         UpOneLevelCommand.NotifyCanExecuteChanged();
     }
@@ -449,7 +461,7 @@ public sealed class DiskViewModel : ObservableObject
     {
         foreach (var child in Sorted(parent.Children))
         {
-            var row = new DiskRowViewModel(child, depth) { IsExpanded = _expanded.Contains(child) };
+            var row = new DiskRowViewModel(child, depth, Columns) { IsExpanded = _expanded.Contains(child) };
             Rows.Add(row);
             if (row.IsExpanded)
             {
@@ -488,7 +500,7 @@ public sealed class DiskViewModel : ObservableObject
         var insertAt = index + 1;
         foreach (var child in Sorted(row.Node.Children))
         {
-            Rows.Insert(insertAt++, new DiskRowViewModel(child, row.Depth + 1));
+            Rows.Insert(insertAt++, new DiskRowViewModel(child, row.Depth + 1, Columns));
         }
     }
 

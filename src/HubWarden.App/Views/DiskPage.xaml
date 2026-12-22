@@ -15,146 +15,239 @@
       <Setter Property="Padding" Value="0,2" />
       <Setter Property="FontSize" Value="12" />
     </Style>
+
+    <!-- Drive card: a block of its own; Azur outline = selected drive. -->
+    <Style x:Key="DriveCardContainer" TargetType="GridViewItem">
+      <Setter Property="Margin" Value="0,0,16,16" />
+      <Setter Property="Padding" Value="18,14" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="UseSystemFocusVisuals" Value="True" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="GridViewItem">
+            <Grid Background="{ThemeResource HwCardBrush}" CornerRadius="{TemplateBinding CornerRadius}">
+              <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                  <VisualState x:Name="Normal" />
+                  <VisualState x:Name="PointerOver">
+                    <VisualState.Setters>
+                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwIconMutedBrush}" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="Selected">
+                    <VisualState.Setters>
+                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
+                      <Setter Target="Outline.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="PointerOverSelected">
+                    <VisualState.Setters>
+                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
+                      <Setter Target="Outline.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="PressedSelected">
+                    <VisualState.Setters>
+                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
+                      <Setter Target="Outline.BorderThickness" Value="2" />
+                    </VisualState.Setters>
+                  </VisualState>
+                </VisualStateGroup>
+              </VisualStateManager.VisualStateGroups>
+              <ContentPresenter
+                  Margin="{TemplateBinding Padding}"
+                  Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+              <Border
+                  x:Name="Outline"
+                  BorderBrush="{ThemeResource HwCardStrokeBrush}"
+                  BorderThickness="1"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  IsHitTestVisible="False" />
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Page.Resources>
 
-  <!-- Functional layout only: the visual design comes after the UI workshop. -->
-  <Grid Padding="36,24,36,24" RowSpacing="8">
+  <!-- Mockup layout: title + actions, drive cards, Space / Duplicates tabs, then list and map share the rest. -->
+  <Grid Padding="36,24,36,24">
     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel Spacing="4">
-      <TextBlock Text="{x:Bind ViewModel.Title}" Style="{StaticResource TitleTextBlockStyle}" />
-      <TextBlock
-          Text="{x:Bind ViewModel.Description}"
-          Style="{StaticResource BodyTextBlockStyle}"
-          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-    </StackPanel>
+    <Grid ColumnSpacing="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{x:Bind ViewModel.Title}" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock
+            Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Style="{StaticResource BodyTextBlockStyle}"
+            TextWrapping="NoWrap"
+            TextTrimming="CharacterEllipsis"
+            ToolTipService.ToolTip="{x:Bind ViewModel.Status, Mode=OneWay}"
+            Foreground="{ThemeResource HwTextSecondaryBrush}" />
+      </StackPanel>
+      <StackPanel x:Name="SpaceActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Content="Choose folder" Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+        <Button
+            Style="{StaticResource AccentButtonStyle}"
+            MinWidth="88"
+            Content="{x:Bind ViewModel.ScanLabel, Mode=OneWay}"
+            Command="{x:Bind ViewModel.ScanCommand}"
+            Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+        <Button
+            MinWidth="88"
+            Content="Cancel"
+            Command="{x:Bind ViewModel.CancelCommand}"
+            Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+        <Button Padding="8,7" ToolTipService.ToolTip="More actions" AutomationProperties.Name="More actions">
+          <FontIcon Glyph="&#xE712;" FontSize="16" />
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuFlyoutItem
+                  Text="Refresh drives"
+                  Click="OnRefreshDrives"
+                  ToolTipService.ToolTip="Read the drive list and free space again (e.g. after plugging in a USB drive)"
+                  IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                <MenuFlyoutItem.Icon>
+                  <FontIcon Glyph="&#xE72C;" />
+                </MenuFlyoutItem.Icon>
+              </MenuFlyoutItem>
+              <MenuFlyoutItem
+                  Text="Export CSV"
+                  Command="{x:Bind ViewModel.ExportCsvCommand}"
+                  ToolTipService.ToolTip="Save the scan result as a CSV file (opens in Excel)">
+                <MenuFlyoutItem.Icon>
+                  <FontIcon Glyph="&#xEDE1;" />
+                </MenuFlyoutItem.Icon>
+              </MenuFlyoutItem>
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+      </StackPanel>
+    </Grid>
 
-    <Pivot Grid.Row="1">
-      <PivotItem Header="Space">
-        <Grid RowSpacing="16" Padding="0,12,0,0">
+    <!-- D-10: one card per drive, gauge green < 75 %, yellow 75-90 %, red > 90 %. Clicking a card selects the drive.
+         The negative margin cancels the gap after the last card of each row (card width set in code-behind). -->
+    <GridView
+        x:Name="DriveBox"
+        Grid.Row="1"
+        Margin="0,16,-16,-16"
+        Padding="0"
+        ItemsSource="{x:Bind ViewModel.Drives}"
+        ItemContainerStyle="{StaticResource DriveCardContainer}"
+        SelectionMode="Single"
+        SelectionChanged="OnDriveChanged"
+        SizeChanged="OnDriveBoxSizeChanged"
+        IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+        ScrollViewer.VerticalScrollMode="Disabled"
+        AutomationProperties.Name="Drives">
+      <GridView.ItemTemplate>
+        <DataTemplate x:DataType="disk:DriveSummary">
+          <Grid RowSpacing="8" Background="Transparent" ToolTipService.ToolTip="{x:Bind DisplayText}" AutomationProperties.Name="{x:Bind DisplayText}">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock
+                  Grid.Column="1"
+                  Text="{x:Bind StatusText}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  FontWeight="SemiBold"
+                  VerticalAlignment="Center"
+                  Foreground="{ThemeResource HwStatusGoodBrush}"
+                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
+              <TextBlock
+                  Grid.Column="1"
+                  Text="{x:Bind StatusText}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  FontWeight="SemiBold"
+                  VerticalAlignment="Center"
+                  Foreground="{ThemeResource HwStatusWarningBrush}"
+                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
+              <TextBlock
+                  Grid.Column="1"
+                  Text="{x:Bind StatusText}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  FontWeight="SemiBold"
+                  VerticalAlignment="Center"
+                  Foreground="{ThemeResource HwStatusCriticalBrush}"
+                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
+            </Grid>
+            <controls:GaugeBar
+                Grid.Row="1"
+                Value="{x:Bind UsedPercent}"
+                Background="{ThemeResource HwGaugeTrackBrush}"
+                Fill="{ThemeResource HwStatusGoodBrush}"
+                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
+            <controls:GaugeBar
+                Grid.Row="1"
+                Value="{x:Bind UsedPercent}"
+                Background="{ThemeResource HwGaugeTrackBrush}"
+                Fill="{ThemeResource HwStatusWarningBrush}"
+                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
+            <controls:GaugeBar
+                Grid.Row="1"
+                Value="{x:Bind UsedPercent}"
+                Background="{ThemeResource HwGaugeTrackBrush}"
+                Fill="{ThemeResource HwStatusCriticalBrush}"
+                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
+            <TextBlock
+                Grid.Row="2"
+                Text="{x:Bind UsedText}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          </Grid>
+        </DataTemplate>
+      </GridView.ItemTemplate>
+    </GridView>
+
+    <!-- Tabs, with the scan progress drawn over the separator. -->
+    <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Border BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="0,0,0,1" />
+      <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" HorizontalAlignment="Left" SelectionChanged="OnTabChanged">
+        <SelectorBarItem x:Name="SpaceTab" Text="Space" IsSelected="True" />
+        <SelectorBarItem x:Name="DuplicatesTab" Text="Duplicates" />
+      </SelectorBar>
+      <ProgressBar
+          VerticalAlignment="Bottom"
+          Value="{x:Bind ViewModel.Progress, Mode=OneWay}"
+          IsIndeterminate="{x:Bind ViewModel.IsIndeterminate, Mode=OneWay}"
+          Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+    </Grid>
+
+        <Grid x:Name="SpaceView" Grid.Row="3" Margin="0,16,0,0">
           <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <Border Grid.Row="0" Style="{StaticResource CardStyle}">
-            <StackPanel Spacing="12">
-              <!-- D-10: one card per drive, gauge green < 75 %, yellow 75-90 %, red > 90 %. Clicking a card selects the drive. -->
-              <GridView
-                  x:Name="DriveBox"
-                  ItemsSource="{x:Bind ViewModel.Drives}"
-                  SelectionMode="Single"
-                  SelectionChanged="OnDriveChanged"
-                  IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
-                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                  AutomationProperties.Name="Drives">
-                <GridView.ItemTemplate>
-                  <DataTemplate x:DataType="disk:DriveSummary">
-                    <Grid
-                        Width="240"
-                        Padding="14,12"
-                        RowSpacing="8"
-                        CornerRadius="8"
-                        Background="{ThemeResource HwCardInsetBrush}"
-                        ToolTipService.ToolTip="{x:Bind DisplayText}"
-                        AutomationProperties.Name="{x:Bind DisplayText}">
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                      </Grid.RowDefinitions>
-                      <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon Glyph="&#xEDA2;" FontSize="16" Foreground="{ThemeResource HwBrandBrush}" />
-                        <TextBlock Grid.Column="1" Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" Text="{x:Bind UsedPercentText}" FontWeight="SemiBold" />
-                      </Grid>
-                      <Grid Grid.Row="1">
-                        <ProgressBar
-                            Value="{x:Bind UsedPercent}"
-                            Foreground="{ThemeResource HwStatusGoodBrush}"
-                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
-                        <ProgressBar
-                            Value="{x:Bind UsedPercent}"
-                            Foreground="{ThemeResource HwStatusWarningBrush}"
-                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
-                        <ProgressBar
-                            Value="{x:Bind UsedPercent}"
-                            Foreground="{ThemeResource HwStatusCriticalBrush}"
-                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
-                      </Grid>
-                      <TextBlock
-                          Grid.Row="2"
-                          Text="{x:Bind FreeText}"
-                          Style="{StaticResource CaptionTextBlockStyle}"
-                          Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                    </Grid>
-                  </DataTemplate>
-                </GridView.ItemTemplate>
-              </GridView>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Choose a folder..." Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-                <Button
-                    Content="Refresh drives"
-                    Click="OnRefreshDrives"
-                    ToolTipService.ToolTip="Read the drive list and free space again (e.g. after plugging in a USB drive)"
-                    IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-                <Button Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE721;" FontSize="16" />
-                    <TextBlock Text="Scan" />
-                  </StackPanel>
-                </Button>
-                <Button
-                    Content="Cancel"
-                    Command="{x:Bind ViewModel.CancelCommand}"
-                    Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
-                <Button
-                    Command="{x:Bind ViewModel.ExportCsvCommand}"
-                    ToolTipService.ToolTip="Save the scan result as a CSV file (opens in Excel)">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xEDE1;" FontSize="16" />
-                    <TextBlock Text="Export CSV" />
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button
-                    Padding="6,2"
-                    Command="{x:Bind ViewModel.UpOneLevelCommand}"
-                    ToolTipService.ToolTip="Analyze the parent folder"
-                    AutomationProperties.Name="Up one level">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE74A;" FontSize="12" />
-                    <TextBlock Text="Up" Style="{StaticResource CaptionTextBlockStyle}" />
-                  </StackPanel>
-                </Button>
-                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center">
-                  <Run Text="Target:" />
-                  <Run Text="{x:Bind ViewModel.ScanTarget, Mode=OneWay}" FontWeight="SemiBold" />
-                </TextBlock>
-              </StackPanel>
-              <ProgressBar
-                  Value="{x:Bind ViewModel.Progress, Mode=OneWay}"
-                  IsIndeterminate="{x:Bind ViewModel.IsIndeterminate, Mode=OneWay}"
-                  Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
-              <TextBlock
-                  Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                  Style="{StaticResource CaptionTextBlockStyle}"
-                  TextTrimming="CharacterEllipsis"
-                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
-          </Border>
-
           <InfoBar
-              Grid.Row="1"
+              Margin="0,0,0,12"
               Severity="Error"
               IsClosable="False"
               Title="Something went wrong"
@@ -163,52 +256,117 @@
 
           <!-- D-11 (mockup layout): size tree on the left, treemap on the right.
                D-12: the bar between them can be dragged; the split is remembered (code-behind). -->
-          <Grid x:Name="SplitGrid" Grid.Row="2" ColumnSpacing="4">
+          <Grid x:Name="SplitGrid" Grid.Row="1">
             <Grid.ColumnDefinitions>
               <ColumnDefinition x:Name="TreeColumn" Width="3*" MinWidth="360" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition x:Name="MapColumn" Width="2*" MinWidth="200" />
             </Grid.ColumnDefinitions>
+          <Border Style="{StaticResource CardStyle}" Padding="8,12">
           <Grid RowSpacing="4">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Padding="12,0" ColumnSpacing="12">
+            <Grid Padding="8,0" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Button
+                  Width="28"
+                  Height="28"
+                  Padding="0"
+                  Command="{x:Bind ViewModel.UpOneLevelCommand}"
+                  ToolTipService.ToolTip="Up: analyze the parent folder"
+                  AutomationProperties.Name="Up one level">
+                <FontIcon Glyph="&#xE74A;" FontSize="12" />
+              </Button>
+              <TextBlock
+                  Grid.Column="1"
+                  Text="{x:Bind ViewModel.ScanTarget, Mode=OneWay}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  FontWeight="SemiBold"
+                  VerticalAlignment="Center"
+                  TextWrapping="NoWrap"
+                  TextTrimming="CharacterEllipsis"
+                  ToolTipService.ToolTip="{x:Bind ViewModel.ScanTarget, Mode=OneWay}" />
+            </Grid>
+            <!-- Columns are hidden step by step when the list gets narrower: see DiskColumns (same widths and margins as the lines). -->
+            <Grid Grid.Row="1" Padding="8,0,12,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="90" />
-                <ColumnDefinition Width="150" />
-                <ColumnDefinition Width="90" />
-                <ColumnDefinition Width="130" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <Button Content="Name" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Name" />
-              <Button Grid.Column="1" Content="Size" Style="{StaticResource ColumnHeaderButton}" HorizontalAlignment="Right" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" />
-              <Button Grid.Column="2" Content="% of parent" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" />
-              <Button Grid.Column="3" Content="Files" Style="{StaticResource ColumnHeaderButton}" HorizontalAlignment="Right" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Files" />
-              <Button Grid.Column="4" Content="Modified" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Modified" />
+              <Button Grid.Column="1" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Size" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" />
+              <Border Grid.Column="2" Width="60" Margin="12,0,0,0" Visibility="{x:Bind ViewModel.Columns.ShowGauge, Mode=OneWay}" />
+              <Button Grid.Column="3" Width="52" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Share" ToolTipService.ToolTip="% of the parent folder" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" Visibility="{x:Bind ViewModel.Columns.ShowPercent, Mode=OneWay}" />
+              <Button Grid.Column="4" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Files" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Files" Visibility="{x:Bind ViewModel.Columns.ShowFiles, Mode=OneWay}" />
+              <Button Grid.Column="5" Width="130" Margin="12,0,0,0" HorizontalContentAlignment="Left" Content="Modified" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Modified" Visibility="{x:Bind ViewModel.Columns.ShowModified, Mode=OneWay}" />
             </Grid>
             <ListView
                 x:Name="RowList"
-                Grid.Row="1"
+                Grid.Row="2"
                 ItemsSource="{x:Bind ViewModel.Rows}"
                 SelectionMode="Single"
                 SelectionChanged="OnRowSelected"
+                SizeChanged="OnRowListSizeChanged"
                 DoubleTapped="OnRowDoubleTapped">
+              <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                  <Setter Property="Padding" Value="8,0,12,0" />
+                  <Setter Property="MinHeight" Value="36" />
+                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+              </ListView.ItemContainerStyle>
               <ListView.ItemTemplate>
                 <DataTemplate x:DataType="vm:DiskRowViewModel">
-                  <Grid ColumnSpacing="12" Padding="0,4" Background="Transparent" ContextRequested="OnRowContextRequested">
+                  <Grid Padding="0,2" Background="Transparent" ContextRequested="OnRowContextRequested">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="90" />
-                      <ColumnDefinition Width="150" />
-                      <ColumnDefinition Width="90" />
-                      <ColumnDefinition Width="130" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <Border Width="{x:Bind IndentWidth}" />
+                    <!-- The name takes the room left and is trimmed; the other parts keep their size. -->
+                    <Grid ColumnSpacing="6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
                       <!-- Files have no expander: keep the slot empty (a disabled button drew a grey square). -->
-                      <Grid Width="28" Height="28">
+                      <StackPanel Orientation="Horizontal">
+                        <Border Width="{x:Bind IndentWidth}" />
+                        <Grid Width="28" Height="28">
+                          <Button
+                              Width="28"
+                              Height="28"
+                              Padding="0"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Tag="{x:Bind}"
+                              Click="OnToggle"
+                              Visibility="{x:Bind CanExpand}"
+                              AutomationProperties.Name="Expand or collapse">
+                            <FontIcon Glyph="{x:Bind ExpanderGlyph, Mode=OneWay}" FontSize="10" />
+                          </Button>
+                        </Grid>
+                      </StackPanel>
+                      <FontIcon Grid.Column="1" Glyph="{x:Bind IconGlyph}" FontSize="14" />
+                      <TextBlock Grid.Column="2" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind FullPath}" VerticalAlignment="Center" />
+                      <!-- D-09: drill down into this folder without the folder picker. Leaves its room to the name
+                           in a very narrow list (still in the right-click menu). -->
+                      <Border Grid.Column="3" Visibility="{x:Bind Columns.ShowFiles, Mode=OneWay}">
                         <Button
                             Width="28"
                             Height="28"
@@ -216,57 +374,46 @@
                             Background="Transparent"
                             BorderThickness="0"
                             Tag="{x:Bind}"
-                            Click="OnToggle"
-                            Visibility="{x:Bind CanExpand}"
-                            AutomationProperties.Name="Expand or collapse">
-                          <FontIcon Glyph="{x:Bind ExpanderGlyph, Mode=OneWay}" FontSize="10" />
+                            Click="OnAnalyzeFolder"
+                            Visibility="{x:Bind CanAnalyze}"
+                            ToolTipService.ToolTip="Analyze this folder"
+                            AutomationProperties.Name="Analyze this folder">
+                          <FontIcon Glyph="&#xE721;" FontSize="12" Foreground="{ThemeResource HwBrandBrush}" />
                         </Button>
-                      </Grid>
-                      <FontIcon Glyph="{x:Bind IconGlyph}" FontSize="14" />
-                      <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind FullPath}" VerticalAlignment="Center" />
-                      <!-- D-09: drill down into this folder without the folder picker. -->
-                      <Button
-                          Width="28"
-                          Height="28"
-                          Padding="0"
-                          Background="Transparent"
-                          BorderThickness="0"
-                          Tag="{x:Bind}"
-                          Click="OnAnalyzeFolder"
-                          Visibility="{x:Bind CanAnalyze}"
-                          ToolTipService.ToolTip="Analyze this folder"
-                          AutomationProperties.Name="Analyze this folder">
-                        <FontIcon Glyph="&#xE721;" FontSize="12" Foreground="{ThemeResource HwBrandBrush}" />
-                      </Button>
-                    </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{x:Bind SizeText}" HorizontalAlignment="Right" />
-                    <Grid Grid.Column="2" ColumnSpacing="6">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="52" />
-                      </Grid.ColumnDefinitions>
-                      <ProgressBar Value="{x:Bind Percent}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{x:Bind PercentText}" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                      </Border>
                     </Grid>
-                    <TextBlock Grid.Column="3" Text="{x:Bind FilesText}" HorizontalAlignment="Right" />
-                    <TextBlock Grid.Column="4" Text="{x:Bind ModifiedText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Width="80" Margin="12,0,0,0" Text="{x:Bind SizeText}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
+                    <controls:GaugeBar
+                        Grid.Column="2"
+                        Width="60"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Value="{x:Bind Percent}"
+                        Background="{ThemeResource HwGaugeTrackBrush}"
+                        Fill="{ThemeResource HwBrandBrush}"
+                        Visibility="{x:Bind Columns.ShowGauge, Mode=OneWay}" />
+                    <TextBlock Grid.Column="3" Width="52" Margin="12,0,0,0" Text="{x:Bind PercentText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextAlignment="Right" VerticalAlignment="Center" Visibility="{x:Bind Columns.ShowPercent, Mode=OneWay}" />
+                    <TextBlock Grid.Column="4" Width="80" Margin="12,0,0,0" Text="{x:Bind FilesText}" TextAlignment="Right" VerticalAlignment="Center" Visibility="{x:Bind Columns.ShowFiles, Mode=OneWay}" />
+                    <TextBlock Grid.Column="5" Width="130" Margin="12,0,0,0" Text="{x:Bind ModifiedText}" Foreground="{ThemeResource HwTextSecondaryBrush}" VerticalAlignment="Center" Visibility="{x:Bind Columns.ShowModified, Mode=OneWay}" />
                   </Grid>
                 </DataTemplate>
               </ListView.ItemTemplate>
             </ListView>
           </Grid>
+          </Border>
 
           <!-- Treemap: drawn in code-behind (one rectangle per file or folder, colored by file type). -->
           <controls:SplitterBar x:Name="Splitter" Grid.Column="1" Canvas.ZIndex="1" Moved="OnSplitterMoved" Committed="OnSplitterCommitted">
             <Rectangle Width="4" RadiusX="2" RadiusY="2" Margin="0,8" HorizontalAlignment="Center" Fill="{ThemeResource HwCardStrokeBrush}" />
           </controls:SplitterBar>
 
-          <Grid Grid.Column="2" RowSpacing="4">
+          <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="12">
+          <Grid RowSpacing="8">
             <Grid.RowDefinitions>
               <RowDefinition Height="*" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Style="{StaticResource CardStyle}" Padding="0">
+            <Border CornerRadius="8">
               <Grid>
               <Canvas
                   x:Name="TreemapCanvas"
@@ -297,12 +444,11 @@
                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
           </Grid>
+          </Border>
           </Grid>
         </Grid>
-      </PivotItem>
 
-        <PivotItem Header="Duplicates">
-          <Grid RowSpacing="12" Padding="0,12,0,0">
+          <Grid x:Name="DuplicatesView" Grid.Row="3" Margin="0,16,0,0" RowSpacing="12" Visibility="Collapsed">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
@@ -379,7 +525,5 @@
               </ListView.ItemTemplate>
             </ListView>
           </Grid>
-        </PivotItem>
-    </Pivot>
   </Grid>
 </Page>

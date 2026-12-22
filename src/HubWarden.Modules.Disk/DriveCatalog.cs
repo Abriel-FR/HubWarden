@@ -18,6 +18,12 @@ public sealed record DriveSummary(string RootPath, string Label, string Format, 
     /// <summary>e.g. "82 %".</summary>
     public string UsedPercentText => $"{Math.Floor(UsedPercent).ToString("0", System.Globalization.CultureInfo.CurrentCulture)} %";
 
+    /// <summary>Right side of the drive card, e.g. "82 % full" or "Removable · 19 % full".</summary>
+    public string StatusText => IsFixed ? $"{UsedPercentText} full" : $"Removable · {UsedPercentText} full";
+
+    /// <summary>e.g. "356 GB / 476 GB".</summary>
+    public string UsedText => $"{ByteSize.Format(UsedBytes)} / {ByteSize.Format(TotalBytes)}";
+
     /// <summary>e.g. "120 GB free of 476 GB".</summary>
     public string FreeText => $"{ByteSize.Format(FreeBytes)} free of {ByteSize.Format(TotalBytes)}";
 
