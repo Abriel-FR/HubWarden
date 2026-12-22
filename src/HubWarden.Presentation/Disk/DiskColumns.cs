@@ -58,7 +58,7 @@ public sealed class DiskColumns : ObservableObject
     public void Fit(double width)
     {
         // Not measured yet (page hidden): keep the current columns.
-        if (!(width > 0))
+        if (width <= 0)
         {
             return;
         }

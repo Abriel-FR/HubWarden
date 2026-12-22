@@ -6,8 +6,8 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
 }
 '@
-$A=[System.Windows.Automation.AutomationElement]; $P=[System.Windows.Automation.PropertyCondition]; $D=[System.Windows.Automation.TreeScope]::Descendants
-function Find($root,$name){ for($i=0;$i -lt 20;$i++){ $e=$root.FindFirst($D,(New-Object $P($A::NameProperty,$name))); if($e){return $e}; Start-Sleep -Milliseconds 500 }; Write-Host "NOT FOUND $name"; $null }
+$A=[System.Windows.Automation.AutomationElement]; $PC=[System.Windows.Automation.PropertyCondition]; $D=[System.Windows.Automation.TreeScope]::Descendants
+function Find($root,$name){ for($i=0;$i -lt 20;$i++){ $e=$root.FindFirst($D,(New-Object $PC($A::NameProperty,$name))); if($e){return $e}; Start-Sleep -Milliseconds 500 }; Write-Host "NOT FOUND $name"; $null }
 function Act($e){ if(!$e){return}
   $o=$null
   if($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern,[ref]$o)){$o.Select()}
@@ -29,7 +29,7 @@ foreach($split in '0.60','0.45','0.36','0.25'){
   if($first){ Shot $h 1500 900 'before-scan' }
   Act (Find $r 'Scan'); Start-Sleep 2
   if($first){ Shot $h 1500 900 'scanning' }
-  for($i=0;$i -lt 90;$i++){ if($r.FindFirst($D,(New-Object $P($A::NameProperty,'Rescan')))){break}; Start-Sleep 1 }
+  for($i=0;$i -lt 90;$i++){ if($r.FindFirst($D,(New-Object $PC($A::NameProperty,'Rescan')))){break}; Start-Sleep 1 }
   Shot $h 1500 900 "split-$split"
   if($first){ Shot $h 1000 760 'small'; Act (Find $r 'More actions'); Start-Sleep 1; Act (Find $r 'Duplicates'); Shot $h 1500 900 'duplicates' }
   $first=$false

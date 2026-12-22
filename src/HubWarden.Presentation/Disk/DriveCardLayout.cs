@@ -13,7 +13,7 @@ public static class DriveCardLayout
     /// </summary>
     public static double CardWidth(double available, int count)
     {
-        if (!(available > 0) || count <= 0)
+        if (available <= 0 || count <= 0)
         {
             return MinWidth;
         }
