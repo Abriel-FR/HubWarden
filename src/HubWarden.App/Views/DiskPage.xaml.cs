@@ -23,7 +23,13 @@ public sealed partial class DiskPage : Page
     private double ClampSplitPreview(double offset)
     {
         var width = SplitGrid.ActualWidth - Splitter.ActualWidth;
-        return width <= 0 ? 0 : (DiskSplit.Move(_treeShare, offset, width) - _treeShare) * width;
+        if (width <= 0)
+        {
+            return 0;
+        }
+
+        var shown = DiskSplit.Fit(_treeShare, width);
+        return (DiskSplit.Fit(DiskSplit.Move(shown, offset, width), width) - shown) * width;
     }
 
     // Share of the width given to the tree (D-12), remembered between sessions.
@@ -32,12 +38,24 @@ public sealed partial class DiskPage : Page
     private void ApplySplit(double share)
     {
         _treeShare = DiskSplit.Clamp(share);
-        TreeColumn.Width = new GridLength(_treeShare, GridUnitType.Star);
-        MapColumn.Width = new GridLength(1 - _treeShare, GridUnitType.Star);
+        FitSplit();
     }
 
-    private void OnSplitterMoved(object? sender, double delta) =>
-        ApplySplit(DiskSplit.Move(_treeShare, delta, SplitGrid.ActualWidth - Splitter.ActualWidth));
+    // The saved share is kept as is; only what is drawn respects the minimum widths.
+    private void FitSplit()
+    {
+        var shown = DiskSplit.Fit(_treeShare, SplitGrid.ActualWidth - Splitter.ActualWidth);
+        TreeColumn.Width = new GridLength(shown, GridUnitType.Star);
+        MapColumn.Width = new GridLength(1 - shown, GridUnitType.Star);
+    }
+
+    private void OnSplitGridSizeChanged(object sender, SizeChangedEventArgs e) => FitSplit();
+
+    private void OnSplitterMoved(object? sender, double delta)
+    {
+        var width = SplitGrid.ActualWidth - Splitter.ActualWidth;
+        ApplySplit(DiskSplit.Move(DiskSplit.Fit(_treeShare, width), delta, width));
+    }
 
     private void OnSplitterCommitted(object? sender, EventArgs e) => DiskSplit.Save(DiskSplit.DefaultPath, _treeShare);
 
@@ -329,6 +347,7 @@ public sealed partial class DiskPage : Page
 
         var breakdown = ViewModel?.TypeBreakdown ?? [];
         TypeBar.Visibility = breakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TreemapLegend.ItemWidth = breakdown.Count > 0 ? 190 : 120;
         if (breakdown.Count == 0)
         {
             TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));

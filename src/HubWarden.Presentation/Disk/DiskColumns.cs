@@ -17,7 +17,7 @@ public sealed class DiskColumns : ObservableObject
     private const double Modified = 142;
 
     /// <summary>Room kept for the name (arrow and icon included) before a column is allowed in.</summary>
-    public const double MinName = 220;
+    public const double MinName = 180;
 
     /// <summary>List widths from which each column is shown.</summary>
     public const double FilesFrom = MinName + Size + Files;

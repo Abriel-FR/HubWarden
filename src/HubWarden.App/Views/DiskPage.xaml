@@ -227,7 +227,7 @@
       </GridView.ItemTemplate>
     </GridView>
 
-    <!-- Tabs, with the scan progress drawn over the separator. -->
+    <!-- Tabs, with the scan progress just under the separator. -->
     <Grid Grid.Row="2" Margin="0,12,0,0">
       <Border BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="0,0,0,1" />
       <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" HorizontalAlignment="Left" SelectionChanged="OnTabChanged">
@@ -236,6 +236,7 @@
       </SelectorBar>
       <ProgressBar
           VerticalAlignment="Bottom"
+          Margin="0,0,0,-8"
           Value="{x:Bind ViewModel.Progress, Mode=OneWay}"
           IsIndeterminate="{x:Bind ViewModel.IsIndeterminate, Mode=OneWay}"
           Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
@@ -252,15 +253,16 @@
               IsClosable="False"
               Title="Something went wrong"
               Message="{x:Bind ViewModel.Status, Mode=OneWay}"
+              Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
               IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
 
           <!-- D-11 (mockup layout): size tree on the left, treemap on the right.
                D-12: the bar between them can be dragged; the split is remembered (code-behind). -->
-          <Grid x:Name="SplitGrid" Grid.Row="1">
+          <Grid x:Name="SplitGrid" Grid.Row="1" SizeChanged="OnSplitGridSizeChanged">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition x:Name="TreeColumn" Width="3*" MinWidth="360" />
+              <ColumnDefinition x:Name="TreeColumn" Width="3*" />
               <ColumnDefinition Width="Auto" />
-              <ColumnDefinition x:Name="MapColumn" Width="2*" MinWidth="200" />
+              <ColumnDefinition x:Name="MapColumn" Width="2*" />
             </Grid.ColumnDefinitions>
           <Border Style="{StaticResource CardStyle}" Padding="8,12">
           <Grid RowSpacing="4">
@@ -457,7 +459,7 @@
               <StackPanel Spacing="12">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox
-                      MinWidth="360"
+                      MinWidth="240"
                       Header="Folder"
                       Text="{x:Bind ViewModel.Duplicates.Folder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                       IsEnabled="{x:Bind ViewModel.Duplicates.IsIdle, Mode=OneWay}" />

@@ -22,6 +22,24 @@ public static class DiskSplit
     public static double Move(double share, double delta, double total) =>
         total > 0 ? Clamp(share + (delta / total)) : Clamp(share);
 
+    /// <summary>Narrowest list and map, in pixels.</summary>
+    public const double MinTree = 320;
+    public const double MinMap = 220;
+
+    /// <summary>
+    /// Share to draw in a <paramref name="total"/> pixel wide area so neither side gets under its minimum width.
+    /// In an area too small for both, the list wins two thirds.
+    /// </summary>
+    public static double Fit(double share, double total)
+    {
+        if (total <= 0)
+        {
+            return Clamp(share);
+        }
+
+        return total < MinTree + MinMap ? 2.0 / 3 : Math.Clamp(share, MinTree / total, 1 - (MinMap / total));
+    }
+
     public static double Load(string path)
     {
         try

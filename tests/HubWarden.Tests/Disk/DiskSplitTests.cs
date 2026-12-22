@@ -14,6 +14,15 @@ public sealed class DiskSplitTests
         Assert.Equal(0.6, DiskSplit.Move(0.6, 50, 0));
     }
 
+    [Theory]
+    [InlineData(0.6, 1000, 0.6)]
+    [InlineData(0.25, 800, 0.4)] // list kept at 320 px
+    [InlineData(0.8, 800, 0.725)] // map kept at 220 px
+    [InlineData(0.25, 300, 0.667)]
+    [InlineData(0.6, 0, 0.6)]
+    public void Drawn_share_respects_the_minimum_widths(double share, double total, double expected) =>
+        Assert.Equal(expected, DiskSplit.Fit(share, total), 3);
+
     [Fact]
     public void Saved_share_is_read_back_and_bad_files_give_the_default()
     {

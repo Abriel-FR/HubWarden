@@ -2,6 +2,9 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class W {
+  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Ansi)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)] public string n; public short a,b,size,c; public int fields; public int x,y,o,fo; public short color,dup,yr,tt,coll; [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)] public string form; public short lp; public int bpp,w,h,fl,fr,i1,i2,i3,i4,i5,i6,i7,i8; }
+  [DllImport("user32.dll",CharSet=CharSet.Ansi)] public static extern int ChangeDisplaySettingsA(ref DM d,int f);
+  public static int Res(int w,int h){ var d=new DM(); d.size=(short)Marshal.SizeOf(typeof(DM)); d.w=w; d.h=h; d.fields=0x180000; return ChangeDisplaySettingsA(ref d,0); }
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
 }
@@ -20,18 +23,23 @@ function Shot($h,$w,$t,$name){
   $b.Save($m,$c,$q); $s=[Convert]::ToBase64String($m.ToArray())
   Write-Host "SHOT-BEGIN $name"; for($i=0;$i -lt $s.Length;$i+=4000){Write-Host ("SHOT "+$s.Substring($i,[Math]::Min(4000,$s.Length-$i)))}; Write-Host "SHOT-END $name" }
 $dir=Join-Path $env:LOCALAPPDATA HubWarden; New-Item -ItemType Directory -Force $dir | Out-Null
+Write-Host "RES $([W]::Res(1920,1080))"
+Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0
+$n=0
+foreach($d in 'Videos','Videos\Family holidays in the mountains 2025','Videos\Family holidays in the mountains 2025\Original files from the camera','Pictures','Music','Downloads','Documents','Backups'){
+  New-Item -ItemType Directory -Force "D:\$d" | Out-Null
+  foreach($x in 'mp4','jpg','mp3','zip','pdf','iso'){ $n++; fsutil file createnew "D:\$d\File number $n.$x" ((($n*37)%50+1)*4000000) | Out-Null } }
 $first=$true
-foreach($split in '0.60','0.45','0.36','0.25'){
+foreach($split in '0.60','0.45','0.38','0.32','0.25'){
   Set-Content (Join-Path $dir disk-split.txt) $split -NoNewline
-  $p=Start-Process artifacts/publish/x64/HubWarden.exe -PassThru; Start-Sleep 8; $p.Refresh(); $h=$p.MainWindowHandle
+  $p=Start-Process artifacts/publish/x64/HubWarden.exe -PassThru; Start-Sleep 6; $p.Refresh(); $h=$p.MainWindowHandle
   $r=$A::FromHandle($h)
-  Act (Find $r 'Disk usage'); Start-Sleep 2
-  if($first){ Shot $h 1500 900 'before-scan' }
-  Act (Find $r 'Scan'); Start-Sleep 2
-  if($first){ Shot $h 1500 900 'scanning' }
-  for($i=0;$i -lt 90;$i++){ if($r.FindFirst($D,(New-Object $PC($A::NameProperty,'Rescan')))){break}; Start-Sleep 1 }
+  Act (Find $r 'Disk usage'); Start-Sleep 1
+  $card=$r.FindAll($D,(New-Object $PC($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::ListItem))) | ?{$_.Current.Name -like 'D:*'} | select -First 1
+  Act $card; Start-Sleep 1; Act (Find $r 'Scan'); [void](Find $r 'Rescan'); Start-Sleep 1
+  foreach($e in 'Expand or collapse'){ Act (Find $r $e); Start-Sleep 1 }
   Shot $h 1500 900 "split-$split"
-  if($first){ Shot $h 1000 760 'small'; Act (Find $r 'More actions'); Start-Sleep 1; Act (Find $r 'Duplicates'); Shot $h 1500 900 'duplicates' }
+  if($first){ Shot $h 1000 760 'small'; Act (Find $r 'Duplicates'); Shot $h 1500 900 'duplicates' }
   $first=$false
   if($p.HasExited){ Write-Host "EXITED $($p.ExitCode)"; Get-Content (Join-Path $dir crash.log) -ErrorAction SilentlyContinue } else { Stop-Process -Id $p.Id -Force }
 }
