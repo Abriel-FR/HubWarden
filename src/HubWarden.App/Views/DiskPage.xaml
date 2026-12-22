@@ -438,8 +438,10 @@
               <!-- D-05: bar split by file type, filled in code-behind after a scan. -->
               <Grid x:Name="TypeBar" Height="8" CornerRadius="4" Visibility="Collapsed" AutomationProperties.Name="Space by file type" />
               <VariableSizedWrapGrid x:Name="TreemapLegend" Orientation="Horizontal" ItemWidth="190" />
+              <!-- Always one line: a second one would resize the map under the pointer. -->
               <TextBlock
                   x:Name="TreemapInfo"
+                  TextWrapping="NoWrap"
                   Text="Hover the map to see a path, click to find it in the list."
                   Style="{StaticResource CaptionTextBlockStyle}"
                   TextTrimming="CharacterEllipsis"

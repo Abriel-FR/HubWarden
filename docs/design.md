@@ -62,6 +62,7 @@ Reference: "Disk" board of the design canvas (client feedback 22/12). List and m
 - Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), no shared background; selected = 2 px Azur outline.
 - Tabs (`SelectorBar`) under the cards. The list and the map (with its legend) each sit in their own card.
 - Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
+- Line under the map: always one line (a second line would resize the map under the pointer); long paths become `J:\...\folder\file` (`PathShortener`).
 - Gauges: `GaugeBar`, 6 px, track `HwGaugeTrackBrush`.
 
 ## Settings pages

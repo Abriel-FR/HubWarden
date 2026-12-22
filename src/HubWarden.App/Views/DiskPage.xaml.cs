@@ -441,12 +441,38 @@ public sealed partial class DiskPage : Page
         var p = e.GetCurrentPoint(TreemapCanvas).Position;
         if (TreemapLayout.HitTest(_tiles, p.X, p.Y) is { } tile)
         {
-            TreemapInfo.Text = $"{tile.Node.FullPath}  -  {ByteSize.Format(tile.Node.Size)}";
+            ShowTreemapInfo(tile.Node);
         }
     }
 
-    private void OnTreemapPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) =>
+    private void OnTreemapPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        _hoveredNode = null;
         TreemapInfo.Text = "Hover the map to see a path, click to find it in the list.";
+    }
+
+    private DiskNode? _hoveredNode;
+    private TextBlock? _infoProbe;
+
+    // Size first (never trimmed), then the path shortened in the middle to fit on one line.
+    private void ShowTreemapInfo(DiskNode node)
+    {
+        if (ReferenceEquals(node, _hoveredNode))
+        {
+            return;
+        }
+
+        _hoveredNode = node;
+        var probe = _infoProbe ??= new TextBlock { Style = TreemapInfo.Style, TextWrapping = TextWrapping.NoWrap };
+        var size = ByteSize.Format(node.Size);
+        var path = PathShortener.Shorten(node.FullPath, candidate =>
+        {
+            probe.Text = $"{size} · {candidate}";
+            probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            return probe.DesiredSize.Width <= TreemapCanvas.ActualWidth;
+        });
+        TreemapInfo.Text = $"{size} · {path}";
+    }
 
     private void OnTreemapTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
