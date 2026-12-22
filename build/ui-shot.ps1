@@ -25,10 +25,10 @@ function Shot($h,$w,$t,$name){
 $dir=Join-Path $env:LOCALAPPDATA HubWarden; New-Item -ItemType Directory -Force $dir | Out-Null
 Write-Host "RES $([W]::Res(1920,1080))"
 Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize AppsUseLightTheme 0
-$n=0
-foreach($d in 'Videos','Videos\Family holidays in the mountains 2025','Videos\Family holidays in the mountains 2025\Original files from the camera','Pictures','Music','Downloads','Documents','Backups'){
-  New-Item -ItemType Directory -Force "D:\$d" | Out-Null
-  foreach($x in 'mp4','jpg','mp3','zip','pdf','iso'){ $n++; fsutil file createnew "D:\$d\File number $n.$x" ((($n*37)%50+1)*4000000) | Out-Null } }
+$num=0
+foreach($fold in 'Videos','Videos\Family holidays in the mountains 2025','Videos\Family holidays in the mountains 2025\Original files from the camera','Pictures','Music','Downloads','Documents','Backups'){
+  New-Item -ItemType Directory -Force "D:\$fold" | Out-Null
+  foreach($x in 'mp4','jpg','mp3','zip','pdf','iso'){ $num++; fsutil file createnew "D:\$fold\File number $num.$x" ((($num*37)%50+1)*4000000) | Out-Null } }
 $first=$true
 foreach($split in '0.60','0.45','0.38','0.32','0.25'){
   Set-Content (Join-Path $dir disk-split.txt) $split -NoNewline
