@@ -23,7 +23,13 @@ public sealed partial class DiskPage : Page
     private double ClampSplitPreview(double offset)
     {
         var width = SplitGrid.ActualWidth - Splitter.ActualWidth;
-        return width <= 0 ? 0 : (DiskSplit.Move(_treeShare, offset, width) - _treeShare) * width;
+        if (width <= 0)
+        {
+            return 0;
+        }
+
+        var shown = DiskSplit.Fit(_treeShare, width);
+        return (DiskSplit.Fit(DiskSplit.Move(shown, offset, width), width) - shown) * width;
     }
 
     // Share of the width given to the tree (D-12), remembered between sessions.
@@ -32,14 +38,57 @@ public sealed partial class DiskPage : Page
     private void ApplySplit(double share)
     {
         _treeShare = DiskSplit.Clamp(share);
-        TreeColumn.Width = new GridLength(_treeShare, GridUnitType.Star);
-        MapColumn.Width = new GridLength(1 - _treeShare, GridUnitType.Star);
+        FitSplit();
     }
 
-    private void OnSplitterMoved(object? sender, double delta) =>
-        ApplySplit(DiskSplit.Move(_treeShare, delta, SplitGrid.ActualWidth - Splitter.ActualWidth));
+    // The saved share is kept as is; only what is drawn respects the minimum widths.
+    private void FitSplit()
+    {
+        var shown = DiskSplit.Fit(_treeShare, SplitGrid.ActualWidth - Splitter.ActualWidth);
+        TreeColumn.Width = new GridLength(shown, GridUnitType.Star);
+        MapColumn.Width = new GridLength(1 - shown, GridUnitType.Star);
+    }
+
+    private void OnSplitGridSizeChanged(object sender, SizeChangedEventArgs e) => FitSplit();
+
+    private void OnSplitterMoved(object? sender, double delta)
+    {
+        var width = SplitGrid.ActualWidth - Splitter.ActualWidth;
+        ApplySplit(DiskSplit.Move(DiskSplit.Fit(_treeShare, width), delta, width));
+    }
 
     private void OnSplitterCommitted(object? sender, EventArgs e) => DiskSplit.Save(DiskSplit.DefaultPath, _treeShare);
+
+    // Equal cards that share the row.
+    private void OnDriveBoxSizeChanged(object sender, SizeChangedEventArgs e) => FitDriveCards();
+
+    private void FitDriveCards()
+    {
+        if (DriveBox.ItemsPanelRoot is ItemsWrapGrid panel && ViewModel is not null)
+        {
+            // The box is one gap wider than the page (see its margin); an item is a card plus its gap.
+            var card = DriveCardLayout.CardWidth(DriveBox.ActualWidth - DriveCardLayout.Gap, ViewModel.Drives.Count);
+            panel.ItemWidth = card + DriveCardLayout.Gap;
+        }
+    }
+
+    // 20 = left and right padding of a line (ItemContainerStyle).
+    private void OnRowListSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel?.Columns.Fit(e.NewSize.Width - 20);
+
+    // Drive cards stay visible on both tabs; the scan buttons only make sense for Space.
+    private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        // Raised once while the page is still loading.
+        if (DuplicatesView is null)
+        {
+            return;
+        }
+
+        var space = !ReferenceEquals(sender.SelectedItem, DuplicatesTab);
+        SpaceView.Visibility = space ? Visibility.Visible : Visibility.Collapsed;
+        SpaceActions.Visibility = SpaceView.Visibility;
+        DuplicatesView.Visibility = space ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     public DiskViewModel ViewModel { get; private set; } = null!;
 
@@ -203,6 +252,7 @@ public sealed partial class DiskPage : Page
     private void OnRefreshDrives(object sender, RoutedEventArgs e)
     {
         ViewModel.RefreshDrivesCommand.Execute(null);
+        FitDriveCards();
         DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
     }
 
@@ -297,6 +347,7 @@ public sealed partial class DiskPage : Page
 
         var breakdown = ViewModel?.TypeBreakdown ?? [];
         TypeBar.Visibility = breakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TreemapLegend.ItemWidth = breakdown.Count > 0 ? 190 : 120;
         if (breakdown.Count == 0)
         {
             TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));
@@ -390,12 +441,38 @@ public sealed partial class DiskPage : Page
         var p = e.GetCurrentPoint(TreemapCanvas).Position;
         if (TreemapLayout.HitTest(_tiles, p.X, p.Y) is { } tile)
         {
-            TreemapInfo.Text = $"{tile.Node.FullPath}  -  {ByteSize.Format(tile.Node.Size)}";
+            ShowTreemapInfo(tile.Node);
         }
     }
 
-    private void OnTreemapPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) =>
+    private void OnTreemapPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        _hoveredNode = null;
         TreemapInfo.Text = "Hover the map to see a path, click to find it in the list.";
+    }
+
+    private DiskNode? _hoveredNode;
+    private TextBlock? _infoProbe;
+
+    // Size first (never trimmed), then the path shortened in the middle to fit on one line.
+    private void ShowTreemapInfo(DiskNode node)
+    {
+        if (ReferenceEquals(node, _hoveredNode))
+        {
+            return;
+        }
+
+        _hoveredNode = node;
+        var probe = _infoProbe ??= new TextBlock { Style = TreemapInfo.Style, TextWrapping = TextWrapping.NoWrap };
+        var size = ByteSize.Format(node.Size);
+        var path = PathShortener.Shorten(node.FullPath, candidate =>
+        {
+            probe.Text = $"{size} · {candidate}";
+            probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            return probe.DesiredSize.Width <= TreemapCanvas.ActualWidth;
+        });
+        TreemapInfo.Text = $"{size} · {path}";
+    }
 
     private void OnTreemapTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {

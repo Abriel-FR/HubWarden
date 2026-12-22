@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace HubWarden.Presentation.Disk;
 
 /// <summary>One line of the size tree (a file or a folder at a given depth).</summary>
-public sealed class DiskRowViewModel(DiskNode node, int depth) : ObservableObject
+public sealed class DiskRowViewModel(DiskNode node, int depth, DiskColumns? columns = null) : ObservableObject
 {
     private bool _isExpanded;
 
@@ -13,7 +13,11 @@ public sealed class DiskRowViewModel(DiskNode node, int depth) : ObservableObjec
 
     public int Depth { get; } = depth;
 
-    public double IndentWidth => Depth * 20.0;
+    /// <summary>Columns shown for every line, shared by the whole list.</summary>
+    public DiskColumns Columns { get; } = columns ?? new DiskColumns();
+
+    /// <summary>16 px per level, then 4 px from the 7th level so deep names stay readable.</summary>
+    public double IndentWidth => (Math.Min(Depth, 6) * 16.0) + (Math.Max(Depth - 6, 0) * 4.0);
 
     public string Name => Node.Name;
 

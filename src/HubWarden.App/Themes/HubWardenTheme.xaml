@@ -31,6 +31,7 @@
       <SolidColorBrush x:Key="HwCardBrush" Color="#30343C" />
       <SolidColorBrush x:Key="HwCardInsetBrush" Color="#262A31" />
       <SolidColorBrush x:Key="HwCardStrokeBrush" Color="#3A3F48" />
+      <SolidColorBrush x:Key="HwGaugeTrackBrush" Color="#17191D" />
       <SolidColorBrush x:Key="HwTextPrimaryBrush" Color="#F4F5F7" />
       <SolidColorBrush x:Key="HwTextSecondaryBrush" Color="#A3ABB8" />
       <SolidColorBrush x:Key="HwIconMutedBrush" Color="#747D8B" />
@@ -60,6 +61,7 @@
       <SolidColorBrush x:Key="HwCardBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="HwCardInsetBrush" Color="#EEF1F5" />
       <SolidColorBrush x:Key="HwCardStrokeBrush" Color="#E3E7ED" />
+      <SolidColorBrush x:Key="HwGaugeTrackBrush" Color="#DDE2EA" />
       <SolidColorBrush x:Key="HwTextPrimaryBrush" Color="#17191D" />
       <SolidColorBrush x:Key="HwTextSecondaryBrush" Color="#5B6472" />
       <SolidColorBrush x:Key="HwIconMutedBrush" Color="#747D8B" />
@@ -88,6 +90,7 @@
       <SolidColorBrush x:Key="HwCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="HwCardInsetBrush" Color="{ThemeResource SystemColorWindowColor}" />
       <SolidColorBrush x:Key="HwCardStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="HwGaugeTrackBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
       <SolidColorBrush x:Key="HwTextPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="HwTextSecondaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="HwIconMutedBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
