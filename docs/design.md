@@ -72,13 +72,15 @@ FAQ: one `Expander` per question. Links at the bottom: GitHub project, Release n
 Text in `Presentation/Help/HelpContent.cs`, using the button labels of each view: update it when a label changes.
 
 ## Logo
-"H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.
-Bars in Azur, eye in Ice White (dark) or Graphite `#30343C` (light). Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.
-- Sources in `docs/logo/`: `hubwarden-dark.svg`, `hubwarden-light.svg`, `hubwarden-mono.svg` (transparent, 64-unit grid),
-  `geometry.py` (point lists), app icon PNG 512/1024.
-- In-app title bar: `Assets/HubWarden-dark.png` / `HubWarden-light.png`, swapped with the app theme in `MainWindow`.
-- App icon (`Assets/HubWarden.ico`, 16 to 256 px, source `docs/logo/hubwarden-icon.svg`): dark mark on a Titanium Black
-  `#17191D` rounded tile. An unpackaged app gets a single taskbar icon, so it must read on light and dark taskbars.
+"Guardian shield" mark: a two-part shield around an H whose crossbar is a watching eye (replaces the H-Gate mark).
+Shield and eye in Azur gradients, H in silver (dark) or Graphite (light). The blue eye works because the H is no longer
+blue. Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.
+- Sources in `docs/logo/`: `geometry.py` holds the points and palettes and writes every SVG (transparent, 64-unit grid).
+- Two cuts: full from 32 px up, `*-small.svg` at 24 px and below (closed ring, solid eye) so the H stays readable.
+- In-app title bar: `Assets/HubWarden-dark.png` / `HubWarden-light.png`, no background, swapped with the app theme in `MainWindow`.
+- App icon (`Assets/HubWarden.ico`, 16 to 256 px, sources `hubwarden-icon.svg` and `hubwarden-icon-small.svg`): dark mark on
+  a Titanium Black `#17191D` rounded tile. An unpackaged app gets a single taskbar icon, so it must read on light and dark taskbars.
+- Installer: `installer/images/` (side image and header image, one BMP per display scale).
 
 ## Wording
 - English UI, plain words ("Opening a crafted archive can run code on your PC").

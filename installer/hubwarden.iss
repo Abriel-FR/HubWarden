@@ -37,6 +37,9 @@ OutputBaseFilename=HubWarden-Setup-{#AppVersion}-{#Arch}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+; One file per display scale (100, 150, 200 %). The large image is on the last page, the small one on the others.
+WizardImageFile=images\wizard-164.bmp,images\wizard-246.bmp,images\wizard-328.bmp
+WizardSmallImageFile=images\wizard-small-55.bmp,images\wizard-small-83.bmp,images\wizard-small-110.bmp
 CloseApplications=yes
 
 [Languages]
