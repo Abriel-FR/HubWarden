@@ -23,7 +23,9 @@ public sealed class DiskColumns : ObservableObject
     public const double FilesFrom = MinName + Size + Files;
     public const double PercentFrom = FilesFrom + Percent;
     public const double GaugeFrom = PercentFrom + Gauge;
-    public const double ModifiedFrom = GaugeFrom + Modified;
+
+    /// <summary>The date also leaves 60 px more to the name: it is the least useful column.</summary>
+    public const double ModifiedFrom = GaugeFrom + Modified + 60;
 
     private bool _showFiles = true;
     private bool _showPercent = true;
