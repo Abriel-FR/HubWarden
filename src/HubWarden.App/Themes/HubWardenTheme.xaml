@@ -14,15 +14,15 @@
   <Color x:Key="SystemAccentColorDark3">#1B5379</Color>
 
   <!-- Disk treemap, one colour per file family (same in both themes). -->
-  <Color x:Key="HwTreemapVideoColor">#E57D70</Color>
-  <Color x:Key="HwTreemapImageColor">#5FBF8C</Color>
-  <Color x:Key="HwTreemapAudioColor">#B394E0</Color>
-  <Color x:Key="HwTreemapArchiveColor">#DDB053</Color>
-  <Color x:Key="HwTreemapDocumentColor">#6F9BE3</Color>
-  <Color x:Key="HwTreemapProgramColor">#46BDB4</Color>
-  <Color x:Key="HwTreemapDiskImageColor">#D985B5</Color>
-  <Color x:Key="HwTreemapSystemColor">#8E99BF</Color>
-  <Color x:Key="HwTreemapOtherColor">#9AA2AE</Color>
+  <Color x:Key="HwTreemapVideoColor">#E8604F</Color>
+  <Color x:Key="HwTreemapImageColor">#2F9E5B</Color>
+  <Color x:Key="HwTreemapAudioColor">#A97BEA</Color>
+  <Color x:Key="HwTreemapArchiveColor">#E8A93A</Color>
+  <Color x:Key="HwTreemapDocumentColor">#4F86F0</Color>
+  <Color x:Key="HwTreemapProgramColor">#35CFE0</Color>
+  <Color x:Key="HwTreemapDiskImageColor">#F29BD0</Color>
+  <Color x:Key="HwTreemapSystemColor">#B9D93A</Color>
+  <Color x:Key="HwTreemapOtherColor">#858C97</Color>
 
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">

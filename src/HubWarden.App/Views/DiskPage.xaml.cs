@@ -315,15 +315,15 @@ public sealed partial class DiskPage : Page
     // Keep in sync with the HwTreemap*Color tokens in Themes/HubWardenTheme.xaml (docs/design.md).
     private static readonly Dictionary<FileFamily, Windows.UI.Color> FamilyColors = new()
     {
-        [FileFamily.Video] = Windows.UI.Color.FromArgb(255, 0xE5, 0x7D, 0x70),
-        [FileFamily.Image] = Windows.UI.Color.FromArgb(255, 0x5F, 0xBF, 0x8C),
-        [FileFamily.Audio] = Windows.UI.Color.FromArgb(255, 0xB3, 0x94, 0xE0),
-        [FileFamily.Archive] = Windows.UI.Color.FromArgb(255, 0xDD, 0xB0, 0x53),
-        [FileFamily.Document] = Windows.UI.Color.FromArgb(255, 0x6F, 0x9B, 0xE3),
-        [FileFamily.Program] = Windows.UI.Color.FromArgb(255, 0x46, 0xBD, 0xB4),
-        [FileFamily.DiskImage] = Windows.UI.Color.FromArgb(255, 0xD9, 0x85, 0xB5),
-        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0x8E, 0x99, 0xBF),
-        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0x9A, 0xA2, 0xAE),
+        [FileFamily.Video] = Windows.UI.Color.FromArgb(255, 0xE8, 0x60, 0x4F),
+        [FileFamily.Image] = Windows.UI.Color.FromArgb(255, 0x2F, 0x9E, 0x5B),
+        [FileFamily.Audio] = Windows.UI.Color.FromArgb(255, 0xA9, 0x7B, 0xEA),
+        [FileFamily.Archive] = Windows.UI.Color.FromArgb(255, 0xE8, 0xA9, 0x3A),
+        [FileFamily.Document] = Windows.UI.Color.FromArgb(255, 0x4F, 0x86, 0xF0),
+        [FileFamily.Program] = Windows.UI.Color.FromArgb(255, 0x35, 0xCF, 0xE0),
+        [FileFamily.DiskImage] = Windows.UI.Color.FromArgb(255, 0xF2, 0x9B, 0xD0),
+        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0xB9, 0xD9, 0x3A),
+        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0x85, 0x8C, 0x97),
     };
 
     private static Windows.UI.Color FolderColor(int depth) => Windows.UI.Color.FromArgb((byte)(20 + (depth * 12)), 0x80, 0x80, 0x80);

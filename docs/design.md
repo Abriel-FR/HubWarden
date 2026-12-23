@@ -29,8 +29,10 @@ Settings, Help, light theme and logo, on the project's design canvas. XAML token
 Primary button: Azur background with dark text `#0B1A22` (dark theme) or white text (light theme).
 Signal Orange `#F39A43` is kept in the palette but unused for now (it reads as a warning next to status colours).
 
-Treemap file families (both themes): Video `#E57D70`, Image `#5FBF8C`, Audio `#B394E0`, Archive `#DDB053`,
-Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, Other `#9AA2AE`.
+Treemap file families (both themes): Video `#E8604F`, Image `#2F9E5B`, Audio `#A97BEA`, Archive `#E8A93A`,
+Document `#4F86F0`, Program `#35CFE0`, Disk image `#F29BD0`, System `#B9D93A`, Other `#858C97`.
+Chosen to be told apart at a glance: closest pair 11.9 in OKLab distance x100 (4.4 before). Never rely on colour alone:
+the legend and the hover text name each family.
 
 ## Typography
 - Segoe UI Variable (Windows default): body 14 px, page titles 26 px semibold, card titles 16 px semibold.
