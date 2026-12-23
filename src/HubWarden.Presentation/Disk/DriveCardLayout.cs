@@ -4,7 +4,7 @@ namespace HubWarden.Presentation.Disk;
 public static class DriveCardLayout
 {
     public const double Gap = 16;
-    public const double MinWidth = 220;
+    public const double MinWidth = 250;
     public const double MaxWidth = 520;
 
     /// <summary>

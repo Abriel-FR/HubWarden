@@ -45,9 +45,9 @@ public sealed class DiskLayoutTests
     [Theory]
     [InlineData(1000, 3, 322)] // three equal cards and two gaps
     [InlineData(1600, 1, 520)] // a single drive does not stretch over the whole page
-    [InlineData(500, 3, 242)] // two per row, the third one below
+    [InlineData(520, 3, 252)] // two per row, the third one below
     [InlineData(150, 2, 150)] // tiny page: never wider than the row
-    [InlineData(0, 3, 220)]
+    [InlineData(0, 3, 250)]
     public void Drive_cards_share_the_row(double available, int count, double expected) =>
         Assert.Equal(expected, DriveCardLayout.CardWidth(available, count));
 
