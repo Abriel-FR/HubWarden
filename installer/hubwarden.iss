@@ -41,6 +41,8 @@ WizardStyle=modern
 WizardImageFile=images\wizard-164.bmp,images\wizard-246.bmp,images\wizard-328.bmp
 WizardSmallImageFile=images\wizard-small-55.bmp,images\wizard-small-83.bmp,images\wizard-small-110.bmp
 CloseApplications=yes
+; No file association here: this makes Explorer refresh its icons, or it can keep showing a cached old one after an upgrade.
+ChangesAssociations=yes
 
 [Languages]
 ; The privacy summary is shown before installing (SignPath Foundation terms; our own transparency rule).
@@ -66,8 +68,8 @@ Type: filesandordirs; Name: "{app}\??-????"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\HubWarden"; Filename: "{app}\HubWarden.exe"
-Name: "{autodesktop}\HubWarden"; Filename: "{app}\HubWarden.exe"; Tasks: desktopicon
+Name: "{autoprograms}\HubWarden"; Filename: "{app}\HubWarden.exe"; IconFilename: "{app}\Assets\HubWarden.ico"
+Name: "{autodesktop}\HubWarden"; Filename: "{app}\HubWarden.exe"; IconFilename: "{app}\Assets\HubWarden.ico"; Tasks: desktopicon
 
 [Run]
 ; runasoriginaluser: the app must start without admin rights after setup.
