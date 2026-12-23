@@ -111,6 +111,23 @@ public static class HealthScore
             Fresh("disk", null);
         }
 
+        if (snapshot.Drives is { } drives && now - drives.CheckedAt <= StaleAfter)
+        {
+            // Partitions of one drive share its state: name them together and count them once.
+            var worst = drives.Worst;
+            var names = string.Join(", ", drives.Drives.Where(d => d.State == worst).Select(d => d.Root.TrimEnd('\\')));
+            if (worst == DriveHealthState.Critical)
+            {
+                Add(actions, "disk", $"Back up your files on {names} now: the drive has a serious problem", 25);
+                kinds["disk"] = "Critical";
+            }
+            else if (worst == DriveHealthState.Watch)
+            {
+                Add(actions, "disk", $"Keep an eye on the health of {names}", 5);
+                kinds["disk"] = kinds["disk"] == "Critical" ? "Critical" : "Warning";
+            }
+        }
+
         if (snapshot.Security is { } security && Fresh("security", security.CheckedAt))
         {
             foreach (var check in security.Checks)

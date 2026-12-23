@@ -4,8 +4,8 @@ using HubWarden.Modules.Disk;
 
 namespace HubWarden.Presentation.Disk;
 
-/// <summary>One value of the health details, e.g. "Temperature" / "41 °C".</summary>
-public sealed record DriveFact(string Label, string Value);
+/// <summary>One value of the health details, e.g. "Temperature" / "41 °C", with a small gauge (0 to 100) when <paramref name="GaugeKind"/> is set.</summary>
+public sealed record DriveFact(string Label, string Value, double Gauge = 0, string GaugeKind = "");
 
 /// <summary>
 /// Words for the health of a drive. Agreed with the client: precise and calm, "back up now" only when the drive
@@ -109,7 +109,7 @@ public static class DriveHealthText
         var culture = CultureInfo.CurrentCulture;
         return
         [
-            new("Wear", $"{log.WearPercent} % used"),
+            new("Wear", $"{log.WearPercent} % used", Math.Min(100, log.WearPercent), IsWorn(health) ? "Warning" : "Good"),
             new("Temperature", log.TemperatureCelsius is { } celsius ? $"{celsius} °C" : "Not reported"),
             new("Powered on", $"{log.PowerOnHours.ToString("N0", culture)} h"),
             new("Data written", ByteSize.Format((long)Math.Min(log.BytesWritten, 1e18))),

@@ -26,6 +26,7 @@ public sealed class HomeViewModel : ObservableObject
     private readonly HomeChecks _checks;
     private readonly string _cachePath;
     private readonly TimeProvider _clock;
+    private readonly Func<IReadOnlyList<DriveHealthItem>>? _drives;
     private HealthSnapshot _snapshot = new();
     private MachineInfo? _machine;
     private bool _isRefreshing;
@@ -34,7 +35,7 @@ public sealed class HomeViewModel : ObservableObject
     private readonly string? _folderHistoryPath;
     private IReadOnlyList<DriveFolders> _folderHistory = [];
 
-    public HomeViewModel(ISystemInfo system, TimeProvider clock)
+    public HomeViewModel(ISystemInfo system, TimeProvider clock, IDriveHealthReader drives)
         : this(
             system,
             clock,
@@ -44,12 +45,14 @@ public sealed class HomeViewModel : ObservableObject
                 ct => HomeSources.ReadVulnerabilitiesAsync(clock, ct),
                 (p, ct) => HomeSources.ReadDiskAsync(clock, p, ct)),
             HealthStore.DefaultPath,
-            FolderHistory.DefaultPath)
+            FolderHistory.DefaultPath,
+            () => HomeSources.ReadDrives(drives))
     {
     }
 
-    public HomeViewModel(ISystemInfo system, TimeProvider clock, HomeChecks checks, string cachePath, string? folderHistoryPath = null)
+    public HomeViewModel(ISystemInfo system, TimeProvider clock, HomeChecks checks, string cachePath, string? folderHistoryPath = null, Func<IReadOnlyList<DriveHealthItem>>? drives = null)
     {
+        _drives = drives;
         _folderHistoryPath = folderHistoryPath;
         _system = system;
         _clock = clock;
@@ -300,9 +303,32 @@ public sealed class HomeViewModel : ObservableObject
 
     public string DiskUsedLabel => $"{DiskRoot} used";
 
-    public string DiskState => Snapshot.Disk is null ? "Not checked yet" : Snapshot.Disk.UsedRatio >= 0.9 ? "Almost full" : "OK";
+    /// <summary>A drive in trouble comes first, then a full one.</summary>
+    public string DiskState => DrivesWorst == DriveHealthState.Critical ? "Back up now"
+        : Snapshot.Disk?.UsedRatio >= 0.9 ? "Almost full"
+        : DrivesWorst == DriveHealthState.Watch ? "Worth watching"
+        : Snapshot.Disk is null ? "Not checked yet"
+        : "OK";
 
-    public string DiskKind => Snapshot.Disk is null ? "Neutral" : Snapshot.Disk.UsedRatio >= 0.9 ? "Warning" : "Good";
+    public string DiskKind => DrivesWorst == DriveHealthState.Critical ? "Critical"
+        : Snapshot.Disk?.UsedRatio >= 0.9 || DrivesWorst == DriveHealthState.Watch ? "Warning"
+        : Snapshot.Disk is null ? "Neutral"
+        : "Good";
+
+    /// <summary>"Healthy" when every drive that answers is fine; otherwise the letter and state of the worst one.</summary>
+    public string DriveHealthValue => Snapshot.Drives?.Drives.MaxBy(d => d.State) switch
+    {
+        null => "–",
+        { State: DriveHealthState.NotReported } => "Not reported",
+        { State: DriveHealthState.Healthy } => "Healthy",
+        { State: DriveHealthState.Critical } d => $"{d.Root.TrimEnd('\\')} serious problem",
+        { } d => $"{d.Root.TrimEnd('\\')} worth watching",
+    };
+
+    /// <summary>One line per drive, e.g. "C: Healthy · 41 °C".</summary>
+    public string DriveHealthDetail => string.Join('\n', (Snapshot.Drives?.Drives ?? []).Select(d => $"{d.Root.TrimEnd('\\')} {d.Line}"));
+
+    private DriveHealthState DrivesWorst => Snapshot.Drives?.Worst ?? DriveHealthState.NotReported;
 
     public IReadOnlyList<FolderRow> TopFolders
     {
@@ -465,7 +491,11 @@ public sealed class HomeViewModel : ObservableObject
         }
 
         var cached = await Task.Run(() => HealthStore.Load(_cachePath)).ConfigureAwait(true);
-        Snapshot = cached with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? cached.Security };
+        Snapshot = cached with
+        {
+            Security = await ReadSecurityAsync().ConfigureAwait(true) ?? cached.Security,
+            Drives = await ReadDrivesAsync().ConfigureAwait(true) ?? cached.Drives,
+        };
         if (LastCheck is null)
         {
             await RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -493,6 +523,10 @@ public sealed class HomeViewModel : ObservableObject
         {
             Status = "Checking Windows protections...";
             snapshot = snapshot with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? snapshot.Security };
+            Snapshot = snapshot;
+
+            Status = "Asking the drives for their health...";
+            snapshot = snapshot with { Drives = await ReadDrivesAsync().ConfigureAwait(true) ?? snapshot.Drives };
             Snapshot = snapshot;
 
             Status = "Checking drivers...";
@@ -562,6 +596,26 @@ public sealed class HomeViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             AppLog.Current.Error("home", "security check failed", e);
+            return null;
+        }
+    }
+
+    private async Task<DrivesHealth?> ReadDrivesAsync()
+    {
+        if (_drives is not { } read)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new DrivesHealth(_clock.GetUtcNow(), await Task.Run(read).ConfigureAwait(true));
+        }
+#pragma warning disable CA1031 // Shown as "–" instead of crashing the page.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            AppLog.Current.Error("home", "drive health check failed", e);
             return null;
         }
     }
