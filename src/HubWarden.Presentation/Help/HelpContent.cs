@@ -45,7 +45,7 @@ internal static class HelpContent
                 "The suggested actions (Free up space, Review drivers, See vulnerabilities, Review entries) open the right tab."),
         ], []),
 
-        new(G, "Disk: space and duplicates", "Find what takes up space, like a map of your drives, and remove duplicate files safely.", [
+        new(G, "Disk: space, duplicates and clean-up", "Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely.", [
             Steps("Analyse a drive or a folder (Space tab)",
                 "Pick a drive card at the top (green under 75 %, yellow up to 90 %, red above), or Choose folder at the top right.",
                 "Choose Scan (Rescan once it has been analysed). A drive of several hundred GB takes about a minute, without administrator rights.",
@@ -68,6 +68,17 @@ internal static class HelpContent
                 "Files are grouped only when they have the same size and the same content (SHA-256 fingerprint), never by name alone.",
                 "Select files one by one, or use Select all but the newest / Select all but the oldest. Clear selection starts again.",
                 "Move selected to Recycle Bin. Nothing is deleted for good: you can restore from the Recycle Bin."),
+            Steps("Clean up temporary files (Clean-up tab)",
+                "Open the tab: HubWarden lists old temporary files by type. This only reads, nothing is moved.",
+                "Choose a type to see its folder and its largest items on the right.",
+                "Tick the types you accept. HubWarden remembers them, except the Recycle Bin, which starts unticked every time.",
+                "Choose Clean up, then confirm. The files go to the Recycle Bin: the space is freed when you empty it.",
+                "Empty Recycle Bin deletes its content for good, on all drives. HubWarden always asks first."),
+            Bullets("What the clean-up leaves alone",
+                "Temporary files, crash files and error reports changed in the last 7 days, and files in use by an app.",
+                "Browser data: it sits next to your saved passwords. Use the browser's own settings to clear its cache.",
+                "Documents and Downloads. Windows Update leftovers need administrator rights: use Open storage settings.",
+                "Graphics caches are safe to clean, but games may load slowly the first time. That is why they start unticked."),
             Bullets("Good to know",
                 "Drives without a Recycle Bin are refused for removal.",
                 "Cloud-only OneDrive files are never downloaded by a scan or a duplicate search. System files are left out of duplicates."),

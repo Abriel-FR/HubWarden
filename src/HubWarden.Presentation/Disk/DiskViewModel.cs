@@ -41,6 +41,7 @@ public sealed class DiskViewModel : ObservableObject
         Title = module.Title;
         Description = module.Description;
         Cleanup = cleanup;
+        cleanup.SpaceFreed += (_, _) => RefreshDrivesCommand.Execute(null);
     }
 
     public DiskViewModel(

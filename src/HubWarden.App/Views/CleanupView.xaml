@@ -21,7 +21,14 @@
         Severity="Success"
         IsClosable="False"
         IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
-        Message="{x:Bind ViewModel.ResultMessage, Mode=OneWay}" />
+        Message="{x:Bind ViewModel.ResultMessage, Mode=OneWay}">
+      <InfoBar.ActionButton>
+        <Button
+            Content="Empty Recycle Bin..."
+            Command="{x:Bind ViewModel.EmptyRecycleBinCommand}"
+            Visibility="{x:Bind ViewModel.CanEmptyRecycleBin, Mode=OneWay}" />
+      </InfoBar.ActionButton>
+    </InfoBar>
 
     <Border Grid.Row="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="12">
       <Grid RowSpacing="8">
@@ -29,6 +36,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid ColumnSpacing="12" Padding="8,0,4,0">
@@ -88,7 +96,16 @@
           </ListView.ItemTemplate>
         </ListView>
 
-        <Border Grid.Row="3" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="4" Padding="8,0,0,0">
+          <TextBlock
+              Text="Windows Update leftovers need admin rights: left to Windows."
+              Style="{StaticResource CaptionTextBlockStyle}"
+              VerticalAlignment="Center"
+              Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <HyperlinkButton Content="Open storage settings" FontSize="12" Padding="4,2" NavigateUri="ms-settings:storagesense" />
+        </StackPanel>
+
+        <Border Grid.Row="4" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">
           <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -97,7 +114,7 @@
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontWeight="SemiBold" />
               <TextBlock
-                  Text="Moved to the Recycle Bin. Your choices are remembered."
+                  Text="Nothing moves without your confirmation. Your choices are remembered."
                   Style="{StaticResource CaptionTextBlockStyle}"
                   TextWrapping="Wrap"
                   Foreground="{ThemeResource HwTextSecondaryBrush}" />

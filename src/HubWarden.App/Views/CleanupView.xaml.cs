@@ -37,14 +37,14 @@ public sealed partial class CleanupView : UserControl
         }
     }
 
-    private async Task<bool> ConfirmAsync(string details)
+    private async Task<bool> ConfirmAsync(CleanupQuestion question)
     {
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Move these files to the Recycle Bin?",
-            Content = details,
-            PrimaryButtonText = "Move to Recycle Bin",
+            Title = question.Title,
+            Content = question.Text,
+            PrimaryButtonText = question.Yes,
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
         };

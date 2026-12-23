@@ -16,9 +16,25 @@ public class CleanupViewModelTests
     {
         public int Moves { get; private set; }
 
+        public RecycleBinContent? Content { get; set; }
+
+        public List<string> Log { get; } = [];
+
+        public RecycleBinContent? Read() => Content;
+
+        public bool Empty()
+        {
+            Log.Add("empty");
+            Content = new RecycleBinContent(0, 0);
+            return true;
+        }
+
+        public void Open() => Log.Add("open");
+
         public RecycleOutcome Move(string path)
         {
             Moves++;
+            Log.Add("move");
             File.Delete(path);
             return RecycleOutcome.Recycled;
         }
@@ -136,7 +152,7 @@ public class CleanupViewModelTests
         string? asked = null;
         vm.ConfirmAsync = text =>
         {
-            asked = text;
+            asked = text.Text;
             return Task.FromResult(true);
         };
 
@@ -162,5 +178,58 @@ public class CleanupViewModelTests
         vm.RevealCommand.Execute(null);
 
         Assert.Equal(Path.Join(s.Tree.Root, "temp"), s.Shell.Revealed);
+    }
+
+    [Fact]
+    public async Task Recycle_bin_is_emptied_first_and_its_tick_is_never_remembered()
+    {
+        using var s = new Setup();
+        s.Tree.File("temp/a.tmp", 1024);
+        s.Bin.Content = new RecycleBinContent(4096, 3);
+        var vm = s.Create();
+        await vm.ShowAsync();
+        var bin = vm.Rows[^1];
+        Assert.True(bin.IsRecycleBin);
+        Assert.False(bin.IsSelected);
+        bin.IsSelected = true;
+        var again = s.Create();
+        await again.ShowAsync();
+        Assert.False(again.Rows[^1].IsSelected);
+
+        CleanupQuestion? asked = null;
+        vm.ConfirmAsync = q =>
+        {
+            asked = q;
+            return Task.FromResult(true);
+        };
+        await vm.CleanCommand.ExecuteAsync(null);
+
+        Assert.Equal(["empty", "move"], s.Bin.Log);
+        Assert.Equal("Empty and clean up", asked?.Yes);
+        Assert.Contains("Deleted for good", asked?.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Recycle Bin emptied, 4.0 KB freed. 1.0 KB moved", vm.ResultMessage, StringComparison.Ordinal);
+        Assert.False(vm.Rows[^1].IsSelected);
+    }
+
+    [Fact]
+    public async Task Emptying_the_bin_after_a_clean_up_asks_first()
+    {
+        using var s = new Setup();
+        s.Bin.Content = new RecycleBinContent(4096, 3);
+        var vm = s.Create();
+        await vm.ShowAsync();
+        Assert.True(vm.CanEmptyRecycleBin);
+
+        var refreshed = 0;
+        vm.SpaceFreed += (_, _) => refreshed++;
+        vm.ConfirmAsync = _ => Task.FromResult(false);
+        await vm.EmptyRecycleBinCommand.ExecuteAsync(null);
+        Assert.Empty(s.Bin.Log);
+
+        vm.ConfirmAsync = q => Task.FromResult(q.Yes == "Empty for good");
+        await vm.EmptyRecycleBinCommand.ExecuteAsync(null);
+        Assert.Equal(["empty"], s.Bin.Log);
+        Assert.False(vm.CanEmptyRecycleBin);
+        Assert.Equal(1, refreshed);
     }
 }
