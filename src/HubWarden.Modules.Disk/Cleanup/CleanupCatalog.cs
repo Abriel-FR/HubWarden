@@ -39,8 +39,8 @@ public static class CleanupCatalog
             return [];
         }
 
-        string Local(params ReadOnlySpan<string> parts) => Path.Join(localAppData, Path.Combine(parts));
-        string LocalLow(params ReadOnlySpan<string> parts) => Path.Join(userProfile, "AppData", "LocalLow", Path.Combine(parts));
+        string Local(params ReadOnlySpan<string> parts) => Path.Join(localAppData, Path.Join(parts));
+        string LocalLow(params ReadOnlySpan<string> parts) => Path.Join(userProfile, "AppData", "LocalLow", Path.Join(parts));
         const string rebuilt = "Rebuilt automatically. Games may load slowly the first time.";
 
         return
