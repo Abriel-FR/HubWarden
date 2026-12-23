@@ -34,12 +34,13 @@ public sealed class DiskViewModel : ObservableObject
     private readonly string? _folderHistoryPath;
     private readonly IDriveHealthReader? _health;
 
-    public DiskViewModel(DiskModule module, IShellFileService shell, IDriveHealthReader health)
+    public DiskViewModel(DiskModule module, IShellFileService shell, IDriveHealthReader health, CleanupViewModel cleanup)
         : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser(), FolderHistory.DefaultPath, health)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
         Description = module.Description;
+        Cleanup = cleanup;
     }
 
     public DiskViewModel(
@@ -140,6 +141,9 @@ public sealed class DiskViewModel : ObservableObject
 
     /// <summary>"Duplicates" part of the tab.</summary>
     public DuplicatesViewModel Duplicates { get; }
+
+    /// <summary>"Clean-up" part of the tab. Null in tests of the other parts.</summary>
+    public CleanupViewModel? Cleanup { get; }
 
     public IRelayCommand<DiskRowViewModel> RevealCommand { get; }
 

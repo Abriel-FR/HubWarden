@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="HubWarden.App.Views.CleanupView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:HubWarden.Presentation.Disk">
+
+  <!-- Left: one box per type of data. Right: what the highlighted type holds. -->
+  <Grid ColumnSpacing="16" RowSpacing="12">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="3*" />
+      <ColumnDefinition Width="2*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <InfoBar
+        Grid.ColumnSpan="2"
+        Severity="Success"
+        IsClosable="False"
+        IsOpen="{x:Bind ViewModel.HasResult, Mode=OneWay}"
+        Message="{x:Bind ViewModel.ResultMessage, Mode=OneWay}" />
+
+    <Border Grid.Row="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="12">
+      <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="12" Padding="8,0,4,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock
+              Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+              VerticalAlignment="Center"
+              TextTrimming="CharacterEllipsis"
+              ToolTipService.ToolTip="{x:Bind ViewModel.Status, Mode=OneWay}"
+              Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <Button Grid.Column="1" Content="Analyze again" Command="{x:Bind ViewModel.AnalyzeCommand}" Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+          <Button Grid.Column="1" Content="Stop" Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+        </Grid>
+        <ProgressBar Grid.Row="1" Value="{x:Bind ViewModel.Progress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+
+        <ListView
+            Grid.Row="2"
+            ItemsSource="{x:Bind ViewModel.Rows}"
+            SelectionMode="Single"
+            IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+            SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=OneWay}"
+            SelectionChanged="OnRowSelected">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+              <Setter Property="Padding" Value="12,6" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="vm:CleanupRowViewModel">
+              <StackPanel>
+                <TextBlock
+                    Text="{x:Bind GroupHeader}"
+                    Margin="0,2,0,6"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource HwTextSecondaryBrush}"
+                    Visibility="{x:Bind HasGroupHeader}" />
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <CheckBox MinWidth="0" VerticalAlignment="Center" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Title}" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Bind Description}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+
+        <Border Grid.Row="3" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">
+          <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontWeight="SemiBold" />
+              <TextBlock
+                  Text="Moved to the Recycle Bin. Your choices are remembered."
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  TextWrapping="Wrap"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                Style="{StaticResource AccentButtonStyle}"
+                VerticalAlignment="Center"
+                Content="{x:Bind ViewModel.CleanLabel, Mode=OneWay}"
+                Command="{x:Bind ViewModel.CleanCommand}" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="18,16">
+      <Grid RowSpacing="12" Visibility="{x:Bind ViewModel.HasSelectedRow, Mode=OneWay}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Spacing="4">
+          <TextBlock Text="{x:Bind ViewModel.SelectedRow.Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+          <TextBlock
+              Text="{x:Bind ViewModel.SelectedRow.FoldersText, Mode=OneWay}"
+              Style="{StaticResource CaptionTextBlockStyle}"
+              TextWrapping="NoWrap"
+              TextTrimming="CharacterEllipsis"
+              IsTextSelectionEnabled="True"
+              ToolTipService.ToolTip="{x:Bind ViewModel.SelectedRow.FoldersText, Mode=OneWay}"
+              Foreground="{ThemeResource HwTextSecondaryBrush}" />
+        </StackPanel>
+        <Grid Grid.Row="1" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="12,8">
+            <StackPanel>
+              <TextBlock Text="To clean" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.CleanText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.FilesText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="1" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="12,8">
+            <StackPanel>
+              <TextBlock Text="Kept" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.KeptText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <TextBlock Text="Too recent or unsure" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+        <ScrollViewer Grid.Row="2">
+          <StackPanel Visibility="{x:Bind ViewModel.SelectedRow.HasItems, Mode=OneWay}">
+            <TextBlock Text="Largest items" Margin="0,0,0,6" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedRow.Largest, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CleanupItemRow">
+                  <Border BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="68" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+                      <TextBlock Grid.Column="1" Text="{x:Bind AgeText}" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                      <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Row="3" Content="Show in File Explorer" Command="{x:Bind ViewModel.RevealCommand}" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

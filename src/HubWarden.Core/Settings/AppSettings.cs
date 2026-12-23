@@ -19,6 +19,9 @@ public sealed record AppSettings
 
     /// <summary>When on, HubWarden downloads nothing at all (security data, new version).</summary>
     public bool OfflineMode { get; init; }
+
+    /// <summary>Clean-up types the user ticked (comma separated ids). Null: never chosen, use the defaults.</summary>
+    public string? CleanupTypes { get; init; }
 }
 
 /// <summary>

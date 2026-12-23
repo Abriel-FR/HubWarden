@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:HubWarden.App.Controls"
+    xmlns:local="using:HubWarden.App.Views"
     xmlns:vm="using:HubWarden.Presentation.Disk"
     Background="Transparent">
 
@@ -79,7 +80,7 @@
     </Style>
   </Page.Resources>
 
-  <!-- Mockup layout: title + actions, drive cards, Space / Duplicates tabs, then list and map share the rest. -->
+  <!-- Mockup layout: title + actions, drive cards, Space / Duplicates / Clean-up tabs, then list and map share the rest. -->
   <Grid Padding="36,24,36,24">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -348,6 +349,7 @@
       <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" HorizontalAlignment="Left" SelectionChanged="OnTabChanged">
         <SelectorBarItem x:Name="SpaceTab" Text="Space" IsSelected="True" />
         <SelectorBarItem x:Name="DuplicatesTab" Text="Duplicates" />
+        <SelectorBarItem x:Name="CleanupTab" Text="Clean-up" />
       </SelectorBar>
       <ProgressBar
           VerticalAlignment="Bottom"
@@ -644,5 +646,7 @@
               </ListView.ItemTemplate>
             </ListView>
           </Grid>
+
+    <local:CleanupView x:Name="CleanupPane" Grid.Row="3" Margin="0,16,0,0" Visibility="Collapsed" />
   </Grid>
 </Page>

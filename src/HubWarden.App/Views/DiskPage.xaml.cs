@@ -75,19 +75,26 @@ public sealed partial class DiskPage : Page
     // 20 = left and right padding of a line (ItemContainerStyle).
     private void OnRowListSizeChanged(object sender, SizeChangedEventArgs e) => ViewModel?.Columns.Fit(e.NewSize.Width - 20);
 
-    // Drive cards stay visible on both tabs; the scan buttons only make sense for Space.
+    // Drive cards stay visible on all tabs; the scan buttons only make sense for Space.
     private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         // Raised once while the page is still loading.
-        if (DuplicatesView is null)
+        if (DuplicatesView is null || CleanupPane is null)
         {
             return;
         }
 
-        var space = !ReferenceEquals(sender.SelectedItem, DuplicatesTab);
+        var duplicates = ReferenceEquals(sender.SelectedItem, DuplicatesTab);
+        var cleanup = ReferenceEquals(sender.SelectedItem, CleanupTab);
+        var space = !duplicates && !cleanup;
         SpaceView.Visibility = space ? Visibility.Visible : Visibility.Collapsed;
         SpaceActions.Visibility = SpaceView.Visibility;
-        DuplicatesView.Visibility = space ? Visibility.Collapsed : Visibility.Visible;
+        DuplicatesView.Visibility = duplicates ? Visibility.Visible : Visibility.Collapsed;
+        CleanupPane.Visibility = cleanup ? Visibility.Visible : Visibility.Collapsed;
+        if (cleanup)
+        {
+            CleanupPane.OnShown();
+        }
     }
 
     public DiskViewModel ViewModel { get; private set; } = null!;
@@ -96,6 +103,7 @@ public sealed partial class DiskPage : Page
     {
         ArgumentNullException.ThrowIfNull(e);
         ViewModel = (DiskViewModel)e.Parameter;
+        CleanupPane.ViewModel = ViewModel.Cleanup!;
         base.OnNavigatedTo(e);
         DriveBox.SelectedItem = ViewModel.SelectedCard;
         ViewModel.PropertyChanged += OnViewModelChanged;
