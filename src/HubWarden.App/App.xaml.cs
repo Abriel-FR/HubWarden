@@ -72,6 +72,7 @@ public partial class App : Application
         services.AddSingleton<IRestorePointService, RestorePointService>();
         services.AddSingleton<IShellFileService, ShellFileService>();
         services.AddSingleton<ISystemInfo, SystemInfo>();
+        services.AddSingleton<IDriveHealthReader, DriveHealthReader>();
 
         services.AddSingleton(_ => new AppSettingsStore(AppSettingsStore.DefaultPath));
         services.AddSingleton<ShellViewModel>();
