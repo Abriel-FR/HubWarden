@@ -71,6 +71,7 @@ public partial class App : Application
         services.AddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRestorePointService, RestorePointService>();
         services.AddSingleton<IShellFileService, ShellFileService>();
+        services.AddSingleton<IRecycleBinService, RecycleBinService>();
         services.AddSingleton<ISystemInfo, SystemInfo>();
         services.AddSingleton<IDriveHealthReader, DriveHealthReader>();
 
