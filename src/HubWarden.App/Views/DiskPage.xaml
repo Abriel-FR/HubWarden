@@ -311,6 +311,18 @@
                             <StackPanel Padding="12,8" CornerRadius="8" Background="{ThemeResource HwCardInsetBrush}">
                               <TextBlock Text="{x:Bind Label}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                               <TextBlock Text="{x:Bind Value}" FontSize="16" FontWeight="SemiBold" />
+                              <controls:GaugeBar
+                                  Margin="0,6,0,2"
+                                  Value="{x:Bind Gauge}"
+                                  Background="{ThemeResource HwGaugeTrackBrush}"
+                                  Fill="{ThemeResource HwStatusGoodBrush}"
+                                  Visibility="{x:Bind controls:StatusPill.Show(GaugeKind, 'Good')}" />
+                              <controls:GaugeBar
+                                  Margin="0,6,0,2"
+                                  Value="{x:Bind Gauge}"
+                                  Background="{ThemeResource HwGaugeTrackBrush}"
+                                  Fill="{ThemeResource HwStatusWarningBrush}"
+                                  Visibility="{x:Bind controls:StatusPill.Show(GaugeKind, 'Warning')}" />
                             </StackPanel>
                           </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
