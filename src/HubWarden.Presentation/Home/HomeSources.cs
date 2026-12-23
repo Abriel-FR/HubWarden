@@ -4,6 +4,7 @@ using HubWarden.Modules.Cve;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
+using HubWarden.Presentation.Disk;
 
 namespace HubWarden.Presentation.Home;
 
@@ -14,6 +15,18 @@ namespace HubWarden.Presentation.Home;
 public static class HomeSources
 {
     public const int LatestFlaws = 5;
+
+    /// <summary>Health of every listed drive (same reading and words as the Disk tab).</summary>
+    public static IReadOnlyList<DriveHealthItem> ReadDrives(IDriveHealthReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        var roots = DriveCatalog.GetDrives().Select(d => d.RootPath).ToList();
+        var health = reader.Read(roots);
+        return roots
+            .Select(r => (Root: r, Health: health.GetValueOrDefault(r, DriveHealth.NotReported)))
+            .Select(d => new DriveHealthItem(d.Root, d.Health.State, DriveHealthText.Line(d.Health)))
+            .ToList();
+    }
 
     public static async Task<DriverHealth> ReadDriversAsync(TimeProvider clock, CancellationToken cancellationToken)
     {

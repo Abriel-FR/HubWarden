@@ -261,6 +261,7 @@
                 </StackPanel>
               </Grid>
               <controls:KpiRow Label="{x:Bind ViewModel.DiskUsedLabel, Mode=OneWay}" Value="{x:Bind ViewModel.DiskUsed, Mode=OneWay}" />
+              <controls:KpiRow Label="Drive health" Value="{x:Bind ViewModel.DriveHealthValue, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.DriveHealthDetail, Mode=OneWay}" />
               <HyperlinkButton Padding="0,4" Content="Free up space" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />
             </StackPanel>
           </Border>

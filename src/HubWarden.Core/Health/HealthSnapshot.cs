@@ -74,10 +74,19 @@ public sealed record VulnerabilityHealth(
 
 public sealed record RegistryHealth(DateTimeOffset CheckedAt, int Safe, int ToCheck, int Hijackable);
 
+/// <summary>Health of one drive at the last reading, with the line shown on its card.</summary>
+public sealed record DriveHealthItem(string Root, DriveHealthState State, string Line);
+
+public sealed record DrivesHealth(DateTimeOffset CheckedAt, IReadOnlyList<DriveHealthItem> Drives)
+{
+    public DriveHealthState Worst => Drives.Count == 0 ? DriveHealthState.NotReported : Drives.Max(d => d.State);
+}
+
 /// <summary>Last results shown on the home page, kept in %LOCALAPPDATA%\HubWarden\health.json.</summary>
 public sealed record HealthSnapshot(
     DiskHealth? Disk = null,
     DriverHealth? Drivers = null,
     VulnerabilityHealth? Vulnerabilities = null,
     RegistryHealth? Registry = null,
-    SecurityHealth? Security = null);
+    SecurityHealth? Security = null,
+    DrivesHealth? Drives = null);

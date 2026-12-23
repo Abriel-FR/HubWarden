@@ -32,6 +32,7 @@ internal static class HelpContent
                 "Overall score out of 100, with the detail of the calculation.",
                 "One tile per area (Disk, Drivers, Vulnerabilities, Registry) with its own score and a shortcut to the tab.",
                 "Windows security: antivirus, firewall, account control (UAC), Windows Update and Secure Boot, as reported by Windows. Open Windows Security takes you to the Windows settings.",
+                "Drive health, on the Disk tile: Healthy, or the drive to watch or to back up. The details are in the Disk tab.",
                 "Disks: used space per drive. Largest folders of the system drive, plus other drives from their last scan in Disk.",
                 "Your hardware: processor, graphics, memory, with live load."),
             Bullets("How the score works",

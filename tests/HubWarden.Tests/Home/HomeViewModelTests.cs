@@ -122,6 +122,40 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.False(vm.IsRefreshing);
     }
 
+    [Theory]
+    [InlineData(DriveHealthState.Healthy, "Healthy", "OK", "Good", "100")]
+    [InlineData(DriveHealthState.NotReported, "Not reported", "OK", "Good", "100")]
+    [InlineData(DriveHealthState.Watch, "D: worth watching", "Worth watching", "Warning", "95")]
+    [InlineData(DriveHealthState.Critical, "D: serious problem", "Back up now", "Critical", "75")]
+    public async Task Drive_health_is_read_at_opening_and_alerts_only_when_needed(DriveHealthState state, string value, string pill, string kind, string score)
+    {
+        HealthStore.Save(_cache, new HealthSnapshot(Disk: new DiskHealth(Now, @"C:\", 1, 2, [])));
+        var least = state == DriveHealthState.NotReported ? state : DriveHealthState.Healthy;
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache, drives: () =>
+            [new(@"C:\", least, "x"), new(@"D:\", state, "y")]);
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(value, vm.DriveHealthValue);
+        Assert.Equal(pill, vm.DiskState);
+        Assert.Equal(kind, vm.DiskKind);
+        Assert.Equal(kind, vm.TabKinds["disk"]);
+        Assert.Equal(score, vm.ScoreText);
+        Assert.Equal("C: x\nD: y", vm.DriveHealthDetail);
+    }
+
+    [Fact]
+    public async Task Drive_health_is_saved_and_a_failing_reading_does_not_stop_the_page()
+    {
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache, drives: () => [new(@"C:\", DriveHealthState.Watch, "x")]);
+        await vm.EnsureLoadedAsync();
+        Assert.Equal(DriveHealthState.Watch, HealthStore.Load(_cache).Drives?.Worst);
+
+        vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache, drives: () => throw new IOException());
+        await vm.EnsureLoadedAsync();
+        Assert.Equal("C: worth watching", vm.DriveHealthValue);
+    }
+
     [Fact]
     public void A_damaged_cache_means_no_results()
     {
