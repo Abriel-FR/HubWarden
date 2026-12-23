@@ -1,0 +1,31 @@
+name: tmp-probe
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - shell: pwsh
+        run: |
+          Get-PhysicalDisk | Format-List DeviceId, FriendlyName, BusType, HealthStatus, MediaType
+          dotnet build src/HubWarden.Platform -c Release -v q
+          $d = (Get-ChildItem src/HubWarden.Platform/bin/Release -Recurse -Filter HubWarden.Platform.dll | Select-Object -First 1).DirectoryName
+          New-Item -ItemType Directory probe | Out-Null
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$(HubWardenWindowsTfm)</TargetFramework><SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion><TreatWarningsAsErrors>false</TreatWarningsAsErrors><EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild></PropertyGroup><ItemGroup><ProjectReference Include="..\src\HubWarden.Platform\HubWarden.Platform.csproj" /></ItemGroup></Project>
+          '@ | Set-Content probe/probe.csproj
+          @'
+          var roots = System.IO.DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name).ToList();
+          var sw = System.Diagnostics.Stopwatch.StartNew();
+          foreach (var (k, v) in new HubWarden.Platform.DriveHealthReader().Read(roots)) Console.WriteLine($"PROBE {k} {v.State} {v}");
+          Console.WriteLine($"PROBE {sw.ElapsedMilliseconds} ms");
+          '@ | Set-Content probe/Program.cs
+          dotnet run --project probe
