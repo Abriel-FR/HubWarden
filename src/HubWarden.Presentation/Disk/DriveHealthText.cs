@@ -112,7 +112,7 @@ public static class DriveHealthText
             new("Wear", $"{log.WearPercent} % used"),
             new("Temperature", log.TemperatureCelsius is { } celsius ? $"{celsius} °C" : "Not reported"),
             new("Powered on", $"{log.PowerOnHours.ToString("N0", culture)} h"),
-            new("Data written", ByteSize.Format((long)Math.Min(log.BytesWritten, long.MaxValue / 2))),
+            new("Data written", ByteSize.Format((long)Math.Min(log.BytesWritten, 1e18))),
             new("Spare blocks left", $"{log.SparePercent} %"),
             new("Data errors", log.MediaErrors.ToString("N0", culture)),
         ];
