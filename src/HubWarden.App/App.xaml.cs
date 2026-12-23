@@ -79,6 +79,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton(_ => new AppUpdateService(AppUpdateService.CreateHttpClient(), AppUpdateService.DefaultFolder));
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<CleanupViewModel>();
         services.AddSingleton<DiskViewModel>();
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<VulnerabilitiesViewModel>();
