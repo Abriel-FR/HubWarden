@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:HubWarden.App.Controls"
-    xmlns:disk="using:HubWarden.Modules.Disk"
     xmlns:vm="using:HubWarden.Presentation.Disk"
     Background="Transparent">
 
@@ -151,7 +150,7 @@
         Grid.Row="1"
         Margin="0,16,-16,-16"
         Padding="0"
-        ItemsSource="{x:Bind ViewModel.Drives}"
+        ItemsSource="{x:Bind ViewModel.Cards}"
         ItemContainerStyle="{StaticResource DriveCardContainer}"
         SelectionMode="Single"
         SelectionChanged="OnDriveChanged"
@@ -161,8 +160,8 @@
         ScrollViewer.VerticalScrollMode="Disabled"
         AutomationProperties.Name="Drives">
       <GridView.ItemTemplate>
-        <DataTemplate x:DataType="disk:DriveSummary">
-          <Grid RowSpacing="8" Background="Transparent" ToolTipService.ToolTip="{x:Bind DisplayText}" AutomationProperties.Name="{x:Bind DisplayText}">
+        <DataTemplate x:DataType="vm:DriveCardViewModel">
+          <Grid RowSpacing="8" Background="Transparent" ToolTipService.ToolTip="{x:Bind Drive.DisplayText}" AutomationProperties.Name="{x:Bind Drive.DisplayText}">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
@@ -173,55 +172,159 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{x:Bind Drive.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <TextBlock
                   Grid.Column="1"
-                  Text="{x:Bind StatusText}"
+                  Text="{x:Bind Drive.StatusText}"
                   Style="{StaticResource CaptionTextBlockStyle}"
                   FontWeight="SemiBold"
                   VerticalAlignment="Center"
                   Foreground="{ThemeResource HwStatusGoodBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
+                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
               <TextBlock
                   Grid.Column="1"
-                  Text="{x:Bind StatusText}"
+                  Text="{x:Bind Drive.StatusText}"
                   Style="{StaticResource CaptionTextBlockStyle}"
                   FontWeight="SemiBold"
                   VerticalAlignment="Center"
                   Foreground="{ThemeResource HwStatusWarningBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
+                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
               <TextBlock
                   Grid.Column="1"
-                  Text="{x:Bind StatusText}"
+                  Text="{x:Bind Drive.StatusText}"
                   Style="{StaticResource CaptionTextBlockStyle}"
                   FontWeight="SemiBold"
                   VerticalAlignment="Center"
                   Foreground="{ThemeResource HwStatusCriticalBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
+                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Critical')}" />
             </Grid>
             <controls:GaugeBar
                 Grid.Row="1"
-                Value="{x:Bind UsedPercent}"
+                Value="{x:Bind Drive.UsedPercent}"
                 Background="{ThemeResource HwGaugeTrackBrush}"
                 Fill="{ThemeResource HwStatusGoodBrush}"
-                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
+                Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
             <controls:GaugeBar
                 Grid.Row="1"
-                Value="{x:Bind UsedPercent}"
+                Value="{x:Bind Drive.UsedPercent}"
                 Background="{ThemeResource HwGaugeTrackBrush}"
                 Fill="{ThemeResource HwStatusWarningBrush}"
-                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
+                Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
             <controls:GaugeBar
                 Grid.Row="1"
-                Value="{x:Bind UsedPercent}"
+                Value="{x:Bind Drive.UsedPercent}"
                 Background="{ThemeResource HwGaugeTrackBrush}"
                 Fill="{ThemeResource HwStatusCriticalBrush}"
-                Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
-            <TextBlock
-                Grid.Row="2"
-                Text="{x:Bind UsedText}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Critical')}" />
+            <Grid Grid.Row="2" ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock
+                  Text="{x:Bind Drive.UsedText}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  VerticalAlignment="Center"
+                  TextTrimming="CharacterEllipsis"
+                  TextWrapping="NoWrap"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <!-- Drive health: one line on the card, details on click. The words carry the state, not the colour alone. -->
+              <Button
+                  Grid.Column="1"
+                  Margin="0,-4,-8,-4"
+                  Padding="8,4"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  AutomationProperties.Name="{x:Bind HealthName, Mode=OneWay}"
+                  Visibility="{x:Bind HasHealth, Mode=OneWay}">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Good'), Mode=OneWay}">
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusGoodBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusGoodBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Warning'), Mode=OneWay}">
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusWarningBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusWarningBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Critical'), Mode=OneWay}">
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusCriticalTextBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Neutral'), Mode=OneWay}">
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Stroke="{ThemeResource HwTextSecondaryBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedRight">
+                    <StackPanel Width="380" Spacing="12">
+                      <StackPanel Spacing="4">
+                        <Grid ColumnSpacing="12">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="{x:Bind HealthTitle}" FontSize="16" FontWeight="SemiBold" />
+                          <TextBlock
+                              Grid.Column="1"
+                              Text="{x:Bind HealthLabel, Mode=OneWay}"
+                              FontWeight="SemiBold"
+                              Foreground="{ThemeResource HwStatusGoodBrush}"
+                              Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Good'), Mode=OneWay}" />
+                          <TextBlock
+                              Grid.Column="1"
+                              Text="{x:Bind HealthLabel, Mode=OneWay}"
+                              FontWeight="SemiBold"
+                              Foreground="{ThemeResource HwStatusWarningBrush}"
+                              Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Warning'), Mode=OneWay}" />
+                          <TextBlock
+                              Grid.Column="1"
+                              Text="{x:Bind HealthLabel, Mode=OneWay}"
+                              FontWeight="SemiBold"
+                              Foreground="{ThemeResource HwStatusCriticalTextBrush}"
+                              Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Critical'), Mode=OneWay}" />
+                          <TextBlock
+                              Grid.Column="1"
+                              Text="{x:Bind HealthLabel, Mode=OneWay}"
+                              FontWeight="SemiBold"
+                              Foreground="{ThemeResource HwTextSecondaryBrush}"
+                              Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Neutral'), Mode=OneWay}" />
+                        </Grid>
+                        <TextBlock
+                            Text="{x:Bind HealthDrive, Mode=OneWay}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource HwTextSecondaryBrush}"
+                            Visibility="{x:Bind HasHealthDrive, Mode=OneWay}" />
+                      </StackPanel>
+                      <TextBlock Text="{x:Bind HealthAdvice, Mode=OneWay}" TextWrapping="Wrap" />
+                      <ItemsRepeater ItemsSource="{x:Bind HealthFacts, Mode=OneWay}" Visibility="{x:Bind HasHealthFacts, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                          <UniformGridLayout
+                              MinItemWidth="180"
+                              MinColumnSpacing="8"
+                              MinRowSpacing="8"
+                              ItemsStretch="Fill"
+                              MaximumRowsOrColumns="2" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                          <DataTemplate x:DataType="vm:DriveFact">
+                            <StackPanel Padding="12,8" CornerRadius="8" Background="{ThemeResource HwCardInsetBrush}">
+                              <TextBlock Text="{x:Bind Label}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                              <TextBlock Text="{x:Bind Value}" FontSize="16" FontWeight="SemiBold" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                      </ItemsRepeater>
+                      <TextBlock
+                          Text="{x:Bind HealthNote, Mode=OneWay}"
+                          Style="{StaticResource CaptionTextBlockStyle}"
+                          TextWrapping="Wrap"
+                          Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </Grid>
           </Grid>
         </DataTemplate>
       </GridView.ItemTemplate>

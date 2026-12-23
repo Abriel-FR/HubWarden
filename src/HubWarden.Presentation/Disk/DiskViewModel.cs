@@ -32,9 +32,10 @@ public sealed class DiskViewModel : ObservableObject
     private readonly IShellFileService? _shell;
     private readonly ProtectedPaths _protected;
     private readonly string? _folderHistoryPath;
+    private readonly IDriveHealthReader? _health;
 
-    public DiskViewModel(DiskModule module, IShellFileService shell)
-        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser(), FolderHistory.DefaultPath)
+    public DiskViewModel(DiskModule module, IShellFileService shell, IDriveHealthReader health)
+        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser(), FolderHistory.DefaultPath, health)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -46,8 +47,10 @@ public sealed class DiskViewModel : ObservableObject
         Func<string, long?, IProgress<ScanProgress>?, CancellationToken, Task<DiskNode>> scan,
         IShellFileService? shell = null,
         ProtectedPaths? protectedPaths = null,
-        string? folderHistoryPath = null)
+        string? folderHistoryPath = null,
+        IDriveHealthReader? health = null)
     {
+        _health = health;
         _folderHistoryPath = folderHistoryPath;
         _listDrives = listDrives;
         _scan = scan;
@@ -58,7 +61,11 @@ public sealed class DiskViewModel : ObservableObject
         RecycleCommand = new AsyncRelayCommand<DiskRowViewModel>(RecycleAsync);
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => ScanTarget is not null);
         CancelCommand = ScanCommand.CreateCancelCommand();
-        RefreshDrivesCommand = new RelayCommand(RefreshDrives);
+        RefreshDrivesCommand = new AsyncRelayCommand(() =>
+        {
+            RefreshDrives();
+            return RefreshHealthAsync();
+        });
         ToggleCommand = new RelayCommand<DiskRowViewModel>(Toggle);
         SortCommand = new RelayCommand<string>(SortBy);
         AnalyzeFolderCommand = new AsyncRelayCommand<DiskRowViewModel>(AnalyzeFolderAsync, row => row is { CanAnalyze: true } && IsIdle);
@@ -72,6 +79,12 @@ public sealed class DiskViewModel : ObservableObject
     public string Description { get; } = string.Empty;
 
     public ObservableCollection<DriveSummary> Drives { get; } = [];
+
+    /// <summary>One card per drive, in the order of <see cref="Drives"/>.</summary>
+    public ObservableCollection<DriveCardViewModel> Cards { get; } = [];
+
+    /// <summary>Card of the selected drive, or null when a folder is the target.</summary>
+    public DriveCardViewModel? SelectedCard => Folder is null ? Cards.FirstOrDefault(c => ReferenceEquals(c.Drive, SelectedDrive)) : null;
 
     /// <summary>Columns of the size tree that fit in the current list width.</summary>
     public DiskColumns Columns { get; } = new();
@@ -329,12 +342,40 @@ public sealed class DiskViewModel : ObservableObject
     {
         var previous = SelectedDrive?.RootPath;
         Drives.Clear();
+        Cards.Clear();
         foreach (var d in _listDrives())
         {
             Drives.Add(d);
+            Cards.Add(new DriveCardViewModel(d));
         }
 
         SelectedDrive = Drives.FirstOrDefault(d => string.Equals(d.RootPath, previous, StringComparison.OrdinalIgnoreCase)) ?? Drives.FirstOrDefault();
+    }
+
+    /// <summary>Asks every listed drive for its health, off the UI thread. The cards keep their last answer meanwhile.</summary>
+    public async Task RefreshHealthAsync()
+    {
+        if (_health is not { } reader || Cards.Count == 0)
+        {
+            return;
+        }
+
+        var cards = Cards.ToList();
+        try
+        {
+            var roots = cards.Select(c => c.Drive.RootPath).ToList();
+            var health = await Task.Run(() => reader.Read(roots)).ConfigureAwait(true);
+            foreach (var card in cards)
+            {
+                card.Health = health.GetValueOrDefault(card.Drive.RootPath, DriveHealth.NotReported);
+            }
+        }
+#pragma warning disable CA1031 // Health is a bonus: the tab works without it.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            AppLog.Current.Error("disk", "drive health not read", e);
+        }
     }
 
     private async Task ScanAsync(CancellationToken cancellationToken)

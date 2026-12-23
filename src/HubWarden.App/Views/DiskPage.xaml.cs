@@ -97,7 +97,7 @@ public sealed partial class DiskPage : Page
         ArgumentNullException.ThrowIfNull(e);
         ViewModel = (DiskViewModel)e.Parameter;
         base.OnNavigatedTo(e);
-        DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
+        DriveBox.SelectedItem = ViewModel.SelectedCard;
         ViewModel.PropertyChanged += OnViewModelChanged;
         ViewModel.TreeChanged += OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = ConfirmRecycleAsync;
@@ -105,6 +105,7 @@ public sealed partial class DiskPage : Page
         ViewModel.PickCsvPathAsync = PickCsvPathAsync;
         BuildLegend();
         DrawTreemap();
+        _ = ViewModel.RefreshHealthAsync(); // handles its own errors
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -137,10 +138,10 @@ public sealed partial class DiskPage : Page
         // "Analyze this folder" and "Up" change the target: keep the drive cards in step.
         if (e.PropertyName == nameof(DiskViewModel.ScanTarget))
         {
-            var drive = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
-            if (!ReferenceEquals(DriveBox.SelectedItem, drive))
+            var card = ViewModel.SelectedCard;
+            if (!ReferenceEquals(DriveBox.SelectedItem, card))
             {
-                DriveBox.SelectedItem = drive;
+                DriveBox.SelectedItem = card;
             }
         }
 
@@ -235,9 +236,9 @@ public sealed partial class DiskPage : Page
 
     private void OnDriveChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (DriveBox.SelectedItem is DriveSummary drive)
+        if (DriveBox.SelectedItem is DriveCardViewModel card)
         {
-            ViewModel.SelectedDrive = drive;
+            ViewModel.SelectedDrive = card.Drive;
         }
     }
 
@@ -253,7 +254,7 @@ public sealed partial class DiskPage : Page
     {
         ViewModel.RefreshDrivesCommand.Execute(null);
         FitDriveCards();
-        DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
+        DriveBox.SelectedItem = ViewModel.SelectedCard;
     }
 
     private async void OnChooseFolder(object sender, RoutedEventArgs e)
