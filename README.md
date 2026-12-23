@@ -69,6 +69,8 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 - Space split by file type under the treemap, and adjustable tree / treemap layout (remembered).
 - **Export to CSV** (protected against spreadsheet formula injection).
 - **Duplicate files finder**: compares sizes, then content hashes, and lets you recycle the extra copies.
+- **Clean-up**: old temporary files, crash reports and graphics caches, by type. You tick what you accept, and it goes to the
+  Recycle Bin. No admin rights, and browser data is never touched.
 
 ### 🔌 Drivers
 
@@ -133,8 +135,6 @@ A **security clean-up** rather than a cosmetic one: find leftovers that widen th
 
 Coming next (subject to change):
 
-- **Drive health (SMART)**: warn before a disk fails.
-- **Temporary files clean-up**.
 - **Exportable health report**.
 - **Scheduled analysis** and an *Ignored items* list shared by all tabs.
 - **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.

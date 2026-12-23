@@ -29,7 +29,7 @@ public sealed class CleanupRowViewModel : ObservableObject
         SizeText = Size == 0 ? "Nothing" : ByteSize.Format(Size);
         CleanText = ByteSize.Format(Size);
         KeptText = ByteSize.Format(result.KeptBytes);
-        FilesText = string.Create(CultureInfo.InvariantCulture, $"{result.FileCount:N0} file(s)");
+        FilesText = string.Create(CultureInfo.InvariantCulture, $"{result.FileCount:N0} {(IsRecycleBin ? "item(s)" : "file(s)")}");
         FoldersText = string.Join(Environment.NewLine, result.Category.Folders);
         Largest = [.. result.Items.Take(LargestCount).Select(i => new CleanupItemRow(Path.GetFileName(i.Path), Age(nowUtc - i.LastChangedUtc), ByteSize.Format(i.Size)))];
     }
@@ -58,7 +58,10 @@ public sealed class CleanupRowViewModel : ObservableObject
 
     public IReadOnlyList<CleanupItemRow> Largest { get; }
 
-    public bool HasItems => Largest.Count > 0;
+    public bool HasItems => Largest.Count > 0 && !IsRecycleBin;
+
+    /// <summary>The one row emptied for good instead of being moved.</summary>
+    public bool IsRecycleBin => Result.Category.Id == CleanupViewModel.RecycleBinId;
 
     /// <summary>Ticked = the user accepts to clean this type. Kept even when there is nothing to clean today.</summary>
     public bool IsSelected

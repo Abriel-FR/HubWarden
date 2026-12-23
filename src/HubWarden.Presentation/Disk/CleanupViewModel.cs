@@ -12,12 +12,22 @@ using HubWarden.Modules.Disk.Cleanup;
 
 namespace HubWarden.Presentation.Disk;
 
+/// <summary>Asked before anything is cleaned.</summary>
+public sealed record CleanupQuestion(string Title, string Text, string Yes);
+
 /// <summary>
 /// "Clean-up" part of the Disk tab: lists old temporary files by type, the user ticks what they accept,
-/// confirms, and the items go to the Recycle Bin. The ticked types are remembered on this PC.
+/// confirms, and the items go to the Recycle Bin. The ticked types are remembered on this PC,
+/// except the Recycle Bin itself: emptying it is final, so it starts unticked every time.
 /// </summary>
 public sealed class CleanupViewModel : ObservableObject
 {
+    public const string RecycleBinId = "recycle-bin";
+
+    // No folder: the clean-up engine refuses any item of this type, only Windows empties the bin.
+    private static readonly CleanupCategory RecycleBinCategory = new(
+        RecycleBinId, "Your deleted files", "Recycle Bin", "All drives. Emptied for good: check inside first.", [], TimeSpan.Zero, false);
+
     private readonly IReadOnlyList<CleanupCategory> _categories;
     private readonly IRecycleBinService _recycleBin;
     private readonly IShellFileService _shell;
@@ -45,6 +55,7 @@ public sealed class CleanupViewModel : ObservableObject
         _clock = clock;
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => IsIdle);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => IsIdle && SelectedBytes > 0);
+        EmptyRecycleBinCommand = new AsyncRelayCommand(EmptyRecycleBinAsync, () => IsIdle);
         StopCommand = new RelayCommand(() =>
         {
             AnalyzeCommand.Cancel();
@@ -61,13 +72,19 @@ public sealed class CleanupViewModel : ObservableObject
     /// <summary>Asks for confirmation, then moves the ticked types to the Recycle Bin.</summary>
     public IAsyncRelayCommand CleanCommand { get; }
 
+    /// <summary>Offered after a clean-up, to really free the space. Asks first.</summary>
+    public IAsyncRelayCommand EmptyRecycleBinCommand { get; }
+
     /// <summary>Stops the analysis, or the clean-up between two items.</summary>
     public ICommand StopCommand { get; }
 
     public IRelayCommand RevealCommand { get; }
 
-    /// <summary>Asked with the text to show before anything is moved. Without it, nothing is ever cleaned.</summary>
-    public Func<string, Task<bool>>? ConfirmAsync { get; set; }
+    /// <summary>Asked before anything is moved or emptied. Without it, nothing is ever cleaned.</summary>
+    public Func<CleanupQuestion, Task<bool>>? ConfirmAsync { get; set; }
+
+    /// <summary>The Recycle Bin was emptied: the free space of the drives is out of date.</summary>
+    public event EventHandler? SpaceFreed;
 
     /// <summary>Row whose content is shown on the right.</summary>
     public CleanupRowViewModel? SelectedRow
@@ -95,6 +112,7 @@ public sealed class CleanupViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsIdle));
                 AnalyzeCommand.NotifyCanExecuteChanged();
                 CleanCommand.NotifyCanExecuteChanged();
+                EmptyRecycleBinCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -128,6 +146,9 @@ public sealed class CleanupViewModel : ObservableObject
 
     public bool HasResult => ResultMessage is not null;
 
+    /// <summary>Something is in the bin: offer to empty it next to the result of a clean-up.</summary>
+    public bool CanEmptyRecycleBin => Rows.Any(r => r.IsRecycleBin && r.Size > 0);
+
     public long SelectedBytes => Rows.Where(r => r.IsSelected).Sum(r => r.Size);
 
     public string SelectedText => $"{ByteSize.Format(SelectedBytes)} selected";
@@ -147,7 +168,7 @@ public sealed class CleanupViewModel : ObservableObject
     {
         // Snapshot: what the user confirms is exactly what is cleaned.
         var selected = Rows.Where(r => r.IsSelected && r.Size > 0).ToList();
-        if (selected.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(ConfirmationText(selected)))
+        if (selected.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(Question(selected)))
         {
             return;
         }
@@ -157,12 +178,51 @@ public sealed class CleanupViewModel : ObservableObject
             async ct =>
             {
                 ResultMessage = null;
-                Status = "Moving to the Recycle Bin...";
-                var outcome = await CleanupRunner.RunAsync([.. selected.Select(r => r.Result)], _recycleBin, Now, Reporter(), ct);
-                ResultMessage = Describe(outcome);
+
+                // The bin goes first, so that what is moved right after can still be restored.
+                var message = string.Empty;
+                if (selected.Any(r => r.IsRecycleBin))
+                {
+                    message = await EmptyAsync() + " ";
+                }
+
+                var results = selected.Where(r => !r.IsRecycleBin).Select(r => r.Result).ToList();
+                if (results.Count > 0)
+                {
+                    Status = "Moving to the Recycle Bin...";
+                    message += Describe(await CleanupRunner.RunAsync(results, _recycleBin, Now, Reporter(), ct));
+                }
+
+                ResultMessage = message.TrimEnd();
                 await ReadAsync(CancellationToken.None);
             },
             cancellationToken);
+    }
+
+    private async Task EmptyRecycleBinAsync()
+    {
+        var bin = Rows.Where(r => r.IsRecycleBin && r.Size > 0).ToList();
+        if (bin.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(Question(bin)))
+        {
+            return;
+        }
+
+        await RunAsync(
+            "Emptying the Recycle Bin",
+            async _ =>
+            {
+                ResultMessage = await EmptyAsync();
+                await ReadAsync(CancellationToken.None);
+            },
+            CancellationToken.None);
+    }
+
+    private async Task<string> EmptyAsync()
+    {
+        Status = "Emptying the Recycle Bin...";
+        var (before, emptied) = await OwnThread.RunAsync(() => (_recycleBin.Read(), _recycleBin.Empty()), CancellationToken.None);
+        SpaceFreed?.Invoke(this, EventArgs.Empty);
+        return emptied ? $"Recycle Bin emptied, {ByteSize.Format(before?.Size ?? 0)} freed." : "Windows could not empty the whole Recycle Bin.";
     }
 
     private async Task ReadAsync(CancellationToken cancellationToken)
@@ -170,6 +230,14 @@ public sealed class CleanupViewModel : ObservableObject
         Status = "Looking for old temporary files...";
         var now = Now;
         var results = await CleanupScanner.ScanAsync(_categories, now, Reporter(), cancellationToken);
+        var bin = await OwnThread.RunAsync(_recycleBin.Read, cancellationToken);
+        if (bin is not null)
+        {
+            // One pseudo item, only to show the size and the count.
+            CleanupItem[] items = bin.Items == 0 ? [] : [new("Recycle Bin", true, bin.Size, bin.Items, now)];
+            results = [.. results, new CleanupResult(RecycleBinCategory, items, 0)];
+        }
+
         _wasAnalyzed = true;
         ShowResults(results, now);
     }
@@ -235,7 +303,7 @@ public sealed class CleanupViewModel : ObservableObject
         // A type hidden today (no such graphics cache yet) keeps its earlier choice.
         var shown = Rows.Select(r => r.Result.Category.Id).ToHashSet();
         var hidden = (_settings.Current.CleanupTypes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Where(id => !shown.Contains(id));
-        var ids = string.Join(',', Rows.Where(r => r.IsSelected).Select(r => r.Result.Category.Id).Concat(hidden));
+        var ids = string.Join(',', Rows.Where(r => r.IsSelected && !r.IsRecycleBin).Select(r => r.Result.Category.Id).Concat(hidden));
         _settings.Update(s => s with { CleanupTypes = ids });
         RefreshSelection();
     }
@@ -243,6 +311,7 @@ public sealed class CleanupViewModel : ObservableObject
     private void RefreshSelection()
     {
         OnPropertyChanged(nameof(SelectedBytes));
+        OnPropertyChanged(nameof(CanEmptyRecycleBin));
         OnPropertyChanged(nameof(SelectedText));
         OnPropertyChanged(nameof(CleanLabel));
         CleanCommand.NotifyCanExecuteChanged();
@@ -250,15 +319,26 @@ public sealed class CleanupViewModel : ObservableObject
 
     private void Reveal()
     {
+        if (SelectedRow is { IsRecycleBin: true })
+        {
+            TryOpen(_recycleBin.Open);
+            return;
+        }
+
         if (SelectedRow?.Result.Category.Folders.FirstOrDefault(Directory.Exists) is not { } folder)
         {
             Status = "This folder does not exist on this PC.";
             return;
         }
 
+        TryOpen(() => _shell.Reveal(folder));
+    }
+
+    private void TryOpen(Action open)
+    {
         try
         {
-            _shell.Reveal(folder);
+            open();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
@@ -266,10 +346,30 @@ public sealed class CleanupViewModel : ObservableObject
         }
     }
 
-    private static string ConfirmationText(IEnumerable<CleanupRowViewModel> rows) =>
-        string.Join("\n", rows.Select(r => $"{r.Title}: {r.CleanText}, {r.FilesText}"))
-        + "\n\nYou can still restore these files. The space is freed when you empty the Recycle Bin."
-        + "\nFiles in use are skipped.";
+    private static CleanupQuestion Question(IReadOnlyList<CleanupRowViewModel> rows)
+    {
+        var bin = rows.FirstOrDefault(r => r.IsRecycleBin);
+        var moved = rows.Where(r => !r.IsRecycleBin).ToList();
+        var parts = new List<string>();
+        if (bin is not null)
+        {
+            parts.Add($"Recycle Bin: {bin.CleanText}, {bin.FilesText}. Deleted for good, on all drives.");
+        }
+
+        if (moved.Count > 0)
+        {
+            parts.Add(string.Join("\n", moved.Select(r => $"{r.Title}: {r.CleanText}, {r.FilesText}")));
+            parts.Add("You can still restore these files. The space is freed when you empty the Recycle Bin.\nFiles in use are skipped.");
+        }
+
+        var text = string.Join("\n\n", parts);
+        return (bin, moved.Count) switch
+        {
+            (null, _) => new CleanupQuestion("Move these files to the Recycle Bin?", text, "Move to Recycle Bin"),
+            (_, 0) => new CleanupQuestion("Empty the Recycle Bin?", text, "Empty for good"),
+            _ => new CleanupQuestion("Empty the Recycle Bin, then clean up?", text, "Empty and clean up"),
+        };
+    }
 
     private static string Describe(CleanupOutcome o)
     {

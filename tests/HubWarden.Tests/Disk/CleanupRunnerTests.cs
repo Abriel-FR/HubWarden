@@ -14,6 +14,12 @@ public class CleanupRunnerTests
 
         public List<string> Asked { get; } = [];
 
+        public RecycleBinContent? Read() => null;
+
+        public bool Empty() => throw new NotSupportedException();
+
+        public void Open() => throw new NotSupportedException();
+
         public RecycleOutcome Move(string path)
         {
             Asked.Add(Path.GetFileName(path));

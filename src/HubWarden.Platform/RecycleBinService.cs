@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using HubWarden.Core.Files;
+using HubWarden.Core.Logging;
 
 namespace HubWarden.Platform;
 
@@ -11,6 +13,10 @@ public sealed partial class RecycleBinService : IRecycleBinService
     private const ushort AllowUndo = 0x0040; // Recycle Bin instead of a permanent deletion.
     private const ushort NoErrorUi = 0x0400;
     private const ushort WarnBeforePermanentDeletion = 0x4000; // Wins over NoConfirmation when an item cannot be recycled.
+
+    private const uint NoConfirmationWindow = 0x1;
+    private const uint NoProgressWindow = 0x2;
+    private const uint NoSound = 0x4;
 
     public RecycleOutcome Move(string path)
     {
@@ -57,8 +63,48 @@ public sealed partial class RecycleBinService : IRecycleBinService
         }
     }
 
+    public RecycleBinContent? Read()
+    {
+        var info = new BinInfo { StructSize = Marshal.SizeOf<BinInfo>() };
+        return SHQueryRecycleBin(null, ref info) == 0 ? new RecycleBinContent(info.Bytes, info.Items) : null;
+    }
+
+    public bool Empty()
+    {
+        if (Read() is { Items: 0 })
+        {
+            return true; // Windows reports an error when there is nothing to empty.
+        }
+
+        using var timing = AppLog.Current.Time("disk", "empty recycle bin");
+        timing.Failed = SHEmptyRecycleBin(0, null, NoConfirmationWindow | NoProgressWindow | NoSound) != 0;
+        return !timing.Failed;
+    }
+
+    public void Open()
+    {
+        // Full path to explorer.exe: never resolved from PATH or the current folder.
+        var explorer = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        using var process = Process.Start(new ProcessStartInfo(explorer, "shell:RecycleBinFolder") { UseShellExecute = false });
+    }
+
+    [LibraryImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHQueryRecycleBin(string? root, ref BinInfo info);
+
+    [LibraryImport("shell32.dll", EntryPoint = "SHEmptyRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHEmptyRecycleBin(nint window, string? root, uint flags);
+
     [LibraryImport("shell32.dll", EntryPoint = "SHFileOperationW")]
     private static partial int SHFileOperation(ref FileOperation operation);
+
+    // SHQUERYRBINFO, 64-bit layout.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BinInfo
+    {
+        public int StructSize;
+        public long Bytes;
+        public long Items;
+    }
 
     // SHFILEOPSTRUCTW, 64-bit layout (the app ships for x64 and ARM64 only).
     [StructLayout(LayoutKind.Sequential)]
