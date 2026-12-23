@@ -1,7 +1,7 @@
 # Releasing
 
-1. Update `VersionPrefix` in `Directory.Build.props`.
-2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+1. Tag and push: `git tag v1.4.0 && git push origin v1.4.0` (or create the tag from a new GitHub release).
+2. The version comes from the tag: installer name, binaries, Settings > About and the update check. The build fails if they differ.
 3. The **Release** workflow builds, signs and creates a **draft** release. Review it, then publish.
 
 ## Code signing (SignPath Foundation)

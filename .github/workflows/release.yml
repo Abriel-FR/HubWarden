@@ -45,7 +45,7 @@ jobs:
 
       - name: Publish app and helper
         shell: pwsh
-        run: ./build/publish.ps1 -Arch x64
+        run: ./build/publish.ps1 -Arch x64 -Version '${{ steps.version.outputs.value }}'
 
       # 1) Sign our own binaries before packaging them.
       - name: Upload binaries for signing
