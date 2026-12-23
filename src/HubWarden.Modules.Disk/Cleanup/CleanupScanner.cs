@@ -31,7 +31,7 @@ public static class CleanupScanner
         IReadOnlyList<CleanupCategory> categories, DateTime nowUtc, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(categories);
-        return Task.Run<IReadOnlyList<CleanupResult>>(
+        return OwnThread.RunAsync<IReadOnlyList<CleanupResult>>(
             () =>
             {
                 var results = new List<CleanupResult>(categories.Count);

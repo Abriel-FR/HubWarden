@@ -15,6 +15,7 @@ public sealed class CleanupRowViewModel : ObservableObject
     private readonly Action _changed;
     private bool _isSelected;
 
+    /// <summary>Prepares the texts of the row.</summary>
     /// <param name="groupHeader">Title shown above the row, or null when it is not the first of its group.</param>
     /// <param name="changed">Called when the user ticks or unticks the box.</param>
     public CleanupRowViewModel(CleanupResult result, string? groupHeader, bool isSelected, DateTime nowUtc, Action changed)

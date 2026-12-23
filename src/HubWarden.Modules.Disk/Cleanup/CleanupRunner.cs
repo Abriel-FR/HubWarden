@@ -7,6 +7,7 @@ namespace HubWarden.Modules.Disk.Cleanup;
 /// <summary>What happened to one category. Skipped = in use, changed since the scan, or refused by Windows.</summary>
 public sealed record CleanupCategoryOutcome(CleanupCategory Category, long MovedBytes, long MovedFiles, long SkippedBytes, long SkippedFiles);
 
+/// <summary>What a whole clean-up did, type by type.</summary>
 /// <param name="Cancelled">The user stopped, or refused a permanent deletion in the Windows message.</param>
 public sealed record CleanupOutcome(IReadOnlyList<CleanupCategoryOutcome> Categories, bool Cancelled)
 {
@@ -32,7 +33,7 @@ public static class CleanupRunner
         ArgumentNullException.ThrowIfNull(recycleBin);
 
         // A stop between two items is a normal end: what was already moved is reported.
-        return Task.Run(() => Run(selected, recycleBin, nowUtc, progress, cancellationToken), CancellationToken.None);
+        return OwnThread.RunAsync(() => Run(selected, recycleBin, nowUtc, progress, cancellationToken), CancellationToken.None);
     }
 
     private static CleanupOutcome Run(
