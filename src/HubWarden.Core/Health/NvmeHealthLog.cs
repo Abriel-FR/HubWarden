@@ -29,8 +29,8 @@ public sealed record NvmeHealthLog(
         var kelvin = BinaryPrimitives.ReadUInt16LittleEndian(log[1..]);
         var spare = log[3];
         var threshold = log[4];
-        var hours = ReadUInt128(log[128..]);
-        if (spare > 100 || threshold > 100 || (kelvin == 0 && spare == 0 && hours == 0))
+        var hours = BinaryPrimitives.ReadUInt128LittleEndian(log[128..]);
+        if (spare > 100 || threshold > 100 || (kelvin == 0 && spare == 0 && hours == UInt128.Zero))
         {
             return null;
         }
@@ -43,7 +43,7 @@ public sealed record NvmeHealthLog(
             threshold,
             log[5],
             ReadUInt128(log[48..]) * DataUnitBytes,
-            hours,
+            (double)hours,
             ReadUInt128(log[160..]));
     }
 
