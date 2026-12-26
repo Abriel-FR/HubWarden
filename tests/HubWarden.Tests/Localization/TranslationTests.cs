@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using HubWarden.Core.Localization;
@@ -29,14 +28,21 @@ public sealed partial class TranslationTests
     [GeneratedRegex(@"\{(\d+)[^}]*\}")]
     private static partial Regex Placeholder();
 
-    private static string Source([CallerFilePath] string file = "") =>
-        Path.GetFullPath(Path.Join(Path.GetDirectoryName(file), "..", "..", "..", "src"));
+    private static string Source()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Join(folder.FullName, "global.json")))
+        {
+            folder = folder.Parent ?? throw new DirectoryNotFoundException("Repository not found above the tests.");
+        }
+
+        return Path.Join(folder.FullName, "src");
+    }
 
     private static IEnumerable<string> Files(string pattern) =>
         Directory.EnumerateFiles(Source(), pattern, SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && Path.GetFileName(f) != "L10n.cs");
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     private static HashSet<string> TextsInCode()
     {
@@ -77,7 +83,7 @@ public sealed partial class TranslationTests
     [Fact]
     public void Translations_keep_the_same_values()
     {
-        static string Values(string text) => string.Join(',', Placeholder().Matches(text).Select(m => m.Value).Distinct().Order(StringComparer.Ordinal));
+        static string Values(string text) => string.Join(',', Placeholder().Matches(text).Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
         Assert.All(AppLanguages.Load("fr"), t => Assert.Equal(Values(t.Key), Values(t.Value)));
     }
 
