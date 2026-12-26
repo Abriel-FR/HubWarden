@@ -8,7 +8,7 @@ public sealed class DiskModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "disk";
 
-    public string Title => T("Disk usage");
+    public string Title => T("Storage");
 
     public string Description => T("See which folders take up the most space on your drives.");
 

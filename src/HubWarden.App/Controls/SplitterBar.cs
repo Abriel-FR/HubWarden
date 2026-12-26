@@ -11,7 +11,7 @@ using static HubWarden.Core.Localization.L10n;
 namespace HubWarden.App.Controls;
 
 /// <summary>
-/// Vertical bar dragged left or right to share the width of two columns (Disk tab, D-12).
+/// Vertical bar dragged left or right to share the width of two columns (Storage tab, D-12).
 /// Mouse, touch and keyboard (Left / Right arrows when focused). Shows the left-right resize cursor.
 /// While dragging, only the bar moves (a preview): the columns are resized once, on release,
 /// so the treemap is not redrawn on every mouse move.

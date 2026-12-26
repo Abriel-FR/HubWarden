@@ -32,10 +32,10 @@ internal static class HelpContent
         new(G, T("Home: PC health"), T("Home sums up the state of the PC and suggests what to do first."), [
             Bullets(T("What you see"),
                 T("Overall score out of 100, with the detail of the calculation."),
-                T("One tile per area (Disk, Drivers, Vulnerabilities, Registry) with its own score and a shortcut to the tab."),
+                T("One tile per area (Storage, Drivers, Vulnerabilities, Registry) with its own score and a shortcut to the tab."),
                 T("Windows security: antivirus, firewall, account control (UAC), Windows Update and Secure Boot, as reported by Windows. Open Windows Security takes you to the Windows settings."),
-                T("Drive health, on the Disk tile: Healthy, or the drive to watch or to back up. The details are in the Disk tab."),
-                T("Disks: used space per drive. Largest folders of the system drive, plus other drives from their last scan in Disk."),
+                T("Drive health, on the Storage tile: Healthy, or the drive to watch or to back up. The details are in the Storage tab."),
+                T("Disks: used space per drive. Largest folders of the system drive, plus other drives from their last scan in Storage."),
                 T("Your hardware: processor, graphics, memory, with live load.")),
             Bullets(T("How the score works"),
                 T("It starts at 100 and only drops for findings HubWarden is sure about. Items marked \"To check\" never cost points."),
@@ -52,7 +52,7 @@ internal static class HelpContent
                 T("HubWarden keeps no copy and sends nothing. Keep the complete version for yourself: it lists the flaws of this PC.")),
         ], []),
 
-        new(G, T("Disk: space, duplicates and clean-up"), T("Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely."), [
+        new(G, T("Storage: space, duplicates and clean-up"), T("Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely."), [
             Steps(T("Analyse a drive or a folder (Space tab)"),
                 T("Pick a drive card at the top (green under 75 %, yellow up to 90 %, red above), or Choose folder at the top right."),
                 T("Choose Scan (Rescan once it has been analysed). A drive of several hundred GB takes about a minute, without administrator rights."),
@@ -166,7 +166,7 @@ internal static class HelpContent
 
         new(HelpViewModel.FaqGroup, T("Frequent questions"), T("Short answers to the most common questions."), [], [
             new(T("Does HubWarden send anything about my PC?"), T("No. It only downloads public data (flaw lists, the new HubWarden version when you ask) and compares it on this PC. Your programs, drivers, files and PC name never leave it. There is no telemetry, no account and no online AI.")),
-            new(T("Can I use HubWarden without internet?"), T("Yes. Turn on Offline mode in Settings. Disk, Registry and Home work as usual; Vulnerabilities uses the last lists downloaded. Driver updates need Windows Update.")),
+            new(T("Can I use HubWarden without internet?"), T("Yes. Turn on Offline mode in Settings. Storage, Registry and Home work as usual; Vulnerabilities uses the last lists downloaded. Driver updates need Windows Update.")),
             new(T("Why does HubWarden ask for administrator rights?"), T("Only to change Windows: install or roll back a driver, remove registry entries, create a restore point, update a program. The window itself never runs as administrator.")),
             new(T("How do I undo a change?"), T("Drivers: Roll back driver. Registry: Backups. Programs and anything else: Windows System Restore, with the restore point HubWarden created before the change. Deleted files are in the Recycle Bin.")),
             new(T("Why is the restore point refused?"), T("System Protection is off for drive C:. Turn it on in Windows: Start, type \"Create a restore point\", select drive C:, Configure, Turn on system protection. HubWarden then works normally.")),

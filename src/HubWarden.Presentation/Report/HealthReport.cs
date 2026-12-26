@@ -107,7 +107,7 @@ public static class HealthReport
         AddTable(page, T("Summary"), null, [T("Area"), T("Status"), T("Details"), T("Checked")],
         [
             [
-                Text(T("Disk")),
+                Text(T("Storage")),
                 Pill(home.DiskKind, home.DiskState),
                 Text(s.Disk is { } disk ? T("{0} {1:P0} full", disk.Root.TrimEnd('\\'), disk.UsedRatio) : string.Empty),
                 Text(Date(s.Disk?.CheckedAt)),

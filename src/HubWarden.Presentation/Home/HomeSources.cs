@@ -17,7 +17,7 @@ public static class HomeSources
 {
     public const int LatestFlaws = 5;
 
-    /// <summary>Health of every listed drive (same reading and words as the Disk tab).</summary>
+    /// <summary>Health of every listed drive (same reading and words as the Storage tab).</summary>
     public static IReadOnlyList<DriveHealthItem> ReadDrives(IDriveHealthReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -114,7 +114,7 @@ public static class HomeSources
 
     private static FlawItem Flaw(string program, CveSummary cve) => new(program, cve.Id, cve.Severity, cve.Summary, cve.IsKnownExploited);
 
-    /// <summary>The 10 largest folders of the system drive (same scan as the Disk tab, about a minute).</summary>
+    /// <summary>The 10 largest folders of the system drive (same scan as the Storage tab, about a minute).</summary>
     public static async Task<DiskHealth> ReadDiskAsync(TimeProvider clock, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(clock);

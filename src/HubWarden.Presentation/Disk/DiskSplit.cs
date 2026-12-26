@@ -3,7 +3,7 @@ using System.Globalization;
 namespace HubWarden.Presentation.Disk;
 
 /// <summary>
-/// Share of the Disk tab width given to the size tree (the treemap gets the rest), set with the splitter (D-12).
+/// Share of the Storage tab width given to the size tree (the treemap gets the rest), set with the splitter (D-12).
 /// Kept in %LOCALAPPDATA%\HubWarden\disk-split.txt so the tab opens as the user left it.
 /// A share rather than pixels, so it still fits after the window or the zoom changes.
 /// </summary>

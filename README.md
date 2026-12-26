@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The health center of your Windows 11 PC. 100% local.</strong><br>
-  Disk usage, drivers and known security flaws in one clean app, without sending anything about you anywhere.
+  Storage, drivers and known security flaws in one clean app, without sending anything about you anywhere.
 </p>
 
 <p align="center">
@@ -53,11 +53,11 @@ The score only counts sure findings and shows how it is calculated.
 
 <img src="docs/screenshots/home-light.png" alt="Home dashboard in light theme: health score, PC summary and one card per tab" width="800">
 
-### 💽 Disk usage
+### 💽 Storage
 
 See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 
-<img src="docs/screenshots/disk.png" alt="Disk tab: folder tree and treemap colored by file type" width="800">
+<img src="docs/screenshots/disk.png" alt="Storage tab: folder tree and treemap colored by file type" width="800">
 
 - Drive cards with used space (green, yellow above 75 %, red above 90 %, like File Explorer).
 - Scan a whole drive or a single folder (a full `C:` of ~300 GB is scanned in about a minute, without admin rights).

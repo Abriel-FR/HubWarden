@@ -33,7 +33,8 @@ public sealed class ProtectedPaths
     }
 
     /// <summary>Rules for the current Windows installation.</summary>
-    public static ProtectedPaths ForCurrentUser()
+    /// <param name="protectAppData">Also protect everything in AppData: no place to file documents.</param>
+    public static ProtectedPaths ForCurrentUser(bool protectAppData = false)
     {
         static string F(Environment.SpecialFolder f) => Environment.GetFolderPath(f);
         var profile = F(Environment.SpecialFolder.UserProfile);
@@ -46,7 +47,7 @@ public sealed class ProtectedPaths
         var trees = new[]
         {
             F(Environment.SpecialFolder.Windows), F(Environment.SpecialFolder.ProgramFiles), F(Environment.SpecialFolder.ProgramFilesX86),
-            F(Environment.SpecialFolder.CommonApplicationData), Path.Join(profile, "AppData", "LocalLow"),
+            F(Environment.SpecialFolder.CommonApplicationData), protectAppData ? Path.Join(profile, "AppData") : Path.Join(profile, "AppData", "LocalLow"),
         };
         return new ProtectedPaths(trees, exact);
     }

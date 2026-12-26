@@ -17,7 +17,7 @@ namespace HubWarden.Presentation.Disk;
 public sealed record CleanupQuestion(string Title, string Text, string Yes);
 
 /// <summary>
-/// "Clean-up" part of the Disk tab: lists old temporary files by type, the user ticks what they accept,
+/// "Clean-up" part of the Storage tab: lists old temporary files by type, the user ticks what they accept,
 /// confirms, and the items go to the Recycle Bin. The ticked types are remembered on this PC,
 /// except the Recycle Bin itself: emptying it is final, so it starts unticked every time.
 /// </summary>

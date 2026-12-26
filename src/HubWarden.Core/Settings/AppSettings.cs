@@ -34,6 +34,12 @@ public sealed record AppSettings
 
     /// <summary>Clean-up types the user ticked (comma separated ids). Null: never chosen, use the defaults.</summary>
     public string? CleanupTypes { get; init; }
+
+    /// <summary>Tidy up: "Invoices\2026" rather than "Invoices\EDF\2026".</summary>
+    public bool TidyByYearOnly { get; init; }
+
+    /// <summary>Tidy up: folder chosen by the user for a kind of file. Null: the usual ones.</summary>
+    public IReadOnlyDictionary<string, string>? TidyDestinations { get; init; }
 }
 
 /// <summary>
