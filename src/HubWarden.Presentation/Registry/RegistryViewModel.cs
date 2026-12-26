@@ -97,6 +97,9 @@ public sealed class RegistryViewModel : ObservableObject
     /// <summary>Reads the registry again (read-only, no admin rights, no network).</summary>
     public IAsyncRelayCommand AnalyzeCommand { get; }
 
+    /// <summary>Called after each analysis, so the home page shows the same counts. Wired by the window.</summary>
+    public Action<IReadOnlyList<RegistryIssue>>? Analysed { get; set; }
+
     public IRelayCommand<string> FilterCommand { get; }
 
     /// <summary>Removes every ticked entry: one UAC prompt, restore point, backup, then removal.</summary>
@@ -305,6 +308,7 @@ public sealed class RegistryViewModel : ObservableObject
 
             _analysedAt = _clock.GetUtcNow();
             _isLoaded = true;
+            Analysed?.Invoke(issues);
             AppLog.Current.Info("registry", $"Analysis: {SafeCount} safe to remove, {ToCheckCount} to check.");
         }
         catch (OperationCanceledException)

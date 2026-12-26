@@ -48,6 +48,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         _shell = shell;
         _disk = disk;
         _drivers = drivers;
+
+        // What a tab finds shows on Home at once, without another refresh.
+        _drivers.DriversRead = _home.ApplyDrivers;
+        _registry.Analysed = _home.ApplyRegistry;
+        _vulnerabilities.Compared = _home.ApplyVulnerabilities;
         InitializeComponent();
 
         Title = "HubWarden";

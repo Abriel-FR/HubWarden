@@ -32,6 +32,13 @@ public static class HomeSources
     {
         ArgumentNullException.ThrowIfNull(clock);
         var drivers = await DriversModule.ListDriversAsync(cancellationToken).ConfigureAwait(false);
+        return Summarize(clock, drivers);
+    }
+
+    public static DriverHealth Summarize(TimeProvider clock, IReadOnlyList<InstalledDriver> drivers)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(drivers);
         var today = DateOnly.FromDateTime(clock.GetLocalNow().Date);
         return new DriverHealth(
             clock.GetUtcNow(),
@@ -44,8 +51,14 @@ public static class HomeSources
     {
         ArgumentNullException.ThrowIfNull(clock);
         var issues = await RegistryModule.AnalyzeAsync(null, cancellationToken).ConfigureAwait(false);
+        return Summarize(clock.GetUtcNow(), issues);
+    }
+
+    public static RegistryHealth Summarize(DateTimeOffset now, IReadOnlyList<RegistryIssue> issues)
+    {
+        ArgumentNullException.ThrowIfNull(issues);
         return new RegistryHealth(
-            clock.GetUtcNow(),
+            now,
             issues.Count(i => i.Risk == RegistryRisk.SafeToRemove),
             issues.Count(i => i.Risk == RegistryRisk.ToCheck),
             issues.Count(i => i.InUserWritableFolder));
