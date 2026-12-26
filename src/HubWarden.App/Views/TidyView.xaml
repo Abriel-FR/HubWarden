@@ -106,6 +106,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock
             Text="{x:Bind ViewModel.Status, Mode=OneWay}"
@@ -153,7 +154,16 @@
                       Visibility="{x:Bind CanSelect}"
                       AutomationProperties.Name="{x:Bind Title}" />
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <Grid ColumnSpacing="8">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="9" Padding="8,1" Background="{ThemeResource HwCardInsetBrush}" Visibility="{x:Bind IsRead}">
+                        <TextBlock Text="{app:T Text='Read in the text'}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwBrandBrush}" />
+                      </Border>
+                    </Grid>
                     <TextBlock
                         Text="{x:Bind Destination}"
                         Style="{StaticResource CaptionTextBlockStyle}"
@@ -172,7 +182,20 @@
           </ListView.ItemTemplate>
         </ListView>
 
-        <Border Grid.Row="3" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">
+        <Grid Grid.Row="3" ColumnSpacing="12" Padding="16,4" Visibility="{x:Bind ViewModel.ShowReadOffer, Mode=OneWay}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock
+              Text="{x:Bind ViewModel.ReadOffer, Mode=OneWay}"
+              VerticalAlignment="Center"
+              TextWrapping="Wrap"
+              Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <Button Grid.Column="1" Content="{app:T Text='Read their content...'}" Command="{x:Bind ViewModel.ReadCommand}" />
+        </Grid>
+
+        <Border Grid.Row="4" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">
           <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -213,6 +236,15 @@
             Padding="12,8"
             Visibility="{x:Bind ViewModel.SelectedRow.HasDestination, Mode=OneWay, FallbackValue=Collapsed}">
           <StackPanel Spacing="4">
+            <StackPanel Margin="0,0,0,4" Visibility="{x:Bind ViewModel.SelectedRow.IsRead, Mode=OneWay, FallbackValue=Collapsed}">
+              <TextBlock Text="{app:T Text='Filed from the text, to check'}" FontWeight="SemiBold" />
+              <TextBlock
+                  Text="{app:T Text='The names of these files say nothing. If in doubt, open one.'}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  TextWrapping="Wrap"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <HyperlinkButton Content="{app:T Text='Tick all'}" FontSize="12" Padding="0,2" Click="OnTickAllClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            </StackPanel>
             <TextBlock
                 Text="{x:Bind ViewModel.SelectedRow.Destination, Mode=OneWay}"
                 FontWeight="SemiBold"
@@ -276,6 +308,12 @@
                       ToolTipService.ToolTip="{x:Bind Detail}"
                       Foreground="{ThemeResource HwTextSecondaryBrush}" />
                   <TextBlock
+                      Text="{x:Bind WordsText}"
+                      Style="{StaticResource CaptionTextBlockStyle}"
+                      TextWrapping="Wrap"
+                      Foreground="{ThemeResource HwTextSecondaryBrush}"
+                      Visibility="{x:Bind HasWordsText}" />
+                  <TextBlock
                       Text="{x:Bind CloudText}"
                       Style="{StaticResource CaptionTextBlockStyle}"
                       Foreground="{ThemeResource HwStatusWarningBrush}"
@@ -285,7 +323,13 @@
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
-        <Button Grid.Row="3" Content="{app:T Text='Show in File Explorer'}" Command="{x:Bind ViewModel.RevealCommand}" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+          <Button
+              Content="{app:T Text='Open'}"
+              Command="{x:Bind ViewModel.OpenCommand}"
+              Visibility="{x:Bind ViewModel.SelectedRow.IsRead, Mode=OneWay, FallbackValue=Collapsed}" />
+          <Button Content="{app:T Text='Show in File Explorer'}" Command="{x:Bind ViewModel.RevealCommand}" />
+        </StackPanel>
       </Grid>
     </Border>
   </Grid>

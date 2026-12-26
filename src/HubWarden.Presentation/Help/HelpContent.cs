@@ -98,7 +98,7 @@ internal static class HelpContent
                 T("Moves that change what OneDrive saves online are never ticked in advance."),
                 T("Slide shows and scanned papers are suggested but never ticked in advance: their name says too little."),
                 T("If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder."),
-                T("It reads names, types and dates only, never the text inside your documents.")),
+                T("The analysis reads names, types and dates only. The text of your documents is read only if you choose Read their content, on this PC, and is not kept.")),
             Bullets(T("Good to know"),
                 T("Drives without a Recycle Bin are refused for removal."),
                 T("Cloud-only OneDrive files are never downloaded by a scan or a duplicate search. System files are left out of duplicates.")),

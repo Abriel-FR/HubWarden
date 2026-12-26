@@ -36,6 +36,6 @@ public sealed class DocumentReaderTests
         Assert.Equal(DocumentStatus.ReaderBlocked, (await new DocumentReader(Reader + ".missing").ReadAsync(Sample("invoice.pdf"), Ct)).Status);
 
     [Fact]
-    public async Task Refuses_an_unknown_format() =>
-        Assert.Equal((int)ReaderExitCode.InvalidArguments, (await SandboxedProcess.RunAsync(Reader, "Exe", default, 1000, TimeSpan.FromSeconds(20), Ct)).ExitCode);
+    public void Refuses_an_unknown_format() =>
+        Assert.Equal((int)ReaderExitCode.InvalidArguments, SandboxedProcess.Run(Reader, "Exe", default, 1000, TimeSpan.FromSeconds(20), Ct).ExitCode);
 }

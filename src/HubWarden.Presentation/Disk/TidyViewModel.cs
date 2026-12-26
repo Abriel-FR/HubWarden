@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HubWarden.Core.Documents;
 using HubWarden.Core.Files;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
@@ -29,7 +30,12 @@ public sealed class TidyViewModel : ObservableObject
     private readonly ProtectedPaths _protected;
     private readonly IShellFileService _shell;
     private readonly AppSettingsStore _settings;
+    private readonly IDocumentReader _reader;
     private readonly TimeProvider _clock;
+
+    // What the reader found, by path. Never saved: only our own words, a supplier and a date are kept, not the text.
+    private readonly Dictionary<string, TidyReading> _readings = new(StringComparer.OrdinalIgnoreCase);
+    private List<TidyKept> _toRead = [];
 
     // Choices made by hand, kept when the plan is computed again.
     private readonly Dictionary<string, bool> _choices = new(StringComparer.OrdinalIgnoreCase);
@@ -44,14 +50,15 @@ public sealed class TidyViewModel : ObservableObject
     private string _status = T("Suggests where your files could go.");
 
     public TidyViewModel(
-        TidyFolders folders, TidyJournal journal, IFileMoveService files, IRecycleBinService recycleBin, IShellFileService shell, AppSettingsStore settings, TimeProvider clock)
-        : this(folders, ProtectedPaths.ForCurrentUser(protectAppData: true), journal, files, recycleBin, shell, settings, clock)
+        TidyFolders folders, TidyJournal journal, IFileMoveService files, IRecycleBinService recycleBin, IShellFileService shell, IDocumentReader reader,
+        AppSettingsStore settings, TimeProvider clock)
+        : this(folders, ProtectedPaths.ForCurrentUser(protectAppData: true), journal, files, recycleBin, shell, reader, settings, clock)
     {
     }
 
     public TidyViewModel(
         TidyFolders folders, ProtectedPaths protectedPaths, TidyJournal journal, IFileMoveService files, IRecycleBinService recycleBin, IShellFileService shell,
-        AppSettingsStore settings, TimeProvider clock)
+        IDocumentReader reader, AppSettingsStore settings, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(folders);
         _folders = folders;
@@ -60,20 +67,24 @@ public sealed class TidyViewModel : ObservableObject
         _files = files;
         _recycleBin = recycleBin;
         _shell = shell;
+        _reader = reader;
         _settings = settings;
         _clock = clock;
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => IsIdle);
+        ReadCommand = new AsyncRelayCommand(ReadContentAsync, () => IsIdle && CanRead);
         TidyCommand = new AsyncRelayCommand(TidyAsync, () => IsIdle && SelectedMoves.Count > 0);
         UndoCommand = new AsyncRelayCommand(UndoAsync, () => IsIdle && CanUndo);
         UndoRunCommand = new AsyncRelayCommand<TidyRunViewModel>(UndoRunAsync, run => IsIdle && run is { CanUndo: true });
         StopCommand = new RelayCommand(() =>
         {
             AnalyzeCommand.Cancel();
+            ReadCommand.Cancel();
             TidyCommand.Cancel();
             UndoCommand.Cancel();
             UndoRunCommand.Cancel();
         });
         RevealCommand = new RelayCommand(Reveal, () => SelectedFile is not null);
+        OpenCommand = new RelayCommand(Open, () => SelectedFile?.Move?.Content is not null);
         ChooseDestinationCommand = new AsyncRelayCommand(ChooseDestinationAsync, () => IsIdle);
         ResetDestinationCommand = new AsyncRelayCommand(ResetDestinationAsync, () => IsIdle);
         AddSourceCommand = new AsyncRelayCommand(AddSourceAsync, () => IsIdle);
@@ -106,6 +117,9 @@ public sealed class TidyViewModel : ObservableObject
     /// <summary>Reads the folders and suggests a plan. Changes nothing.</summary>
     public IAsyncRelayCommand AnalyzeCommand { get; }
 
+    /// <summary>Asks for confirmation, then reads the documents whose name is not enough, on this PC and in an isolated process.</summary>
+    public IAsyncRelayCommand ReadCommand { get; }
+
     /// <summary>Asks for confirmation, then moves the ticked files.</summary>
     public IAsyncRelayCommand TidyCommand { get; }
 
@@ -116,6 +130,9 @@ public sealed class TidyViewModel : ObservableObject
     public IRelayCommand StopCommand { get; }
 
     public IRelayCommand RevealCommand { get; }
+
+    /// <summary>Opens a document recognised by its text, to check it.</summary>
+    public IRelayCommand OpenCommand { get; }
 
     /// <summary>Adds a folder to look at. Remembered as long as its box is ticked.</summary>
     public IAsyncRelayCommand AddSourceCommand { get; }
@@ -157,6 +174,7 @@ public sealed class TidyViewModel : ObservableObject
             if (SetProperty(ref _selectedFile, value))
             {
                 RevealCommand.NotifyCanExecuteChanged();
+                OpenCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -187,6 +205,7 @@ public sealed class TidyViewModel : ObservableObject
             {
                 _settings.Update(s => s with { TidySuppliers = text });
                 OnPropertyChanged();
+                _readings.Clear(); // The texts were not kept: they have to be read again to look for the new names.
                 Reanalyze();
             }
         }
@@ -201,6 +220,8 @@ public sealed class TidyViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsIdle));
                 AnalyzeCommand.NotifyCanExecuteChanged();
+                ReadCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(ShowReadOffer));
                 ChooseDestinationCommand.NotifyCanExecuteChanged();
                 ResetDestinationCommand.NotifyCanExecuteChanged();
                 AddSourceCommand.NotifyCanExecuteChanged();
@@ -212,6 +233,13 @@ public sealed class TidyViewModel : ObservableObject
     }
 
     public bool IsIdle => !IsBusy;
+
+    /// <summary>Some documents are not recognised by their name and could be read.</summary>
+    public bool CanRead => _toRead.Count > 0;
+
+    public bool ShowReadOffer => CanRead && IsIdle;
+
+    public string ReadOffer => N(_toRead.Count, "The name of {0} document says too little.", "The names of {0} documents say too little.");
 
     public double Progress
     {
@@ -295,10 +323,76 @@ public sealed class TidyViewModel : ObservableObject
     {
         Status = T("Looking at your files...");
         var folders = _folders with { Sources = [.. Sources.Where(s => s.IsOn).Select(s => s.Path)] };
-        var options = new TidyOptions(GroupByParty, TidyParty.Parse(Suppliers), Destinations());
+        var options = new TidyOptions(GroupByParty, TidyParty.Parse(Suppliers), Destinations()) { Readings = new Dictionary<string, TidyReading>(_readings, _readings.Comparer) };
         var plan = await TidyPlanner.PlanAsync(folders, options, Now, Reporter(), cancellationToken);
         _wasAnalyzed = true;
         ShowPlan(plan);
+    }
+
+    private async Task ReadContentAsync(CancellationToken cancellationToken)
+    {
+        var files = _toRead;
+        if (files.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(new TidyQuestion(
+            N(files.Count, "Read the content of {0} file?", "Read the content of {0} files?"),
+            T("Their names are not enough to recognise them. HubWarden can read the start of the text, on this PC only: nothing is sent, and the text is not kept.")
+                + "\n\n" + T("The files are read by a separate program that has no access to the Internet or to your folders, and that cannot change or start anything."),
+            N(files.Count, "Read {0} file", "Read {0} files"))))
+        {
+            return;
+        }
+
+        await RunAsync(
+            T("Reading stopped."),
+            T("Reading failed: {0}"),
+            async ct =>
+            {
+                SetResult(null, false, null);
+                using var timing = AppLog.Current.Time("disk", "read documents"); // On disk before the reader starts. No name of file.
+                timing.Details = $"files={files.Count}";
+                var suppliers = TidyParty.Parse(Suppliers);
+                var blocked = false;
+                for (var i = 0; i < files.Count && !ct.IsCancellationRequested && !blocked; i++)
+                {
+                    Status = T("Reading on this PC: {0} of {1} · {2}", i + 1, files.Count, Path.GetFileName(files[i].Path));
+                    Progress = 100.0 * i / files.Count;
+                    blocked = !await ReadOneAsync(files[i], suppliers, ct);
+                }
+
+                if (blocked)
+                {
+                    SetResult(
+                        T("The content could not be read: your antivirus or Windows may have blocked the reader of HubWarden. Tidying up by name still works."), true, null);
+                }
+
+                // Stopped halfway: what was read is shown.
+                await ReadAsync(CancellationToken.None);
+            },
+            cancellationToken);
+    }
+
+    /// <returns>False if the reader itself is blocked: no use going on.</returns>
+    private async Task<bool> ReadOneAsync(TidyKept file, IReadOnlyList<TidyParty> suppliers, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var text = await _reader.ReadAsync(file.Path, cancellationToken);
+            if (text.Status == DocumentStatus.ReaderBlocked)
+            {
+                return false;
+            }
+
+            var now = _clock.GetLocalNow().DateTime;
+            var content = text.Status == DocumentStatus.Read
+                ? await OwnThread.RunAsync(() => TidyTextRules.Recognize(text.Text, suppliers, now), cancellationToken)
+                : null;
+            _readings[file.Path] = new TidyReading(file.ChangedUtc, file.Size, text.Status, content);
+        }
+        catch (OperationCanceledException)
+        {
+            // This file is not read; the caller stops.
+        }
+
+        return true;
     }
 
     private async Task TidyAsync(CancellationToken cancellationToken)
@@ -496,12 +590,12 @@ public sealed class TidyViewModel : ObservableObject
         var chosen = Destinations();
         Rows.Clear();
         string? group = null;
-        foreach (var kind in plan.Moves.GroupBy(m => m.Kind).OrderBy(g => g.Key))
+        foreach (var kind in plan.Moves.GroupBy(m => (IsRead: m.Content is not null, m.Kind)).OrderBy(g => g.Key))
         {
             var files = kind.OrderBy(m => m.Folder, StringComparer.CurrentCultureIgnoreCase).ThenBy(m => m.Path, StringComparer.CurrentCultureIgnoreCase)
                 .Select(m => new TidyFileViewModel(m, _folders, _choices.GetValueOrDefault(m.Path, m.SelectedByDefault), OnFileTicked)).ToList();
-            var header = TidyText.Group(kind.Key);
-            Rows.Add(new TidyRowViewModel(kind.Key, files, header == group ? null : header, _folders, chosen.ContainsKey(kind.Key), () => OnRowTicked(files)));
+            var header = kind.Key.IsRead ? T("Recognised by their content, to check") : TidyText.Group(kind.Key.Kind);
+            Rows.Add(new TidyRowViewModel(kind.Key.Kind, files, header == group ? null : header, _folders, chosen.ContainsKey(kind.Key.Kind), () => OnRowTicked(files)));
             group = header;
         }
 
@@ -511,11 +605,23 @@ public sealed class TidyViewModel : ObservableObject
             Rows.Add(new TidyRowViewModel(null, kept, T("Left alone"), _folders, false, () => { }));
         }
 
-        SelectedRow = Rows.FirstOrDefault(r => previous is not null && r.Kind == previous.Kind) ?? Rows.FirstOrDefault();
+        SelectedRow = Rows.FirstOrDefault(r => previous is not null && r.Kind == previous.Kind && r.IsRead == previous.IsRead) ?? Rows.FirstOrDefault();
+        _toRead =
+        [
+            .. plan.Kept.Where(k => k.Reason == TidyKeepReason.Unknown),
+            .. plan.Moves.Where(m => m is { Kind: TidyKind.Scan, Content: null }).Select(m => new TidyKept(m.Path, m.Size, m.ChangedUtc, TidyKeepReason.Unknown)),
+        ];
+        _toRead.RemoveAll(f => DocumentFormats.Of(f.Path) is null || (_readings.TryGetValue(f.Path, out var r) && r.ChangedUtc == f.ChangedUtc && r.Size == f.Size));
+        OnPropertyChanged(nameof(CanRead));
+        OnPropertyChanged(nameof(ShowReadOffer));
+        OnPropertyChanged(nameof(ReadOffer));
+        ReadCommand.NotifyCanExecuteChanged();
+        var read = plan.Moves.Count(m => m.Content is not null);
         Status = plan switch
         {
             { UnreadableFolders.Count: > 0 } => T("Could not read: {0}", string.Join(", ", plan.UnreadableFolders)),
             { Moves.Count: 0 } => T("Nothing to tidy up here."),
+            _ when read > 0 => N(read, "{0} file recognised by its content: check it, then tick it if you agree.", "{0} files recognised by their content: check them, then tick those you accept."),
             _ => N(plan.FileCount, "{0} file looked at. Untick what you refuse.", "{0} files looked at. Untick what you refuse."),
         };
         RefreshSelection();
@@ -637,6 +743,18 @@ public sealed class TidyViewModel : ObservableObject
 
     /// <summary>Neither a whole drive, nor a folder of Windows, of programs or of their data.</summary>
     private bool IsAllowed(string folder) => Path.IsPathFullyQualified(folder) && _protected.Reason(folder) is null;
+
+    private void Open()
+    {
+        try
+        {
+            _shell.OpenDocument(SelectedFile!.Path);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or IOException)
+        {
+            Status = T("Could not open the file: {0}", ex.Message);
+        }
+    }
 
     private void Reveal()
     {

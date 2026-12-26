@@ -1,3 +1,4 @@
+using HubWarden.Core.Documents;
 using HubWarden.Core.Files;
 using HubWarden.Core.Settings;
 using HubWarden.Modules.Disk;
@@ -10,6 +11,10 @@ public class TidyViewModelTests
 {
     private sealed class FakeShell : IShellFileService
     {
+        public List<string> Opened { get; } = [];
+
+        public void OpenDocument(string path) => Opened.Add(path);
+
         public void Reveal(string path)
         {
         }
@@ -28,6 +33,24 @@ public class TidyViewModelTests
         public void Open() => throw new NotSupportedException();
     }
 
+    /// <summary>Answers from the name of the file.</summary>
+    private sealed class FakeReader : IDocumentReader
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken)
+        {
+            Asked.Add(Path.GetFileName(path));
+            return Task.FromResult(Path.GetFileNameWithoutExtension(path) switch
+            {
+                "document(3)" => new DocumentText(DocumentStatus.Read, "EDF Facture du 12/08/2025 TVA TTC"),
+                "locked" => DocumentText.Without(DocumentStatus.Protected),
+                "blocked" => DocumentText.Without(DocumentStatus.ReaderBlocked),
+                _ => new DocumentText(DocumentStatus.Read, "nothing special"),
+            });
+        }
+    }
+
     private sealed class Later : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow.AddDays(60);
@@ -35,14 +58,14 @@ public class TidyViewModelTests
 
     private static AppSettingsStore Settings(TempTree t) => new(Path.Join(t.Root, "settings.json"));
 
-    private static TidyViewModel Create(TempTree t, AppSettingsStore? settings = null)
+    private static TidyViewModel Create(TempTree t, AppSettingsStore? settings = null, IDocumentReader? reader = null, IShellFileService? shell = null)
     {
         Directory.CreateDirectory(Path.Join(t.Root, "Desktop"));
         Directory.CreateDirectory(Path.Join(t.Root, "Downloads"));
         var folders = new TidyFolders(
             [Path.Join(t.Root, "Downloads"), Path.Join(t.Root, "Desktop")],
             Path.Join(t.Root, "Documents"), Path.Join(t.Root, "Pictures"), Path.Join(t.Root, "Videos"), Path.Join(t.Root, "Music"), []);
-        return new TidyViewModel(folders, new ProtectedPaths([Path.Join(t.Root, "AppData")], []), new TidyJournal(Path.Join(t.Root, "journal")), new PlainMover(), new NoBin(), new FakeShell(), settings ?? Settings(t), new Later());
+        return new TidyViewModel(folders, new ProtectedPaths([Path.Join(t.Root, "AppData")], []), new TidyJournal(Path.Join(t.Root, "journal")), new PlainMover(), new NoBin(), shell ?? new FakeShell(), reader ?? new FakeReader(), settings ?? Settings(t), new Later());
     }
 
     private static void Invoices(TempTree t)
@@ -91,6 +114,68 @@ public class TidyViewModelTests
         vm.Rows[0].Toggle();
         await vm.AnalyzeCommand.ExecuteAsync(null);
         Assert.Empty(vm.SelectedMoves);
+    }
+
+    [Fact]
+    public async Task Reads_the_unknown_documents_only_after_a_yes()
+    {
+        using var t = new TempTree();
+        Invoices(t);
+        foreach (var name in new[] { "document(3).pdf", "locked.pdf", "recipe.docx", "unknown.xyz" })
+        {
+            t.File($"Downloads/{name}", 10);
+        }
+
+        var reader = new FakeReader();
+        var shell = new FakeShell();
+        var vm = Create(t, null, reader, shell);
+        await vm.ShowAsync();
+        Assert.True(vm.ShowReadOffer);
+
+        vm.ConfirmAsync = _ => Task.FromResult(false);
+        await vm.ReadCommand.ExecuteAsync(null);
+        Assert.Empty(reader.Asked);
+
+        vm.ConfirmAsync = _ => Task.FromResult(true);
+        await vm.ReadCommand.ExecuteAsync(null);
+        Assert.Equal(["document(3).pdf", "locked.pdf", "recipe.docx"], reader.Asked.Order());
+        Assert.False(vm.ShowReadOffer);
+
+        // Apart from the invoices known by their name, and not ticked.
+        Assert.Equal([(TidyKind.Invoice, false), (TidyKind.Invoice, true), ((TidyKind?)null, false)], vm.Rows.Select(r => (r.Kind, r.IsRead)));
+        Assert.Equal([true, false, false], vm.Rows.Select(r => r.State));
+        var file = Assert.Single(vm.Rows[1].Files);
+        Assert.Equal("words found: facture, TTC, TVA, EDF, 2025-08-12", file.WordsText);
+        Assert.Contains(vm.Rows[2].Files, f => f is { Name: "locked.pdf", Detail: "Protected by a password" });
+
+        vm.SelectedRow = vm.Rows[1];
+        vm.SelectedFile = file;
+        vm.OpenCommand.Execute(null);
+        Assert.Equal([file.Path], shell.Opened);
+        vm.SelectedRow.TickAll();
+        Assert.Equal(4, vm.SelectedMoves.Count);
+
+        // Not read again as long as the files do not change.
+        await vm.AnalyzeCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.SelectedMoves.Count);
+        Assert.False(vm.ShowReadOffer);
+    }
+
+    [Fact]
+    public async Task Stops_at_once_when_the_reader_is_blocked()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/blocked.pdf", 10);
+        var reader = new FakeReader();
+        var vm = Create(t, null, reader);
+        await vm.ShowAsync();
+        vm.ConfirmAsync = _ => Task.FromResult(true);
+
+        await vm.ReadCommand.ExecuteAsync(null);
+
+        Assert.Single(reader.Asked);
+        Assert.True(vm.ResultIsWarning);
+        Assert.True(vm.ShowReadOffer); // The user may allow it, then try again.
     }
 
     [Fact]

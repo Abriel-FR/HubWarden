@@ -13,7 +13,7 @@ public sealed class DocumentReader : IDocumentReader
 {
     public const string ReaderFileName = "HubWarden.Reader.exe";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private readonly string _readerPath;
 
@@ -25,7 +25,10 @@ public sealed class DocumentReader : IDocumentReader
     // Like the elevated helper: only ever looked up next to the app.
     internal DocumentReader(string readerPath) => _readerPath = readerPath;
 
-    public async Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken)
+    public Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken) =>
+        Task.Factory.StartNew(() => Read(path, cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    private DocumentText Read(string path, CancellationToken cancellationToken)
     {
         if (DocumentFormats.Of(path) is not { } format)
         {
@@ -35,14 +38,14 @@ public sealed class DocumentReader : IDocumentReader
         byte[] content;
         try
         {
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, useAsync: true);
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1);
             if (file.Length > DocumentFormats.MaxFileSize)
             {
                 return DocumentText.Without(DocumentStatus.TooLarge);
             }
 
             content = new byte[file.Length];
-            await file.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
+            file.ReadExactly(content);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -52,8 +55,8 @@ public sealed class DocumentReader : IDocumentReader
         try
         {
             // UTF-8 takes at most three bytes per UTF-16 character.
-            var answer = await SandboxedProcess.RunAsync(
-                _readerPath, format.ToString(), content, DocumentFormats.MaxTextLength * 3, Timeout, cancellationToken).ConfigureAwait(false);
+            var answer = SandboxedProcess.Run(
+                _readerPath, format.ToString(), content, DocumentFormats.MaxTextLength * 3, Timeout, cancellationToken);
             return (ReaderExitCode?)answer.ExitCode switch
             {
                 ReaderExitCode.Read => new DocumentText(DocumentStatus.Read, Encoding.UTF8.GetString(answer.Output)),

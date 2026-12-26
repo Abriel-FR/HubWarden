@@ -19,7 +19,8 @@ public sealed class TidyFileViewModel : ObservableObject
         _isSelected = isSelected;
         _changed = changed;
         var place = move.Folder is null ? T("Recycle Bin") : TidyText.Place(move.Folder, folders);
-        Detail = $"→ {place} · {TidyText.Why(move)}";
+        Detail = move.Content is null ? $"→ {place} · {TidyText.Why(move)}" : $"→ {place}";
+        WordsText = move.Content is null ? null : TidyText.Why(move);
         CloudText = move.Cloud switch
         {
             TidyCloud.Enters => T("OneDrive would send this file online."),
@@ -45,6 +46,11 @@ public sealed class TidyFileViewModel : ObservableObject
     public string Name => System.IO.Path.GetFileName(Path);
 
     public string Detail { get; }
+
+    /// <summary>What was found inside the file, when its name was not enough.</summary>
+    public string? WordsText { get; }
+
+    public bool HasWordsText => WordsText is not null;
 
     public string? CloudText { get; }
 
@@ -81,6 +87,7 @@ public sealed class TidyRowViewModel : ObservableObject
         Files = files;
         GroupHeader = groupHeader;
         IsCustomDestination = isCustomDestination;
+        IsRead = files.Any(f => f.Move?.Content is not null);
         _toggled = toggled;
         Title = kind is { } k ? TidyText.Title(k) : T("Files that stay in place");
         FilesText = N(files.Count, "{0} file", "{0} files");
@@ -89,6 +96,9 @@ public sealed class TidyRowViewModel : ObservableObject
     }
 
     public TidyKind? Kind { get; }
+
+    /// <summary>Recognised by the text of the files: to check before accepting.</summary>
+    public bool IsRead { get; }
 
     public IReadOnlyList<TidyFileViewModel> Files { get; }
 
@@ -134,6 +144,14 @@ public sealed class TidyRowViewModel : ObservableObject
 
         RefreshState();
         _toggled();
+    }
+
+    public void TickAll()
+    {
+        if (State != true)
+        {
+            Toggle();
+        }
     }
 
     public void RefreshState() => OnPropertyChanged(nameof(State));

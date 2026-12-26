@@ -12,6 +12,8 @@ public class DuplicatesViewModelTests
 
         public List<string> Revealed { get; } = [];
 
+        public void OpenDocument(string path) => throw new NotSupportedException();
+
         public void Reveal(string path) => Revealed.Add(path);
 
         public RecycleResult MoveToRecycleBin(string path)

@@ -35,32 +35,47 @@ internal static partial class SandboxedProcess
     private const uint JobLimits = 0x8 | 0x100 | 0x400 | 0x2000;
     private const uint AllUserInterfaceLimits = 0xFF; // Clipboard, other windows, desktop, display settings...
 
+    /// <summary>
+    /// Blocks until the program ends. Its own threads only: on a busy PC the shared ones can take seconds to come,
+    /// and a good document would be taken for one that never ends.
+    /// </summary>
     /// <exception cref="Win32Exception">The program could not be started.</exception>
-    public static async Task<SandboxResult> RunAsync(
-        string program, string arguments, ReadOnlyMemory<byte> input, int maxOutput, TimeSpan timeout, CancellationToken cancellationToken)
+    public static SandboxResult Run(string program, string arguments, ReadOnlyMemory<byte> input, int maxOutput, TimeSpan timeout, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var (process, job, toProcess, fromProcess) = Start(program, arguments);
         using (process)
         using (job)
         using (toProcess)
         using (fromProcess)
         {
-            // Closing the job, or this, ends the process: the reads and writes below then end too.
-            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            limit.CancelAfter(timeout);
-            using var stop = limit.Token.Register(() => TerminateJobObject(job, 1));
-
-            var writing = Task.Run(() => Write(toProcess, input), CancellationToken.None);
-            var output = await Task.Run(() => Read(fromProcess, maxOutput), CancellationToken.None).ConfigureAwait(false);
-            if (output is null)
+            byte[]? output = null;
+            var writing = new Thread(() => Write(toProcess, input)) { IsBackground = true };
+            var reading = new Thread(() =>
             {
-                TerminateJobObject(job, 1); // Said too much.
+                output = Read(fromProcess, maxOutput);
+                if (output is null)
+                {
+                    TerminateJobObject(job, 1); // Said too much.
+                }
+            }) { IsBackground = true };
+            writing.Start();
+            reading.Start();
+
+            using var ended = new ManualResetEvent(false) { SafeWaitHandle = new SafeWaitHandle(process.DangerousGetHandle(), false) };
+            var inTime = WaitHandle.WaitAny([ended, cancellationToken.WaitHandle], timeout) == 0;
+            if (!inTime)
+            {
+                TerminateJobObject(job, 1);
+                ended.WaitOne();
             }
 
-            await writing.ConfigureAwait(false);
-            var exitCode = await Task.Run(() => WaitForExit(process), CancellationToken.None).ConfigureAwait(false);
+            // The pipes closed with the process: both threads end too.
+            writing.Join();
+            reading.Join();
             cancellationToken.ThrowIfCancellationRequested();
-            return new SandboxResult(output is null || limit.IsCancellationRequested ? null : exitCode, output ?? []);
+            Check(GetExitCodeProcess(process, out var exitCode));
+            return new SandboxResult(inTime && output is not null ? exitCode : null, output ?? []);
         }
     }
 
@@ -71,40 +86,41 @@ internal static partial class SandboxedProcess
             using var stream = new FileStream(pipe, FileAccess.Write, 0);
             stream.Write(input.Span);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // It ended before reading everything: its exit code says why.
         }
     }
 
+    /// <returns>Null if the program said too much, or if its answer could not be read.</returns>
     private static byte[]? Read(SafeFileHandle pipe, int max)
     {
-        using var stream = new FileStream(pipe, FileAccess.Read, 0);
-        using var output = new MemoryStream();
-        var buffer = new byte[8192];
-        while (stream.Read(buffer) is var read and > 0)
+        try
         {
-            output.Write(buffer, 0, read);
-            if (output.Length > max)
+            using var stream = new FileStream(pipe, FileAccess.Read, 0);
+            using var output = new MemoryStream();
+            var buffer = new byte[8192];
+            while (stream.Read(buffer) is var read and > 0)
             {
-                return null;
+                output.Write(buffer, 0, read);
+                if (output.Length > max)
+                {
+                    return null;
+                }
             }
-        }
 
-        return output.ToArray();
+            return output.ToArray();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }
 
 // The calls to Windows.
 internal static unsafe partial class SandboxedProcess
 {
-    private static int WaitForExit(SafeProcessHandle process)
-    {
-        _ = WaitForSingleObject(process, uint.MaxValue);
-        Check(GetExitCodeProcess(process, out var code));
-        return code;
-    }
-
     private static (SafeProcessHandle Process, SafeFileHandle Job, SafeFileHandle ToProcess, SafeFileHandle FromProcess) Start(string program, string arguments)
     {
         void* container = null;
@@ -361,10 +377,6 @@ internal static unsafe partial class SandboxedProcess
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial uint ResumeThread(SafeFileHandle thread);
-
-    [LibraryImport("kernel32.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static partial uint WaitForSingleObject(SafeProcessHandle process, uint milliseconds);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

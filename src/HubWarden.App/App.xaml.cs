@@ -1,4 +1,5 @@
 using HubWarden.Core.Elevation;
+using HubWarden.Core.Documents;
 using HubWarden.Core.Files;
 using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
@@ -81,6 +82,7 @@ public partial class App : Application
         services.AddSingleton<IShellFileService, ShellFileService>();
         services.AddSingleton<IRecycleBinService, RecycleBinService>();
         services.AddSingleton<IFileMoveService, FileMoveService>();
+        services.AddSingleton<IDocumentReader>(_ => new DocumentReader());
         services.AddSingleton<ISystemInfo, SystemInfo>();
         services.AddSingleton<IDriveHealthReader, DriveHealthReader>();
 

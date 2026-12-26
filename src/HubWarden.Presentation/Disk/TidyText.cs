@@ -40,10 +40,17 @@ internal static class TidyText
     /// <summary>What decided, in a few words.</summary>
     public static string Why(TidyMove move) => move switch
     {
+        { Content: { } content } => T("words found: {0}", Found(content)),
         { Match: not null } => T("“{0}” in the name", move.Match),
         { Kind: TidyKind.Photo } => T("photo"),
         _ => T("type of file"),
     };
+
+    private static string Found(TidyContent content)
+    {
+        IEnumerable<string> words = [.. content.Words, .. content.Party is { } party ? [party] : Array.Empty<string>()];
+        return string.Join(", ", content.Date is { } date ? words.Append(T("{0:yyyy-MM-dd}", date)) : words);
+    }
 
     public static string Why(TidyKeepReason reason) => reason switch
     {
@@ -55,6 +62,11 @@ internal static class TidyText
         TidyKeepReason.OtherDrive => T("The destination is on another drive"),
         TidyKeepReason.AlreadyThere => T("Already in the right folder"),
         TidyKeepReason.Unreadable => T("Could not be read"),
+        TidyKeepReason.ReadButUnknown => T("Read, but not recognised"),
+        TidyKeepReason.NoText => T("No text inside: probably a scan"),
+        TidyKeepReason.Protected => T("Protected by a password"),
+        TidyKeepReason.TooLarge => T("Too large to be read (over 50 MB)"),
+        TidyKeepReason.Damaged => T("Damaged or abnormal file: reading stopped"),
         _ => T("Not recognised"),
     };
 
