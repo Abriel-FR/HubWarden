@@ -1,6 +1,7 @@
 using HubWarden.Core.Health;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Cve;
+using HubWarden.Modules.Cve.Data;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
@@ -44,7 +45,8 @@ public static class HomeSources
             clock.GetUtcNow(),
             drivers.Count,
             drivers.Count(d => d.HasProblem),
-            drivers.Count(d => DriverRules.Evaluate(d, null, today) == DriverStatus.Old));
+            drivers.Count(d => DriverRules.Evaluate(d, null, today) == DriverStatus.Old),
+            drivers.Where(d => d.HasProblem).Select(d => d.DeviceName).Order(StringComparer.CurrentCultureIgnoreCase).ToList());
     }
 
     public static async Task<RegistryHealth> ReadRegistryAsync(TimeProvider clock, CancellationToken cancellationToken)
@@ -92,7 +94,13 @@ public static class HomeSources
             .ThenByDescending(x => x.Cve.Score ?? 0)
             .ThenByDescending(x => x.Cve.Published)
             .Take(LatestFlaws)
-            .Select(x => new FlawItem(x.Name, x.Cve.Id, x.Cve.Severity, x.Cve.Summary, x.Cve.IsKnownExploited))
+            .Select(x => Flaw(x.Name, x.Cve))
+            .ToList();
+        var affected = sure
+            .Select(m => (Match: m, Worst: m.Cves.OrderByDescending(c => c.IsKnownExploited).ThenByDescending(c => c.Score ?? 0).ThenByDescending(c => c.Published).First()))
+            .OrderByDescending(x => x.Worst.IsKnownExploited)
+            .ThenByDescending(x => x.Worst.Score ?? 0)
+            .Select(x => new VulnerableProgram(x.Match.Software.Name, x.Match.Software.Version, x.Match.Cves.Count, Flaw(x.Match.Software.Name, x.Worst), x.Match.FixedVersion))
             .ToList();
         return new VulnerabilityHealth(
             now,
@@ -100,8 +108,11 @@ public static class HomeSources
             sure.Count,
             sure.Count(m => m.IsKnownExploited),
             kept.Count(m => m.Confidence == MatchConfidence.Medium),
-            latest);
+            latest,
+            affected);
     }
+
+    private static FlawItem Flaw(string program, CveSummary cve) => new(program, cve.Id, cve.Severity, cve.Summary, cve.IsKnownExploited);
 
     /// <summary>The 10 largest folders of the system drive (same scan as the Disk tab, about a minute).</summary>
     public static async Task<DiskHealth> ReadDiskAsync(TimeProvider clock, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)

@@ -131,6 +131,9 @@ public sealed class HomeViewModel : ObservableObject
 
     // ---- Header and machine card ----
 
+    /// <summary>Null until the page is loaded, or when the summary could not be read.</summary>
+    public MachineInfo? Machine => _machine;
+
     public string Subtitle
     {
         get
