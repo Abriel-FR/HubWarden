@@ -45,6 +45,11 @@ internal static class HelpContent
             Bullets(T("Actions"),
                 T("Refresh runs every check again on this PC. Nothing is downloaded or sent."),
                 T("The suggested actions (Free up space, Review drivers, See vulnerabilities, Review entries) open the right tab.")),
+            Steps(T("Export a health report"),
+                T("Choose Refresh first if the last check is old: the report contains what Home shows."),
+                T("Choose Export report, then the version. Complete, for me has every detail. To share leaves out the names of the PC, programs, devices and folders."),
+                T("Choose where to save it. The file opens in your browser: print it from there, or save it as a PDF."),
+                T("HubWarden keeps no copy and sends nothing. Keep the complete version for yourself: it lists the flaws of this PC.")),
         ], []),
 
         new(G, T("Disk: space, duplicates and clean-up"), T("Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely."), [

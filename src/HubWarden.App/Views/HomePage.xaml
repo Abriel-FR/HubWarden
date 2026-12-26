@@ -81,15 +81,27 @@
         </Grid.ColumnDefinitions>
         <StackPanel Spacing="4">
           <TextBlock Text="{app:T Text='PC health'}" Style="{StaticResource TitleTextBlockStyle}" />
-          <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+          <!-- The current step takes the place of the subtitle, so long steps never push the title away. -->
+          <TextBlock Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" Visibility="{x:Bind local:HomePage.Not(ViewModel.IsRefreshing), Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" VerticalAlignment="Center" Foreground="{ThemeResource HwTextSecondaryBrush}" />
           <ProgressRing IsActive="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" Width="20" Height="20" />
+          <Button
+              Height="40"
+              Command="{x:Bind ViewModel.ExportReportCommand}"
+              AutomationProperties.Name="{app:T Text='Export report'}"
+              ToolTipService.ToolTip="{app:T Text='Saves the health of this PC as a file you can print, keep or share.'}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon Glyph="&#xE74E;" FontSize="14" />
+              <TextBlock Text="{app:T Text='Export report'}" />
+            </StackPanel>
+          </Button>
           <Button
               Height="40"
               Style="{StaticResource AccentButtonStyle}"
               Command="{x:Bind ViewModel.RefreshCommand}"
+              AutomationProperties.Name="{app:T Text='Refresh'}"
               ToolTipService.ToolTip="{app:T Text='Runs every check again on this PC. Nothing is downloaded or sent.'}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <FontIcon Glyph="&#xE72C;" FontSize="14" />
@@ -98,6 +110,15 @@
           </Button>
         </StackPanel>
       </Grid>
+
+      <InfoBar
+          IsClosable="True"
+          Title="{app:T Text='PC health report'}"
+          Severity="{x:Bind local:HomePage.ToSeverity(ViewModel.ExportSucceeded), Mode=OneWay}"
+          Message="{x:Bind ViewModel.ExportMessage, Mode=OneWay}"
+          Closed="OnExportInfoClosed"
+          Visibility="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}"
+          IsOpen="{x:Bind ViewModel.HasExportMessage, Mode=OneWay}" />
 
       <!-- Main column (score, machine, modules, security) and, when very wide, a side column for flaws and folders. -->
       <Grid x:Name="PageGrid" ColumnSpacing="0" RowSpacing="16">

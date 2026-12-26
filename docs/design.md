@@ -49,6 +49,12 @@ the legend and the hover text name each family.
 - Home adapts to the window width (ultra-wide, from 1500 view px: a 1920 px screen at 100 %, or zoomed out: flaws and folders in a side column; wide: mockup layout; medium: score and machine stacked; narrow: cards 2 x 2;
   Windows security tiles wrap). No card may be cut off.
 
+## Health report (exported file)
+One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palette because it is made for paper (A4) too.
+- Order: score and actions, summary per tab, programs to update, devices in error, Windows security, drives, largest folders.
+- Same words, pills and score as Home. No script, link or outside file: styles and logo are inside the page.
+- Two versions: complete, and to share (no name of the PC, a program, a device or a folder; no antivirus name).
+
 ## Shell
 - Title bar (60 px): logo mark 38 px + "Hub" / "Warden" (Azur) wordmark at 32 px (doubled at the client's request). No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
 - Left menu in mockup order (Home, Disk, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
