@@ -45,16 +45,7 @@ public sealed class TidyJournal(string folder)
     /// <summary>Earlier tidy-ups, the latest first. A damaged file or line is left out.</summary>
     public IReadOnlyList<TidyRun> Read()
     {
-        var runs = new List<TidyRun>();
-        foreach (var file in Files())
-        {
-            if (Load(file) is { Entries.Count: > 0 } run)
-            {
-                runs.Add(run);
-            }
-        }
-
-        return runs;
+        return [.. Files().Select(Load).OfType<TidyRun>().Where(run => run.Entries.Count > 0)];
     }
 
     public static TidyRun? Load(string file)

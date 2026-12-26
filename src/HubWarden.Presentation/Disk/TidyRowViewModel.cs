@@ -159,9 +159,9 @@ public sealed class TidyRowViewModel : ObservableObject
 }
 
 /// <summary>A folder whose files can be tidied up.</summary>
-public sealed class TidySourceViewModel(string path, string name, Action changed) : ObservableObject
+public sealed class TidySourceViewModel(string path, string name, bool isOn, Action changed) : ObservableObject
 {
-    private bool _isOn = true;
+    private bool _isOn = isOn;
 
     public string Path { get; } = path;
 
@@ -178,4 +178,29 @@ public sealed class TidySourceViewModel(string path, string name, Action changed
             }
         }
     }
+}
+
+/// <summary>An earlier tidy-up, in the history.</summary>
+public sealed class TidyRunViewModel
+{
+    public TidyRunViewModel(TidyRun run, int undoable)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        Run = run;
+        CanUndo = undoable > 0;
+        DateText = FileDate(run.StartedUtc.ToLocalTime());
+        var moved = run.Moves.Count;
+        Detail = N(moved, "{0} file", "{0} files") + " · " + (run.IsUndone ? T("undone")
+            : undoable == 0 ? T("nothing left to put back")
+            : undoable < moved ? T("{0} can be put back, the others changed since", undoable)
+            : T("can be undone"));
+    }
+
+    public TidyRun Run { get; }
+
+    public string DateText { get; }
+
+    public string Detail { get; }
+
+    public bool CanUndo { get; }
 }

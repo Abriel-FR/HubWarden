@@ -30,7 +30,7 @@ public static class TidyParties
         ["Harmonie Mutuelle"], ["Malakoff Humanis"], ["April"],
     ];
 
-    public static string? Find(TidyKind kind, TidyWords words, IReadOnlyList<string> extra)
+    public static string? Find(TidyKind kind, TidyWords words, IReadOnlyList<TidyParty> extra)
     {
         ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(extra);
@@ -45,7 +45,7 @@ public static class TidyParties
         // The longest match wins: "RED by SFR" before "SFR". The user's own names come first.
         return known is null
             ? null
-            : extra.Where(e => IsFolderName(e) && words.Spells(e)).MaxBy(e => e.Length)
+            : extra.Where(e => IsFolderName(e.Folder) && words.Spells(e.Words)).MaxBy(e => e.Words.Length)?.Folder
                 ?? known.SelectMany(names => names.Where(words.Spells).Select(spelling => (Folder: names[0], spelling.Length))).OrderByDescending(m => m.Length).FirstOrDefault().Folder;
     }
 

@@ -1,5 +1,6 @@
 using HubWarden.Presentation.Disk;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using static HubWarden.Core.Localization.L10n;
 
@@ -58,6 +59,41 @@ public sealed partial class TidyView : UserControl
         if ((sender as FrameworkElement)?.DataContext is TidyRowViewModel row)
         {
             row.Toggle();
+        }
+    }
+
+    private async void OnHistoryOpening(object? sender, object e) => await ViewModel.LoadHistoryAsync();
+
+    private void OnUndoRunClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is TidyRunViewModel run)
+        {
+            HistoryFlyout.Hide();
+            ViewModel.UndoRunCommand.Execute(run);
+        }
+    }
+
+    private async void OnSuppliersClick(object sender, RoutedEventArgs e)
+    {
+        var box = new TextBox { AcceptsReturn = true, Height = 180, Text = ViewModel.Suppliers, PlaceholderText = T("Dupont\nEDF = Electricity") };
+        AutomationProperties.SetName(box, T("Your suppliers"));
+        var text = new TextBlock
+        {
+            Text = T("One per line: the word to look for in the file name. HubWarden already knows the most common ones. To choose the folder name, write: word = folder."),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = T("Your suppliers"),
+            Content = new StackPanel { Spacing = 12, Children = { text, box } },
+            PrimaryButtonText = T("Save"),
+            CloseButtonText = T("Cancel"),
+            DefaultButton = ContentDialogButton.None,
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            ViewModel.Suppliers = box.Text;
         }
     }
 

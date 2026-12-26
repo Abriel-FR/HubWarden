@@ -40,6 +40,12 @@ public sealed record AppSettings
 
     /// <summary>Tidy up: folder chosen by the user for a kind of file. Null: the usual ones.</summary>
     public IReadOnlyDictionary<string, string>? TidyDestinations { get; init; }
+
+    /// <summary>Tidy up: folders to look at. Null: Downloads and the Desktop.</summary>
+    public IReadOnlyList<string>? TidySources { get; init; }
+
+    /// <summary>Tidy up: suppliers added by the user, one per line ("Dupont" or "EDF = Electricity").</summary>
+    public string? TidySuppliers { get; init; }
 }
 
 /// <summary>

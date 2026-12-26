@@ -48,8 +48,8 @@
   "Refresh runs every check again on this PC. Nothing is downloaded or sent.": "Actualiser relance toutes les vérifications sur ce PC. Rien n’est téléchargé ni envoyé.",
   "The suggested actions (Free up space, Review drivers, See vulnerabilities, Review entries) open the right tab.": "Les actions proposées (Libérer de l’espace, Voir les pilotes, Voir les vulnérabilités, Voir les entrées) ouvrent le bon onglet.",
 
-  "Storage: space, duplicates and clean-up": "Stockage : espace, doublons et nettoyage",
-  "Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely.": "Trouvez ce qui prend de la place, comme sur une carte de vos disques, supprimez les doublons et nettoyez les anciens fichiers temporaires en toute sécurité.",
+  "Storage: space, duplicates, clean-up and tidy-up": "Stockage : espace, doublons, nettoyage et rangement",
+  "Find what takes up space, like a map of your drives, remove duplicate files, clean up old temporary files and file your documents safely.": "Trouvez ce qui prend de la place, comme sur une carte de vos disques, supprimez les doublons, nettoyez les anciens fichiers temporaires et rangez vos documents en toute sécurité.",
   "Analyse a drive or a folder (Space tab)": "Analyser un disque ou un dossier (onglet Espace)",
   "Pick a drive card at the top (green under 75 %, yellow up to 90 %, red above), or Choose folder at the top right.": "Choisissez une carte de disque en haut (verte sous 75 %, jaune jusqu’à 90 %, rouge au-delà), ou Choisir un dossier en haut à droite.",
   "Choose Scan (Rescan once it has been analysed). A drive of several hundred GB takes about a minute, without administrator rights.": "Choisissez Analyser (Réanalyser s’il l’a déjà été). Un disque de plusieurs centaines de Go prend environ une minute, sans droits d’administrateur.",
@@ -181,5 +181,17 @@
   "How much space does HubWarden use?": "Combien d’espace HubWarden utilise-t-il ?",
   "The app itself is small. The flaw lists take the most: their size is shown in Settings > Security databases, where you can also reset them.": "L’app elle-même est petite. Les listes de failles prennent le plus de place : leur taille est affichée dans Paramètres > Bases de sécurité, où vous pouvez aussi les réinitialiser.",
   "How do I uninstall HubWarden?": "Comment désinstaller HubWarden ?",
-  "Windows Settings > Apps > Installed apps > HubWarden > Uninstall. Your settings and data stay in %LOCALAPPDATA%\\HubWarden and registry backups in %ProgramData%\\HubWarden: delete those folders to remove everything.": "Paramètres de Windows > Applications > Applications installées > HubWarden > Désinstaller. Vos réglages et données restent dans %LOCALAPPDATA%\\HubWarden et les sauvegardes du registre dans %ProgramData%\\HubWarden : supprimez ces dossiers pour tout effacer."
+  "Windows Settings > Apps > Installed apps > HubWarden > Uninstall. Your settings and data stay in %LOCALAPPDATA%\\HubWarden and registry backups in %ProgramData%\\HubWarden: delete those folders to remove everything.": "Paramètres de Windows > Applications > Applications installées > HubWarden > Désinstaller. Vos réglages et données restent dans %LOCALAPPDATA%\\HubWarden et les sauvegardes du registre dans %ProgramData%\\HubWarden : supprimez ces dossiers pour tout effacer.",
+  "File your documents (Tidy up tab)": "Ranger vos documents (onglet Rangement)",
+  "Open the tab: HubWarden suggests where the files of Downloads and the Desktop could go. This only reads, nothing is moved.": "Ouvrez l’onglet : HubWarden propose où ranger les fichiers de Téléchargements et du Bureau. C’est une simple lecture, rien n’est déplacé.",
+  "Choose a kind of file to see each file, its new folder and the reason. Untick what you refuse, or choose another folder.": "Choisissez un type de fichier pour voir chaque fichier, son nouveau dossier et la raison. Décochez ce que vous refusez, ou choisissez un autre dossier.",
+  "From 3 files on, a supplier gets its own folder, for example Invoices, EDF, 2026. Add yours with Your suppliers.": "Dès 3 fichiers, un fournisseur a son propre dossier, par exemple Factures, EDF, 2026. Ajoutez les vôtres avec Vos fournisseurs.",
+  "Choose Tidy up, then confirm. No file is replaced: if a name is taken, a number is added.": "Choisissez Ranger, puis confirmez. Aucun fichier n’est remplacé : si un nom est pris, un numéro est ajouté.",
+  "Undo this tidy-up puts everything back. Later, use History, even after a restart.": "Annuler ce rangement remet tout en place. Plus tard, utilisez Historique, même après un redémarrage.",
+  "What the tidy-up leaves alone": "Ce que le rangement ne touche pas",
+  "Subfolders, shortcuts, files changed in the last 7 days, and any file it does not recognise.": "Les sous-dossiers, les raccourcis, les fichiers modifiés depuis moins de 7 jours et tout fichier non reconnu.",
+  "Files whose destination is on another drive: a move stays inside a drive, so it cannot stop halfway.": "Les fichiers dont la destination est sur un autre disque : un déplacement reste sur le même disque, il ne peut donc pas s’arrêter au milieu.",
+  "Moves that change what OneDrive saves online are never ticked in advance.": "Les déplacements qui changent ce que OneDrive sauvegarde en ligne ne sont jamais cochés d’avance.",
+  "If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder.": "Si votre antivirus protège un dossier, HubWarden s’arrête au premier refus et vous indique lequel.",
+  "It reads names, types and dates only, never the text inside your documents.": "Il lit seulement les noms, les types et les dates, jamais le texte de vos documents."
 }
