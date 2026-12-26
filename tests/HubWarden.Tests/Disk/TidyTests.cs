@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using HubWarden.Core.Documents;
 using HubWarden.Modules.Disk.Tidy;
 
 namespace HubWarden.Tests.Disk;
@@ -149,6 +150,40 @@ public class TidyTests
         var reasons = plan.Kept.GroupBy(k => k.Reason).ToDictionary(g => g.Key, g => g.Count());
         Assert.Equal((1, 1, 1), (reasons[TidyKeepReason.Shortcut], reasons[TidyKeepReason.Unfinished], reasons[TidyKeepReason.Unknown]));
         Assert.Equal(OperatingSystem.IsWindows() ? 1 : 2, reasons[TidyKeepReason.HiddenOrLink]);
+    }
+
+    [Fact]
+    public async Task What_was_read_decides_only_when_the_name_does_not()
+    {
+        using var t = new TempTree();
+        TidyReading Reading(string name, DocumentStatus status, TidyContent? content = null)
+        {
+            var file = new FileInfo(t.File($"Downloads/{name}", 10));
+            return new TidyReading(file.LastWriteTimeUtc > file.CreationTimeUtc ? file.LastWriteTimeUtc : file.CreationTimeUtc, 10, status, content);
+        }
+
+        var invoice = new TidyContent(TidyKind.Invoice, ["facture", "TTC"], "EDF", new DateTime(2024, 5, 1));
+        var stale = Reading("changed.pdf", DocumentStatus.Read, invoice) with { Size = 9 };
+        var readings = new Dictionary<string, TidyReading>
+        {
+            ["document(3).pdf"] = Reading("document(3).pdf", DocumentStatus.Read, invoice),
+            ["scan 2023-02.pdf"] = Reading("scan 2023-02.pdf", DocumentStatus.Read, invoice),
+            ["contrat.pdf"] = Reading("contrat.pdf", DocumentStatus.Read, invoice),
+            ["changed.pdf"] = stale,
+            ["recipe.pdf"] = Reading("recipe.pdf", DocumentStatus.Read),
+            ["locked.pdf"] = Reading("locked.pdf", DocumentStatus.Protected),
+        }.ToDictionary(r => Path.Join(t.Root, "Downloads", r.Key), r => r.Value);
+
+        var plan = await Plan(t, TidyOptions.Default with { Readings = readings });
+
+        Assert.Equal("Documents/Invoices/2024", FolderOf(plan, t, "document(3).pdf"));
+        Assert.Equal("Documents/Invoices/2023", FolderOf(plan, t, "scan 2023-02.pdf")); // The date in the name first.
+        Assert.Equal("Documents/Contracts", FolderOf(plan, t, "contrat.pdf"));
+        Assert.All(plan.Moves, m => Assert.Equal(m.Content is null, m.SelectedByDefault));
+        Assert.Equal(2, plan.Moves.Count(m => m.Content is not null));
+        Assert.Equal(
+            [("changed.pdf", TidyKeepReason.Unknown), ("locked.pdf", TidyKeepReason.Protected), ("recipe.pdf", TidyKeepReason.ReadButUnknown)],
+            plan.Kept.Select(k => (Path.GetFileName(k.Path), k.Reason)).Order());
     }
 
     [Fact]

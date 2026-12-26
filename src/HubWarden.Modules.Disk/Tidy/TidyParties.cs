@@ -34,19 +34,57 @@ public static class TidyParties
     {
         ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(extra);
-        string[][]? known = kind switch
-        {
-            TidyKind.Invoice => [.. Suppliers, .. Insurers],
-            TidyKind.BankStatement => Banks,
-            TidyKind.Contract => [.. Insurers, .. Suppliers, .. Banks],
-            _ => null,
-        };
+        var known = Known(kind);
 
         // The longest match wins: "RED by SFR" before "SFR". The user's own names come first.
         return known is null
             ? null
             : extra.Where(e => IsFolderName(e.Folder) && words.Spells(e.Words)).MaxBy(e => e.Words.Length)?.Folder
                 ?? known.SelectMany(names => names.Where(words.Spells).Select(spelling => (Folder: names[0], spelling.Length))).OrderByDescending(m => m.Length).FirstOrDefault().Folder;
+    }
+
+    private static string[][]? Known(TidyKind kind) => kind switch
+    {
+        TidyKind.Invoice => [.. Suppliers, .. Insurers],
+        TidyKind.BankStatement => Banks,
+        TidyKind.Contract => [.. Insurers, .. Suppliers, .. Banks],
+        _ => null,
+    };
+
+    // Common words, or companies that many documents mention: in a text, only these longer spellings count.
+    private static readonly Dictionary<string, string[]> TextSpellings = new()
+    {
+        ["Free"] = ["free.fr", "Free Mobile", "Free SAS", "Freebox"],
+        ["Orange"] = ["orange.fr", "Orange SA", "Orange France", "Livebox"],
+        ["Eni"] = ["eni.com", "Eni Gas", "Eni Plenitude"],
+        ["Amazon"] = ["amazon.fr", "amazon.com", "Amazon EU", "Amazon Services"],
+        ["Apple"] = ["apple.com", "Apple Distribution"],
+        ["Google"] = ["Google Ireland", "Google Commerce", "Google Cloud"],
+        ["Microsoft"] = ["Microsoft Ireland", "microsoft.com"],
+        ["Steam"] = ["steampowered.com", "Valve Corporation"],
+        ["Booking"] = ["booking.com"],
+        ["CIC"] = ["cic.fr", "Banque CIC"],
+        ["MMA"] = ["mma.fr", "MMA IARD"],
+        ["April"] = ["april.fr", "April Assurances", "April Santé"],
+    };
+
+    /// <summary>
+    /// The organisation that made a document: named near the top, or several times. The first one named wins, as a letterhead comes first.
+    /// </summary>
+    /// <param name="head">How many words are the top of the document.</param>
+    public static string? FindInText(TidyKind kind, TidyWords words, int head, IReadOnlyList<TidyParty> extra)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        ArgumentNullException.ThrowIfNull(extra);
+        return Known(kind) is not { } known
+            ? null
+            : First(extra.Where(e => IsFolderName(e.Folder)).Select(e => (e.Folder, new[] { e.Words })))
+                ?? First(known.Select(names => (names[0], TextSpellings.GetValueOrDefault(names[0], names))));
+
+        string? First(IEnumerable<(string Folder, string[] Names)> parties) => parties
+            .SelectMany(p => p.Names.Select(name => (p.Folder, name.Length, Place: words.PlaceOf(name), Name: name)))
+            .Where(p => p.Place >= 0 && (p.Place < head || words.CountOf(p.Name) > 1))
+            .OrderBy(p => p.Place).ThenByDescending(p => p.Length).FirstOrDefault().Folder;
     }
 
     public static bool IsBank(TidyWords words) => Find(TidyKind.BankStatement, words, []) is not null;
