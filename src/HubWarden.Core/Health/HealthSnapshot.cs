@@ -59,18 +59,23 @@ public sealed record DiskHealth(DateTimeOffset CheckedAt, string Root, long Used
     public double UsedRatio => TotalBytes <= 0 ? 0 : (double)UsedBytes / TotalBytes;
 }
 
-public sealed record DriverHealth(DateTimeOffset CheckedAt, int Total, int Problems, int Old);
+/// <summary><paramref name="ProblemDevices"/>: names of the devices in error; null in results saved before 1.5.</summary>
+public sealed record DriverHealth(DateTimeOffset CheckedAt, int Total, int Problems, int Old, IReadOnlyList<string>? ProblemDevices = null);
 
 public sealed record FlawItem(string Program, string CveId, string Severity, string Summary, bool Exploited);
 
-/// <summary>Sure flaws only ("To check" matches are counted apart and never lower the score).</summary>
+/// <summary>An installed program with sure flaws: how many, the most urgent one and the version that fixes them, if known.</summary>
+public sealed record VulnerableProgram(string Name, string Version, int Flaws, FlawItem Worst, string? FixedVersion);
+
+/// <summary>Sure flaws only ("To check" matches are counted apart and never lower the score). Affected is null in results saved before 1.5.</summary>
 public sealed record VulnerabilityHealth(
     DateTimeOffset CheckedAt,
     DateTimeOffset? DatabaseDate,
     int Programs,
     int Exploited,
     int ToCheck,
-    IReadOnlyList<FlawItem> Latest);
+    IReadOnlyList<FlawItem> Latest,
+    IReadOnlyList<VulnerableProgram>? Affected = null);
 
 public sealed record RegistryHealth(DateTimeOffset CheckedAt, int Safe, int ToCheck, int Hijackable);
 

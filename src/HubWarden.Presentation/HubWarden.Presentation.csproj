@@ -6,6 +6,8 @@
   <ItemGroup>
     <!-- Translations, inside the program (L10n). -->
     <EmbeddedResource Include="Languages\*.json" LogicalName="Languages.%(Filename)%(Extension)" />
+    <!-- Logo of the exported health report. -->
+    <EmbeddedResource Include="..\..\docs\logo\hubwarden-light.svg" LogicalName="logo.svg" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
