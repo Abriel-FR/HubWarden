@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using HubWarden.Modules.Drivers;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Drivers;
 
@@ -18,20 +19,20 @@ public sealed class DriverRowViewModel(InstalledDriver driver, DateOnly today) :
         .Where(s => s.Length > 0));
 
     public string InstalledText => Driver.Version.Length == 0
-        ? "No driver"
+        ? T("No driver")
         : $"{Driver.Version} · {DriverDate.Format(Driver.Date)}";
 
-    public string PublisherText => Driver.Publisher.Length > 0 ? Driver.Publisher : "Unknown";
+    public string PublisherText => Driver.Publisher.Length > 0 ? Driver.Publisher : T("Unknown");
 
-    public string InfText => Driver.InfName.Length > 0 ? Driver.InfName : "None";
+    public string InfText => Driver.InfName.Length > 0 ? Driver.InfName : T("None");
 
-    public string HardwareIdText => Driver.HardwareIds.Count > 0 ? Driver.HardwareIds[0] : "None";
+    public string HardwareIdText => Driver.HardwareIds.Count > 0 ? Driver.HardwareIds[0] : T("None");
 
     public string ProblemText => DriverText.Problem(Driver.ProblemCode);
 
     public string SourceText => Offer is not null
-        ? "Windows Update (signed by Microsoft)"
-        : Driver.IsInbox ? "Included with Windows" : "Installed driver package";
+        ? T("Windows Update (signed by Microsoft)")
+        : Driver.IsInbox ? T("Included with Windows") : T("Installed driver package");
 
     /// <summary>Newer driver offered by Windows Update, if any.</summary>
     public DriverOffer? Offer
@@ -86,12 +87,12 @@ public sealed class DriverRowViewModel(InstalledDriver driver, DateOnly today) :
     /// <summary>Shown when Windows Update has nothing for an old or failing device.</summary>
     public bool HasManufacturerLink => ManufacturerLink is not null && Status is DriverStatus.Old or DriverStatus.Problem;
 
-    public string ManufacturerLinkText => ManufacturerLink is null ? string.Empty : $"See {ManufacturerLink.Name} drivers site";
+    public string ManufacturerLinkText => ManufacturerLink is null ? string.Empty : T("See {0} drivers site", ManufacturerLink.Name);
 
     public Uri? ManufacturerUrl => ManufacturerLink?.Url;
 
     public string OldText => Status == DriverStatus.Old
-        ? $"This driver is more than {DriverRules.OldAfterYears} years old and Windows Update offers nothing newer. The maker's site may have a newer version."
+        ? T("This driver is more than {0} years old and Windows Update offers nothing newer. The maker's site may have a newer version.", DriverRules.OldAfterYears)
         : string.Empty;
 
     /// <summary>Colour family of the status pill: Good, Warning, Critical or Neutral (see docs/design.md).</summary>

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Platform;
 
@@ -30,7 +31,7 @@ public sealed class ElevationService : IElevationService
     {
         if (!File.Exists(_helperPath))
         {
-            return new ElevationResult(ElevationExitCode.HelperMissing, $"{HelperFileName} was not found next to the application.");
+            return new ElevationResult(ElevationExitCode.HelperMissing, T("{0} was not found next to the application.", HelperFileName));
         }
 
         var startInfo = new ProcessStartInfo
@@ -51,7 +52,7 @@ public sealed class ElevationService : IElevationService
             if (process is null)
             {
                 timing.Failed = true;
-                return new ElevationResult(ElevationExitCode.OperationFailed, "The helper did not start.");
+                return new ElevationResult(ElevationExitCode.OperationFailed, T("The helper did not start."));
             }
 
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
