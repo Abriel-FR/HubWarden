@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Disk;
 
@@ -21,7 +22,7 @@ public static class DiskCsvExport
         ArgumentException.ThrowIfNullOrEmpty(separator);
         ArgumentNullException.ThrowIfNull(culture);
 
-        await writer.WriteLineAsync(Line(separator, "Path", "Type", "Size (bytes)", "Size", "% of parent", "Files", "Modified")).ConfigureAwait(false);
+        await writer.WriteLineAsync(Line(separator, T("Path"), T("Type"), T("Size (bytes)"), T("Size"), T("% of parent"), T("Files"), T("Modified"))).ConfigureAwait(false);
 
         long count = 0;
         var stack = new Stack<DiskNode>();
@@ -29,7 +30,7 @@ public static class DiskCsvExport
         while (stack.TryPop(out var node))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var type = node.IsVirtual ? "Unreadable" : node.IsDirectory ? "Folder" : "File";
+            var type = node.IsVirtual ? T("Unreadable") : node.IsDirectory ? T("Folder") : T("File");
             var modified = node.IsVirtual || node.LastWriteUtc == default
                 ? string.Empty
                 : node.LastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);

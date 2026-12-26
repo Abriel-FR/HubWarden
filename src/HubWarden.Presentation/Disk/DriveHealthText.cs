@@ -1,6 +1,7 @@
 using System.Globalization;
 using HubWarden.Core.Health;
 using HubWarden.Modules.Disk;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -23,10 +24,10 @@ public static class DriveHealthText
 
     public static string Label(DriveHealthState state) => state switch
     {
-        DriveHealthState.Healthy => "Healthy",
-        DriveHealthState.Watch => "Worth watching",
-        DriveHealthState.Critical => "Back up your files now",
-        _ => "Health not reported",
+        DriveHealthState.Healthy => T("Healthy"),
+        DriveHealthState.Watch => T("Worth watching"),
+        DriveHealthState.Critical => T("Back up your files now"),
+        _ => T("Health not reported"),
     };
 
     /// <summary>Short line on the drive card, with the one value that matters.</summary>
@@ -36,7 +37,7 @@ public static class DriveHealthText
         var label = Label(health.State);
         return health switch
         {
-            { State: DriveHealthState.Watch } when IsWorn(health) && !IsHot(health) => $"{label} · {health.Nvme!.WearPercent} % worn",
+            { State: DriveHealthState.Watch } when IsWorn(health) && !IsHot(health) => T("{0} · {1} % worn", label, health.Nvme!.WearPercent),
             { State: DriveHealthState.Healthy or DriveHealthState.Watch, Nvme.TemperatureCelsius: { } celsius } => $"{label} · {celsius} °C",
             _ => label,
         };
@@ -50,12 +51,12 @@ public static class DriveHealthText
         {
             (DriveBus.Nvme, _) => "NVMe SSD",
             (DriveBus.Usb, _) => "USB",
-            (DriveBus.Sd or DriveBus.Mmc, _) => "Memory card",
-            (DriveBus.Sata or DriveBus.Ata, true) => "SATA SSD",
-            (DriveBus.Sata or DriveBus.Ata, false) => "SATA hard drive",
+            (DriveBus.Sd or DriveBus.Mmc, _) => T("Memory card"),
+            (DriveBus.Sata or DriveBus.Ata, true) => T("SATA SSD"),
+            (DriveBus.Sata or DriveBus.Ata, false) => T("SATA hard drive"),
             (DriveBus.Sata or DriveBus.Ata, _) => "SATA",
             (_, true) => "SSD",
-            (_, false) => "Hard drive",
+            (_, false) => T("Hard drive"),
             _ => string.Empty,
         };
         return string.Join(" · ", new[] { health.Model, type }.Where(s => s.Length > 0));
@@ -67,20 +68,24 @@ public static class DriveHealthText
         return health.State switch
         {
             DriveHealthState.Critical when health.Nvme?.Warnings.HasFlag(NvmeWarnings.ReadOnly) == true =>
-                "The drive no longer accepts changes. Copy your important files to another drive now, then replace it.",
+                T("The drive no longer accepts changes. Copy your important files to another drive now, then replace it."),
             DriveHealthState.Critical =>
-                $"{Source(health)} a serious problem. Copy your important files to another drive now, then plan to replace it.",
+                health.Verdict == WindowsDriveVerdict.Unhealthy
+                    ? T("Windows reports a serious problem. Copy your important files to another drive now, then plan to replace it.")
+                    : T("The drive reports a serious problem. Copy your important files to another drive now, then plan to replace it."),
             DriveHealthState.Watch when IsHot(health) =>
-                "The drive says it is too hot. Check that the PC is not covered or full of dust.",
+                T("The drive says it is too hot. Check that the PC is not covered or full of dust."),
             DriveHealthState.Watch when IsWorn(health) =>
-                "The drive has used most of the writes its maker planned for. It can still work for a long time: keep a backup and think about a replacement.",
+                T("The drive has used most of the writes its maker planned for. It can still work for a long time: keep a backup and think about a replacement."),
             DriveHealthState.Watch =>
-                $"{(health.Verdict == WindowsDriveVerdict.Warning ? "Windows" : "The drive")} reports a warning. Nothing urgent: keep a recent backup.",
+                health.Verdict == WindowsDriveVerdict.Warning
+                    ? T("Windows reports a warning. Nothing urgent: keep a recent backup.")
+                    : T("The drive reports a warning. Nothing urgent: keep a recent backup."),
             DriveHealthState.Healthy =>
-                health.Nvme is null ? "Windows reports no problem with this drive." : "The drive reports no problem.",
+                health.Nvme is null ? T("Windows reports no problem with this drive.") : T("The drive reports no problem."),
             _ when health.Bus is DriveBus.Usb or DriveBus.Sd or DriveBus.Mmc =>
-                "USB drives and memory cards usually hide their health. This is normal, not a sign of a problem.",
-            _ => "This drive does not share its health with Windows.",
+                T("USB drives and memory cards usually hide their health. This is normal, not a sign of a problem."),
+            _ => T("This drive does not share its health with Windows."),
         };
     }
 
@@ -89,11 +94,11 @@ public static class DriveHealthText
         ArgumentNullException.ThrowIfNull(health);
         return health.State switch
         {
-            DriveHealthState.NotReported => "Keep a backup of the files that matter to you.",
+            DriveHealthState.NotReported => T("Keep a backup of the files that matter to you."),
             DriveHealthState.Healthy when health.Nvme is null =>
-                "Temperature and wear are only available on NVMe drives. A healthy drive can still fail without warning: keep a backup.",
-            DriveHealthState.Healthy => "Read on this PC, no admin rights needed. A healthy drive can still fail without warning: keep a backup.",
-            _ => "Read on this PC, no admin rights needed.",
+                T("Temperature and wear are only available on NVMe drives. A healthy drive can still fail without warning: keep a backup."),
+            DriveHealthState.Healthy => T("Read on this PC, no admin rights needed. A healthy drive can still fail without warning: keep a backup."),
+            _ => T("Read on this PC, no admin rights needed."),
         };
     }
 
@@ -109,17 +114,14 @@ public static class DriveHealthText
         var culture = CultureInfo.CurrentCulture;
         return
         [
-            new("Wear", $"{log.WearPercent} % used", Math.Min(100, log.WearPercent), IsWorn(health) ? "Warning" : "Good"),
-            new("Temperature", log.TemperatureCelsius is { } celsius ? $"{celsius} °C" : "Not reported"),
-            new("Powered on", $"{log.PowerOnHours.ToString("N0", culture)} h"),
-            new("Data written", ByteSize.Format((long)Math.Min(log.BytesWritten, 1e18))),
-            new("Spare blocks left", $"{log.SparePercent} %"),
-            new("Data errors", log.MediaErrors.ToString("N0", culture)),
+            new(T("Wear"), T("{0} % used", log.WearPercent), Math.Min(100, log.WearPercent), IsWorn(health) ? "Warning" : "Good"),
+            new(T("Temperature"), log.TemperatureCelsius is { } celsius ? $"{celsius} °C" : T("Not reported")),
+            new(T("Powered on"), $"{log.PowerOnHours.ToString("N0", culture)} h"),
+            new(T("Data written"), ByteSize.Format((long)Math.Min(log.BytesWritten, 1e18))),
+            new(T("Spare blocks left"), $"{log.SparePercent} %"),
+            new(T("Data errors"), log.MediaErrors.ToString("N0", culture)),
         ];
     }
-
-    private static string Source(DriveHealth health) =>
-        health.Verdict == WindowsDriveVerdict.Unhealthy ? "Windows reports" : "The drive reports";
 
     private static bool IsWorn(DriveHealth health) => health.Nvme?.WearPercent >= DriveHealth.WornPercent;
 

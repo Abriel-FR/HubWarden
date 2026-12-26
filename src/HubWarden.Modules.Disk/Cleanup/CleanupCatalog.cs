@@ -1,3 +1,5 @@
+using static HubWarden.Core.Localization.L10n;
+
 namespace HubWarden.Modules.Disk.Cleanup;
 
 /// <summary>One type of data the user can accept or refuse to clean.</summary>
@@ -20,7 +22,7 @@ public sealed record CleanupCategory(
 public static class CleanupCatalog
 {
     public const string WindowsGroup = "Windows";
-    public const string GraphicsGroup = "Graphics cache";
+    public static string GraphicsGroup => T("Graphics cache");
 
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);
 
@@ -41,31 +43,31 @@ public static class CleanupCatalog
 
         string Local(params ReadOnlySpan<string> parts) => Path.Join(localAppData, Path.Join(parts));
         string LocalLow(params ReadOnlySpan<string> parts) => Path.Join(userProfile, "AppData", "LocalLow", Path.Join(parts));
-        const string rebuilt = "Rebuilt automatically. Games may load slowly the first time.";
+        var rebuilt = T("Rebuilt automatically. Games may load slowly the first time.");
 
         return
         [
-            new("temp", WindowsGroup, "Temporary files", "Left behind by apps and installers, older than 7 days.", [Local("Temp")], Week, true),
-            new("crash-dumps", WindowsGroup, "App crash files", "Saved when an app stopped working, older than 7 days.", [Local("CrashDumps")], Week, true),
+            new("temp", WindowsGroup, T("Temporary files"), T("Left behind by apps and installers, older than 7 days."), [Local("Temp")], Week, true),
+            new("crash-dumps", WindowsGroup, T("App crash files"), T("Saved when an app stopped working, older than 7 days."), [Local("CrashDumps")], Week, true),
             new(
                 "error-reports",
                 WindowsGroup,
-                "Windows error reports",
-                "Reports about apps that failed, older than 7 days.",
+                T("Windows error reports"),
+                T("Reports about apps that failed, older than 7 days."),
                 [Local("Microsoft", "Windows", "WER", "ReportArchive"), Local("Microsoft", "Windows", "WER", "ReportQueue")],
                 Week,
                 true),
-            new("directx-cache", GraphicsGroup, "DirectX cache", rebuilt, [Local("D3DSCache")], TimeSpan.Zero, false),
+            new("directx-cache", GraphicsGroup, T("DirectX cache"), rebuilt, [Local("D3DSCache")], TimeSpan.Zero, false),
             new(
                 "nvidia-cache",
                 GraphicsGroup,
-                "NVIDIA cache",
+                T("NVIDIA cache"),
                 rebuilt,
                 [Local("NVIDIA", "DXCache"), Local("NVIDIA", "GLCache"), LocalLow("NVIDIA", "PerDriverVersion", "DXCache")],
                 TimeSpan.Zero,
                 false),
-            new("amd-cache", GraphicsGroup, "AMD cache", rebuilt, [Local("AMD", "DxCache"), Local("AMD", "DxcCache"), Local("AMD", "VkCache"), Local("AMD", "GLCache")], TimeSpan.Zero, false),
-            new("intel-cache", GraphicsGroup, "Intel cache", rebuilt, [LocalLow("Intel", "ShaderCache")], TimeSpan.Zero, false),
+            new("amd-cache", GraphicsGroup, T("AMD cache"), rebuilt, [Local("AMD", "DxCache"), Local("AMD", "DxcCache"), Local("AMD", "VkCache"), Local("AMD", "GLCache")], TimeSpan.Zero, false),
+            new("intel-cache", GraphicsGroup, T("Intel cache"), rebuilt, [LocalLow("Intel", "ShaderCache")], TimeSpan.Zero, false),
         ];
     }
 }

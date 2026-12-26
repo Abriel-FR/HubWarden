@@ -2,6 +2,7 @@
 <Page
     x:Class="HubWarden.App.Views.DiskPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:app="using:HubWarden.App"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:HubWarden.App.Controls"
     xmlns:local="using:HubWarden.App.Views"
@@ -105,7 +106,7 @@
             Foreground="{ThemeResource HwTextSecondaryBrush}" />
       </StackPanel>
       <StackPanel x:Name="SpaceActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Content="Choose folder" Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+        <Button Content="{app:T Text='Choose folder'}" Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
         <Button
             Style="{StaticResource AccentButtonStyle}"
             MinWidth="88"
@@ -114,26 +115,26 @@
             Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
         <Button
             MinWidth="88"
-            Content="Cancel"
+            Content="{app:T Text='Cancel'}"
             Command="{x:Bind ViewModel.CancelCommand}"
             Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
-        <Button Padding="8,7" ToolTipService.ToolTip="More actions" AutomationProperties.Name="More actions">
+        <Button Padding="8,7" ToolTipService.ToolTip="{app:T Text='More actions'}" AutomationProperties.Name="{app:T Text='More actions'}">
           <FontIcon Glyph="&#xE712;" FontSize="16" />
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
               <MenuFlyoutItem
-                  Text="Refresh drives"
+                  Text="{app:T Text='Refresh drives'}"
                   Click="OnRefreshDrives"
-                  ToolTipService.ToolTip="Read the drive list and free space again (e.g. after plugging in a USB drive)"
+                  ToolTipService.ToolTip="{app:T Text='Read the drive list and free space again (e.g. after plugging in a USB drive)'}"
                   IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
                 <MenuFlyoutItem.Icon>
                   <FontIcon Glyph="&#xE72C;" />
                 </MenuFlyoutItem.Icon>
               </MenuFlyoutItem>
               <MenuFlyoutItem
-                  Text="Export CSV"
+                  Text="{app:T Text='Export CSV'}"
                   Command="{x:Bind ViewModel.ExportCsvCommand}"
-                  ToolTipService.ToolTip="Save the scan result as a CSV file (opens in Excel)">
+                  ToolTipService.ToolTip="{app:T Text='Save the scan result as a CSV file (opens in Excel)'}">
                 <MenuFlyoutItem.Icon>
                   <FontIcon Glyph="&#xEDE1;" />
                 </MenuFlyoutItem.Icon>
@@ -159,7 +160,7 @@
         IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
         ScrollViewer.VerticalScrollBarVisibility="Disabled"
         ScrollViewer.VerticalScrollMode="Disabled"
-        AutomationProperties.Name="Drives">
+        AutomationProperties.Name="{app:T Text='Drives'}">
       <GridView.ItemTemplate>
         <DataTemplate x:DataType="vm:DriveCardViewModel">
           <Grid RowSpacing="8" Background="Transparent" ToolTipService.ToolTip="{x:Bind Drive.DisplayText}" AutomationProperties.Name="{x:Bind Drive.DisplayText}">
@@ -347,9 +348,9 @@
     <Grid Grid.Row="2" Margin="0,12,0,0">
       <Border BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="0,0,0,1" />
       <SelectorBar x:Name="Tabs" Margin="-12,0,0,0" HorizontalAlignment="Left" SelectionChanged="OnTabChanged">
-        <SelectorBarItem x:Name="SpaceTab" Text="Space" IsSelected="True" />
-        <SelectorBarItem x:Name="DuplicatesTab" Text="Duplicates" />
-        <SelectorBarItem x:Name="CleanupTab" Text="Clean-up" />
+        <SelectorBarItem x:Name="SpaceTab" Text="{app:T Text='Space'}" IsSelected="True" />
+        <SelectorBarItem x:Name="DuplicatesTab" Text="{app:T Text='Duplicates'}" />
+        <SelectorBarItem x:Name="CleanupTab" Text="{app:T Text='Clean-up'}" />
       </SelectorBar>
       <ProgressBar
           VerticalAlignment="Bottom"
@@ -368,7 +369,7 @@
               Margin="0,0,0,12"
               Severity="Error"
               IsClosable="False"
-              Title="Something went wrong"
+              Title="{app:T Text='Something went wrong'}"
               Message="{x:Bind ViewModel.Status, Mode=OneWay}"
               Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}"
               IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
@@ -398,8 +399,8 @@
                   Height="28"
                   Padding="0"
                   Command="{x:Bind ViewModel.UpOneLevelCommand}"
-                  ToolTipService.ToolTip="Up: analyze the parent folder"
-                  AutomationProperties.Name="Up one level">
+                  ToolTipService.ToolTip="{app:T Text='Up: analyze the parent folder'}"
+                  AutomationProperties.Name="{app:T Text='Up one level'}">
                 <FontIcon Glyph="&#xE74A;" FontSize="12" />
               </Button>
               <TextBlock
@@ -422,12 +423,12 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <Button Content="Name" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Name" />
-              <Button Grid.Column="1" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Size" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" />
+              <Button Content="{app:T Text='Name'}" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Name" />
+              <Button Grid.Column="1" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="{app:T Text='Size'}" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" />
               <Border Grid.Column="2" Width="60" Margin="12,0,0,0" Visibility="{x:Bind ViewModel.Columns.ShowGauge, Mode=OneWay}" />
-              <Button Grid.Column="3" Width="52" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Share" ToolTipService.ToolTip="% of the parent folder" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" Visibility="{x:Bind ViewModel.Columns.ShowPercent, Mode=OneWay}" />
-              <Button Grid.Column="4" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="Files" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Files" Visibility="{x:Bind ViewModel.Columns.ShowFiles, Mode=OneWay}" />
-              <Button Grid.Column="5" Width="130" Margin="12,0,0,0" HorizontalContentAlignment="Left" Content="Modified" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Modified" Visibility="{x:Bind ViewModel.Columns.ShowModified, Mode=OneWay}" />
+              <Button Grid.Column="3" Width="52" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="{app:T Text='Share'}" ToolTipService.ToolTip="{app:T Text='% of the parent folder'}" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Size" Visibility="{x:Bind ViewModel.Columns.ShowPercent, Mode=OneWay}" />
+              <Button Grid.Column="4" Width="80" Margin="12,0,0,0" HorizontalContentAlignment="Right" Content="{app:T Text='Files'}" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Files" Visibility="{x:Bind ViewModel.Columns.ShowFiles, Mode=OneWay}" />
+              <Button Grid.Column="5" Width="130" Margin="12,0,0,0" HorizontalContentAlignment="Left" Content="{app:T Text='Modified'}" Style="{StaticResource ColumnHeaderButton}" Command="{x:Bind ViewModel.SortCommand}" CommandParameter="Modified" Visibility="{x:Bind ViewModel.Columns.ShowModified, Mode=OneWay}" />
             </Grid>
             <ListView
                 x:Name="RowList"
@@ -476,7 +477,7 @@
                               Tag="{x:Bind}"
                               Click="OnToggle"
                               Visibility="{x:Bind CanExpand}"
-                              AutomationProperties.Name="Expand or collapse">
+                              AutomationProperties.Name="{app:T Text='Expand or collapse'}">
                             <FontIcon Glyph="{x:Bind ExpanderGlyph, Mode=OneWay}" FontSize="10" />
                           </Button>
                         </Grid>
@@ -495,8 +496,8 @@
                             Tag="{x:Bind}"
                             Click="OnAnalyzeFolder"
                             Visibility="{x:Bind CanAnalyze}"
-                            ToolTipService.ToolTip="Analyze this folder"
-                            AutomationProperties.Name="Analyze this folder">
+                            ToolTipService.ToolTip="{app:T Text='Analyze this folder'}"
+                            AutomationProperties.Name="{app:T Text='Analyze this folder'}">
                           <FontIcon Glyph="&#xE721;" FontSize="12" Foreground="{ThemeResource HwBrandBrush}" />
                         </Button>
                       </Border>
@@ -553,13 +554,13 @@
             <StackPanel Grid.Row="1" Spacing="4">
               <!-- Legend: filled in code-behind from the same color table as the map. -->
               <!-- D-05: bar split by file type, filled in code-behind after a scan. -->
-              <Grid x:Name="TypeBar" Height="8" CornerRadius="4" Visibility="Collapsed" AutomationProperties.Name="Space by file type" />
+              <Grid x:Name="TypeBar" Height="8" CornerRadius="4" Visibility="Collapsed" AutomationProperties.Name="{app:T Text='Space by file type'}" />
               <VariableSizedWrapGrid x:Name="TreemapLegend" Orientation="Horizontal" ItemWidth="190" />
               <!-- Always one line: a second one would resize the map under the pointer. -->
               <TextBlock
                   x:Name="TreemapInfo"
                   TextWrapping="NoWrap"
-                  Text="Hover the map to see a path, click to find it in the list."
+                  Text="{app:T Text='Hover the map to see a path, click to find it in the list.'}"
                   Style="{StaticResource CaptionTextBlockStyle}"
                   TextTrimming="CharacterEllipsis"
                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -579,18 +580,18 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBox
                       MinWidth="240"
-                      Header="Folder"
+                      Header="{app:T Text='Folder'}"
                       Text="{x:Bind ViewModel.Duplicates.Folder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                       IsEnabled="{x:Bind ViewModel.Duplicates.IsIdle, Mode=OneWay}" />
-                  <Button Content="Browse..." VerticalAlignment="Bottom" Click="OnChooseDuplicatesFolder" IsEnabled="{x:Bind ViewModel.Duplicates.IsIdle, Mode=OneWay}" />
+                  <Button Content="{app:T Text='Browse...'}" VerticalAlignment="Bottom" Click="OnChooseDuplicatesFolder" IsEnabled="{x:Bind ViewModel.Duplicates.IsIdle, Mode=OneWay}" />
                   <NumberBox
-                      Header="Ignore files under (MB)"
+                      Header="{app:T Text='Ignore files under (MB)'}"
                       Minimum="0"
                       SmallChange="1"
                       SpinButtonPlacementMode="Compact"
                       Value="{x:Bind ViewModel.Duplicates.MinSizeMb, Mode=TwoWay}" />
-                  <Button Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.Duplicates.SearchCommand}" Content="Find duplicates" />
-                  <Button Content="Cancel" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.Duplicates.CancelCommand}" Visibility="{x:Bind ViewModel.Duplicates.IsBusy, Mode=OneWay}" />
+                  <Button Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.Duplicates.SearchCommand}" Content="{app:T Text='Find duplicates'}" />
+                  <Button Content="{app:T Text='Cancel'}" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.Duplicates.CancelCommand}" Visibility="{x:Bind ViewModel.Duplicates.IsBusy, Mode=OneWay}" />
                 </StackPanel>
                 <ProgressBar
                     Value="{x:Bind ViewModel.Duplicates.Progress, Mode=OneWay}"
@@ -598,10 +599,10 @@
                     Visibility="{x:Bind ViewModel.Duplicates.IsBusy, Mode=OneWay}" />
                 <TextBlock Text="{x:Bind ViewModel.Duplicates.Status, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Select all but the oldest" Command="{x:Bind ViewModel.Duplicates.KeepOldestCommand}" />
-                  <Button Content="Select all but the newest" Command="{x:Bind ViewModel.Duplicates.KeepNewestCommand}" />
-                  <Button Content="Clear selection" Command="{x:Bind ViewModel.Duplicates.ClearMarksCommand}" />
-                  <Button Content="Move selected to Recycle Bin" Command="{x:Bind ViewModel.Duplicates.RecycleMarkedCommand}" />
+                  <Button Content="{app:T Text='Select all but the oldest'}" Command="{x:Bind ViewModel.Duplicates.KeepOldestCommand}" />
+                  <Button Content="{app:T Text='Select all but the newest'}" Command="{x:Bind ViewModel.Duplicates.KeepNewestCommand}" />
+                  <Button Content="{app:T Text='Clear selection'}" Command="{x:Bind ViewModel.Duplicates.ClearMarksCommand}" />
+                  <Button Content="{app:T Text='Move selected to Recycle Bin'}" Command="{x:Bind ViewModel.Duplicates.RecycleMarkedCommand}" />
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -625,7 +626,7 @@
                                 IsChecked="{x:Bind IsMarked, Mode=TwoWay}"
                                 IsEnabled="{x:Bind CanMark}"
                                 ToolTipService.ToolTip="{x:Bind Protection}"
-                                AutomationProperties.Name="Move this copy to the Recycle Bin" />
+                                AutomationProperties.Name="{app:T Text='Move this copy to the Recycle Bin'}" />
                             <TextBlock Grid.Column="1" Text="{x:Bind Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
                             <TextBlock Grid.Column="2" Text="{x:Bind ModifiedText}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <Button
@@ -633,8 +634,8 @@
                                 Padding="6,4"
                                 Tag="{x:Bind}"
                                 Click="OnRevealDuplicate"
-                                ToolTipService.ToolTip="Show in File Explorer"
-                                AutomationProperties.Name="Show in File Explorer">
+                                ToolTipService.ToolTip="{app:T Text='Show in File Explorer'}"
+                                AutomationProperties.Name="{app:T Text='Show in File Explorer'}">
                               <FontIcon Glyph="&#xE838;" FontSize="14" />
                             </Button>
                           </Grid>

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using HubWarden.Core.Files;
 using HubWarden.Core.Logging;
 using Microsoft.VisualBasic.FileIO;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Platform;
 
@@ -26,13 +27,13 @@ public sealed class ShellFileService : IShellFileService
         var isFolder = Directory.Exists(path);
         if (!isFolder && !File.Exists(path))
         {
-            return new RecycleResult(RecycleOutcome.NotFound, "This item no longer exists.");
+            return new RecycleResult(RecycleOutcome.NotFound, T("This item no longer exists."));
         }
 
         // Removable and network drives have no Recycle Bin: Windows would delete for good.
         if (Path.GetPathRoot(Path.GetFullPath(path)) is not { Length: > 0 } root || new DriveInfo(root).DriveType != DriveType.Fixed)
         {
-            return new RecycleResult(RecycleOutcome.NoRecycleBin, "This drive has no Recycle Bin, so nothing is deleted here.");
+            return new RecycleResult(RecycleOutcome.NoRecycleBin, T("This drive has no Recycle Bin, so nothing is deleted here."));
         }
 
         // Audit: the line is on disk before Windows starts moving anything (no path: it is personal data).
@@ -59,7 +60,7 @@ public sealed class ShellFileService : IShellFileService
         var moved = !Directory.Exists(path) && !File.Exists(path);
         timing.Details = moved ? "outcome=Recycled" : "outcome=Cancelled";
         return moved
-            ? new RecycleResult(RecycleOutcome.Recycled, "Moved to the Recycle Bin.")
-            : new RecycleResult(RecycleOutcome.Cancelled, "Nothing was moved.");
+            ? new RecycleResult(RecycleOutcome.Recycled, T("Moved to the Recycle Bin."))
+            : new RecycleResult(RecycleOutcome.Cancelled, T("Nothing was moved."));
     }
 }
