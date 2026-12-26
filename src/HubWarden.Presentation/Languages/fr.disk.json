@@ -202,5 +202,14 @@
   "Powered on": "Sous tension",
   "Data written": "Données écrites",
   "Spare blocks left": "Blocs de réserve restants",
-  "Data errors": "Erreurs de données"
+  "Data errors": "Erreurs de données",
+  "Invoices": "Factures",
+  "Bank": "Banque",
+  "Administrative": "Administratif",
+  "Taxes": "Impôts",
+  "Work": "Travail",
+  "Payslips": "Paie",
+  "Contracts": "Contrats",
+  "Screenshots": "Captures d'écran",
+  "To sort": "À trier"
 }
