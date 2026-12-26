@@ -17,6 +17,8 @@ internal static partial class SandboxedProcess
     private const string ContainerName = "HubWarden.Reader";
     private const int AlreadyExists = unchecked((int)0x800700B7);
 
+    private static readonly Lock ContainerLock = new();
+
     private const nuint MaxMemory = 512u * 1024 * 1024;
     private const int SecurityCapabilities = 0x20009;
     private const int HandleList = 0x20002;
@@ -180,14 +182,18 @@ internal static unsafe partial class SandboxedProcess
     /// <summary>Identity of the container. Windows refuses to start a program in a container that was never registered.</summary>
     private static void* GetContainer()
     {
-        void* container;
-        var result = CreateAppContainerProfile(ContainerName, "HubWarden document reader", "Reads documents without any access to the PC", null, 0, &container);
-        if (result == AlreadyExists)
+        // The very first registration takes a moment: a program started meanwhile would fail.
+        lock (ContainerLock)
         {
-            result = DeriveAppContainerSidFromAppContainerName(ContainerName, &container);
-        }
+            void* container;
+            var result = CreateAppContainerProfile(ContainerName, "HubWarden document reader", "Reads documents without any access to the PC", null, 0, &container);
+            if (result == AlreadyExists)
+            {
+                result = DeriveAppContainerSidFromAppContainerName(ContainerName, &container);
+            }
 
-        return result >= 0 ? container : throw new Win32Exception(result);
+            return result >= 0 ? container : throw new Win32Exception(result);
+        }
     }
 
     private static SafeFileHandle CreateLimitedJob()
