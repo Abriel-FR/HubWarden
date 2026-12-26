@@ -1,4 +1,5 @@
 using System.Globalization;
+using HubWarden.Core.Documents;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk.Cleanup;
 using static HubWarden.Core.Localization.L10n;
@@ -69,13 +70,14 @@ public static class TidyPlanner
     private static void Look(FileInfo file, TidyOptions options, DateTime nowUtc, List<Found> found, List<TidyKept> kept)
     {
         long size = 0;
+        var changed = DateTime.MinValue;
         try
         {
             size = file.Length;
-            var changed = file.LastWriteTimeUtc > file.CreationTimeUtc ? file.LastWriteTimeUtc : file.CreationTimeUtc;
+            changed = file.LastWriteTimeUtc > file.CreationTimeUtc ? file.LastWriteTimeUtc : file.CreationTimeUtc;
             if (ReasonToKeep(file, changed, nowUtc) is { } reason)
             {
-                kept.Add(new TidyKept(file.FullName, size, reason));
+                kept.Add(new TidyKept(file.FullName, size, changed, reason));
                 return;
             }
 
@@ -87,15 +89,33 @@ public static class TidyPlanner
                 taken = null; // Camera whose clock was never set.
             }
 
-            if (TidyRules.Recognize(file.Name, taken is not null) is not { } match)
+            var name = TidyRules.Recognize(file.Name, taken is not null);
+            if (name is null or { Kind: TidyKind.Scan }
+                && options.Readings.TryGetValue(file.FullName, out var reading) && reading.ChangedUtc == changed && reading.Size == size)
             {
-                kept.Add(new TidyKept(file.FullName, size, TidyKeepReason.Unknown));
+                if (reading.Content is { } content)
+                {
+                    var when = TidyRules.DateInName(file.Name, now) ?? content.Date ?? file.LastWriteTime;
+                    found.Add(new Found(file.FullName, size, changed, content.Kind, null, options.GroupByParty ? content.Party : null, when) { Content = content });
+                    return;
+                }
+
+                if (name is null)
+                {
+                    kept.Add(new TidyKept(file.FullName, size, changed, ReasonAfterReading(reading.Status)));
+                    return;
+                }
+            }
+
+            if (name is not { } match)
+            {
+                kept.Add(new TidyKept(file.FullName, size, changed, TidyKeepReason.Unknown));
                 return;
             }
 
             if (match.Kind is TidyKind.Installer or TidyKind.Archive && nowUtc - changed < OldDownloadAge)
             {
-                kept.Add(new TidyKept(file.FullName, size, TidyKeepReason.Recent));
+                kept.Add(new TidyKept(file.FullName, size, changed, TidyKeepReason.Recent));
                 return;
             }
 
@@ -108,9 +128,20 @@ public static class TidyPlanner
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            kept.Add(new TidyKept(file.FullName, size, TidyKeepReason.Unreadable));
+            kept.Add(new TidyKept(file.FullName, size, changed, TidyKeepReason.Unreadable));
         }
     }
+
+    private static TidyKeepReason ReasonAfterReading(DocumentStatus status) => status switch
+    {
+        DocumentStatus.Read => TidyKeepReason.ReadButUnknown,
+        DocumentStatus.NoText => TidyKeepReason.NoText,
+        DocumentStatus.Protected => TidyKeepReason.Protected,
+        DocumentStatus.TooLarge => TidyKeepReason.TooLarge,
+        DocumentStatus.Damaged => TidyKeepReason.Damaged,
+        DocumentStatus.Unreadable => TidyKeepReason.Unreadable,
+        _ => TidyKeepReason.Unknown, // Not read.
+    };
 
     private static TidyKeepReason? ReasonToKeep(FileInfo file, DateTime changedUtc, DateTime nowUtc)
     {
@@ -153,21 +184,21 @@ public static class TidyPlanner
         // Windows gave no such folder.
         if (!Path.IsPathFullyQualified(root))
         {
-            kept.Add(new TidyKept(file.Path, file.Size, TidyKeepReason.Unknown));
+            kept.Add(new TidyKept(file.Path, file.Size, file.ChangedUtc, TidyKeepReason.Unknown));
             return;
         }
 
         // Within a drive a move is a simple rename: no copy that could fail halfway.
         if (!SameDrive(file.Path, root))
         {
-            kept.Add(new TidyKept(file.Path, file.Size, TidyKeepReason.OtherDrive));
+            kept.Add(new TidyKept(file.Path, file.Size, file.ChangedUtc, TidyKeepReason.OtherDrive));
             return;
         }
 
         var (folder, exists, party) = Destination(file, partyFiles, root, chosen is not null);
         if (string.Equals(Path.GetDirectoryName(file.Path), folder, StringComparison.OrdinalIgnoreCase))
         {
-            kept.Add(new TidyKept(file.Path, file.Size, TidyKeepReason.AlreadyThere));
+            kept.Add(new TidyKept(file.Path, file.Size, file.ChangedUtc, TidyKeepReason.AlreadyThere));
             return;
         }
 
@@ -177,7 +208,7 @@ public static class TidyPlanner
             (true, false) => TidyCloud.Leaves,
             _ => TidyCloud.None,
         };
-        moves.Add(new TidyMove(file.Path, file.Size, file.ChangedUtc, file.Kind, folder, exists, file.Match, party, cloud));
+        moves.Add(new TidyMove(file.Path, file.Size, file.ChangedUtc, file.Kind, folder, exists, file.Match, party, cloud) { Content = file.Content });
     }
 
     private static (string Folder, bool Exists, string? Party) Destination(Found file, int partyFiles, string root, bool isChosen)
@@ -243,7 +274,10 @@ public static class TidyPlanner
     private static bool IsIn(IReadOnlyList<string> roots, string path) => roots.Any(r =>
         !string.IsNullOrWhiteSpace(r) && path.StartsWith(Path.TrimEndingDirectorySeparator(r) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
-    private sealed record Found(string Path, long Size, DateTime ChangedUtc, TidyKind Kind, string? Match, string? Party, DateTime Date);
+    private sealed record Found(string Path, long Size, DateTime ChangedUtc, TidyKind Kind, string? Match, string? Party, DateTime Date)
+    {
+        public TidyContent? Content { get; init; }
+    }
 
     /// <summary>Goes down the destination, reusing a folder that already has the name whatever its case and accents.</summary>
     private readonly record struct Walk(string Path, bool Exists = true)

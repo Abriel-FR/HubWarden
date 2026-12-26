@@ -36,6 +36,17 @@ public enum TidyKeepReason
     OtherDrive,
     AlreadyThere,
     Unreadable,
+
+    /// <summary>Its text was read, but says too little.</summary>
+    ReadButUnknown,
+
+    /// <summary>Nothing but pictures inside: usually a scan.</summary>
+    NoText,
+    Protected,
+    TooLarge,
+
+    /// <summary>Damaged or abnormal: the reader gave up.</summary>
+    Damaged,
 }
 
 /// <summary>What a move means for a folder synchronised with OneDrive.</summary>
@@ -59,13 +70,17 @@ public enum TidyCloud
 public sealed record TidyMove(
     string Path, long Size, DateTime ChangedUtc, TidyKind Kind, string? Folder, bool FolderExists, string? Match, string? Party, TidyCloud Cloud)
 {
+    /// <summary>Set when the text of the file decided, not its name: the user has to check.</summary>
+    public TidyContent? Content { get; init; }
+
     public bool ToRecycleBin => Folder is null;
 
-    /// <summary>Never ticked in advance: a deletion, a move that changes what is stored online, or a file known by its type only.</summary>
-    public bool SelectedByDefault => !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan);
+    /// <summary>Never ticked in advance: a deletion, a move that changes what is stored online, or a file known by its type or its text only.</summary>
+    public bool SelectedByDefault => Content is null && !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan);
 }
 
-public sealed record TidyKept(string Path, long Size, TidyKeepReason Reason);
+/// <param name="ChangedUtc">Last change seen by the scan.</param>
+public sealed record TidyKept(string Path, long Size, DateTime ChangedUtc, TidyKeepReason Reason);
 
 /// <summary>The whole suggestion. <see cref="UnreadableFolders"/> could not be listed.</summary>
 public sealed record TidyPlan(IReadOnlyList<TidyMove> Moves, IReadOnlyList<TidyKept> Kept, IReadOnlyList<string> UnreadableFolders)
@@ -118,6 +133,9 @@ public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<TidyParty> Ext
         : this(groupByParty, extraParties, new Dictionary<TidyKind, string>())
     {
     }
+
+    /// <summary>What was read inside the files, by full path. Only used for those whose name is not enough.</summary>
+    public IReadOnlyDictionary<string, TidyReading> Readings { get; init; } = new Dictionary<string, TidyReading>();
 
     public static TidyOptions Default { get; } = new(true, []);
 }
