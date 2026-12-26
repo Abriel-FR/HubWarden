@@ -31,7 +31,7 @@ public class TidyViewModelTests
         var folders = new TidyFolders(
             [Path.Join(t.Root, "Downloads"), Path.Join(t.Root, "Desktop")],
             Path.Join(t.Root, "Documents"), Path.Join(t.Root, "Pictures"), Path.Join(t.Root, "Videos"), Path.Join(t.Root, "Music"), []);
-        return new TidyViewModel(folders, new ProtectedPaths([], []), new FakeShell(), settings ?? Settings(t), new Later());
+        return new TidyViewModel(folders, new ProtectedPaths([Path.Join(t.Root, "AppData")], []), new FakeShell(), settings ?? Settings(t), new Later());
     }
 
     private static void Invoices(TempTree t)

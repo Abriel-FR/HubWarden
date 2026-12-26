@@ -33,7 +33,7 @@ public sealed class TidyViewModel : ObservableObject
     private string _status = T("Suggests where your files could go.");
 
     public TidyViewModel(TidyFolders folders, IShellFileService shell, AppSettingsStore settings, TimeProvider clock)
-        : this(folders, ProtectedPaths.ForCurrentUser(), shell, settings, clock)
+        : this(folders, ProtectedPaths.ForCurrentUser(protectAppData: true), shell, settings, clock)
     {
     }
 
@@ -261,7 +261,7 @@ public sealed class TidyViewModel : ObservableObject
             return;
         }
 
-        if (!Path.IsPathFullyQualified(folder) || IsInAppData(folder) || _protected.Reason(folder) is not null)
+        if (!Path.IsPathFullyQualified(folder) || _protected.Reason(folder) is not null)
         {
             Status = T("This folder belongs to Windows or to programs: choose another one.");
             return;
@@ -298,8 +298,7 @@ public sealed class TidyViewModel : ObservableObject
         var all = new Dictionary<TidyKind, string>();
         foreach (var (name, folder) in _settings.Current.TidyDestinations ?? new Dictionary<string, string>())
         {
-            if (Enum.TryParse<TidyKind>(name, out var kind) && Enum.IsDefined(kind) && Path.IsPathFullyQualified(folder)
-                && !IsInAppData(folder) && _protected.Reason(folder) is null)
+            if (Enum.TryParse<TidyKind>(name, out var kind) && Enum.IsDefined(kind) && Path.IsPathFullyQualified(folder) && _protected.Reason(folder) is null)
             {
                 all[kind] = folder;
             }
@@ -307,8 +306,6 @@ public sealed class TidyViewModel : ObservableObject
 
         return all;
     }
-
-    private static bool IsInAppData(string folder) => folder.Split('\\', '/').Contains("AppData", StringComparer.OrdinalIgnoreCase);
 
     private void Reveal()
     {
