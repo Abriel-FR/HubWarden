@@ -17,6 +17,7 @@ using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
 using HubWarden.Presentation.Home;
+using HubWarden.Presentation.Languages;
 using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -31,14 +32,20 @@ public partial class App : Application
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(e.ExceptionObject);
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
+
+        // Language first: texts are read when the views and view models are created.
+        var settings = new AppSettingsStore(AppSettingsStore.DefaultPath);
+        var language = AppLanguages.Apply(settings.Current.Language, System.Globalization.CultureInfo.CurrentUICulture);
+        // Texts drawn by the Windows App SDK itself (menus of text boxes, tooltips) use the same language.
+        Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language == "fr" ? "fr-FR" : "en-US";
+
         InitializeComponent();
         DebugSettings.XamlResourceReferenceFailed += (_, e) => CrashLog.Write($"XAML resource reference failed: {e.Message}");
         DebugSettings.BindingFailed += (_, e) => CrashLog.Write($"Binding failed: {e.Message}");
-        Services = ConfigureServices();
+        Services = ConfigureServices(settings);
         AppLog.Start(AppLog.DefaultFolder, TimeProvider.System, SettingsViewModel.Version);
 
         // ST-02: every download checks Offline mode and the site list, and is written to a local log.
-        var settings = Services.GetRequiredService<AppSettingsStore>();
         NetworkPolicy.IsOffline = () => settings.Current.OfflineMode;
         NetworkPolicy.LogPath = SettingsViewModel.DownloadLogPath;
     }
@@ -53,7 +60,7 @@ public partial class App : Application
         _window.Activate();
     }
 
-    private static ServiceProvider ConfigureServices()
+    private static ServiceProvider ConfigureServices(AppSettingsStore settings)
     {
         var services = new ServiceCollection();
         services.AddSingleton(TimeProvider.System);
@@ -75,7 +82,7 @@ public partial class App : Application
         services.AddSingleton<ISystemInfo, SystemInfo>();
         services.AddSingleton<IDriveHealthReader, DriveHealthReader>();
 
-        services.AddSingleton(_ => new AppSettingsStore(AppSettingsStore.DefaultPath));
+        services.AddSingleton(settings);
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton(_ => new AppUpdateService(AppUpdateService.CreateHttpClient(), AppUpdateService.DefaultFolder));
         services.AddSingleton<SettingsViewModel>();

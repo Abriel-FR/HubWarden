@@ -4,6 +4,7 @@ using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation;
 
@@ -12,7 +13,7 @@ public sealed class ModuleViewModel : ObservableObject
 {
     private readonly IFeatureModule _module;
     private double _progress;
-    private string _status = "Ready.";
+    private string _status = T("Ready.");
     private bool _hasError;
     private bool _isScanning;
 
@@ -70,7 +71,7 @@ public sealed class ModuleViewModel : ObservableObject
         HasError = false;
         Findings.Clear();
         Progress = 0;
-        Status = "Scanning...";
+        Status = T("Scanning...");
 
         // Created here, on the UI thread, so reports come back on it.
         var progress = new Progress<ScanProgress>(p =>
@@ -88,19 +89,19 @@ public sealed class ModuleViewModel : ObservableObject
             }
 
             Status = result.Findings.Count == 0
-                ? $"Scan completed at {result.CompletedAt.ToLocalTime():t}. Nothing found."
-                : $"Scan completed at {result.CompletedAt.ToLocalTime():t}. {result.Findings.Count} item(s) found.";
+                ? T("Scan completed at {0:t}. Nothing found.", result.CompletedAt.ToLocalTime())
+                : T("Scan completed at {0:t}. {1} item(s) found.", result.CompletedAt.ToLocalTime(), result.Findings.Count);
         }
         catch (OperationCanceledException)
         {
-            Status = "Scan cancelled.";
+            Status = T("Scan cancelled.");
         }
 #pragma warning disable CA1031 // A failing module must not crash the app; the message is shown to the user.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             HasError = true;
-            Status = $"Scan failed: {ex.Message}";
+            Status = T("Scan failed: {0}", ex.Message);
             AppLog.Current.Error(_module.Id, "scan failed", ex);
         }
         finally

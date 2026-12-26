@@ -2,6 +2,7 @@ using HubWarden.Presentation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -32,7 +33,7 @@ public sealed partial class SettingsPage : Page
 
     public static string Version => $"v{SettingsViewModel.Version}";
 
-    public static string AboutLine => $"HubWarden {Version} · GPL-3.0 · free and open source.";
+    public static string AboutLine => T("HubWarden {0} · GPL-3.0 · free and open source.", Version);
 
     // Sub-menu: brings the chosen section to the top of the column.
     private void OnSectionChosen(object sender, SelectionChangedEventArgs e)
@@ -90,7 +91,7 @@ public sealed partial class SettingsPage : Page
 
     private async void OnResetDatabase(object sender, RoutedEventArgs e)
     {
-        if (await ConfirmAsync("Reset the security databases?", "The local copy of the public flaw lists is deleted. Until the next update, the Vulnerabilities tab has nothing to compare with.", "Reset"))
+        if (await ConfirmAsync(T("Reset the security databases?"), T("The local copy of the public flaw lists is deleted. Until the next update, the Vulnerabilities tab has nothing to compare with."), T("Reset")))
         {
             await ViewModel.ResetDatabaseCommand.ExecuteAsync(null);
         }
@@ -105,7 +106,7 @@ public sealed partial class SettingsPage : Page
             Title = title,
             Content = content,
             PrimaryButtonText = action,
-            CloseButtonText = "Cancel",
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -120,7 +121,7 @@ public sealed partial class SettingsPage : Page
             if (!File.Exists(log))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(log)!);
-                File.WriteAllText(log, "No download yet." + Environment.NewLine);
+                File.WriteAllText(log, T("No download yet.") + Environment.NewLine);
             }
 
             var notepad = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
@@ -135,7 +136,7 @@ public sealed partial class SettingsPage : Page
     // Reset is destructive for preferences, so Windows-style confirmation first.
     private async void OnResetSettings(object sender, RoutedEventArgs e)
     {
-        if (await ConfirmAsync("Reset all settings?", "Theme, Offline mode and other preferences go back to their defaults. Your scans, backups and logs are kept.", "Reset"))
+        if (await ConfirmAsync(T("Reset all settings?"), T("Theme, Offline mode and other preferences go back to their defaults. Your scans, backups and logs are kept."), T("Reset")))
         {
             ViewModel.ResetSettingsCommand.Execute(null);
         }

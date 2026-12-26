@@ -1,4 +1,5 @@
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Drivers;
 
@@ -7,9 +8,9 @@ public sealed class DriversModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "drivers";
 
-    public string Title => "Drivers";
+    public string Title => T("Drivers");
 
-    public string Description => "Check installed drivers and update them from official sources.";
+    public string Description => T("Check installed drivers and update them from official sources.");
 
     public string IconGlyph => "";
 
@@ -59,7 +60,7 @@ public sealed class DriversModule(TimeProvider clock) : IFeatureModule
 
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        progress?.Report(new ScanProgress(0, "Reading installed drivers..."));
+        progress?.Report(new ScanProgress(0, T("Reading installed drivers...")));
         var drivers = await ListDriversAsync(cancellationToken).ConfigureAwait(false);
         var findings = drivers
             .Where(d => d.HasProblem)

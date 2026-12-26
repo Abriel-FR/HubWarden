@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Core.Network;
 
@@ -8,7 +9,7 @@ public sealed record AllowedDomain(string Host, string Purpose);
 
 /// <summary>Thrown instead of any download while Offline mode is on.</summary>
 public sealed class OfflineModeException()
-    : HttpRequestException("Offline mode is on (Settings > Privacy and network), so nothing was downloaded.");
+    : HttpRequestException(T("Offline mode is on (Settings > Privacy and network), so nothing was downloaded."));
 
 /// <summary>
 /// The single door to the network for HubWarden's own downloads (ST-02).
@@ -19,14 +20,14 @@ public sealed class OfflineModeException()
 public static class NetworkPolicy
 {
     /// <summary>Sites contacted directly by HubWarden. Windows Update and winget are run by Windows itself.</summary>
-    public static IReadOnlyList<AllowedDomain> Domains { get; } =
+    public static IReadOnlyList<AllowedDomain> Domains =>
     [
-        new("nvd.nist.gov", "Vulnerability lists (NVD)"),
-        new("www.cisa.gov", "Actively exploited flaws (CISA KEV)"),
-        new("api.github.com", "New HubWarden version"),
-        new("github.com", "HubWarden installer"),
-        new("release-assets.githubusercontent.com", "HubWarden installer (GitHub storage)"),
-        new("objects.githubusercontent.com", "HubWarden installer (GitHub storage)"),
+        new("nvd.nist.gov", T("Vulnerability lists (NVD)")),
+        new("www.cisa.gov", T("Actively exploited flaws (CISA KEV)")),
+        new("api.github.com", T("New HubWarden version")),
+        new("github.com", T("HubWarden installer")),
+        new("release-assets.githubusercontent.com", T("HubWarden installer (GitHub storage)")),
+        new("objects.githubusercontent.com", T("HubWarden installer (GitHub storage)")),
     ];
 
     /// <summary>Reads the Offline mode setting; set once at start-up.</summary>
@@ -110,7 +111,7 @@ public static class NetworkPolicy
                 if (!IsAllowed(uri))
                 {
                     Write(uri, "blocked: site not in the list");
-                    throw new HttpRequestException($"HubWarden refused to contact {uri.IdnHost}: it is not in its list of sites.");
+                    throw new HttpRequestException(T("HubWarden refused to contact {0}: it is not in its list of sites.", uri.IdnHost));
                 }
 
                 var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);

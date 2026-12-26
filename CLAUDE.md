@@ -1,6 +1,6 @@
 # HubWarden: notes for Claude
 
-Windows 11 maintenance app. C# / .NET 10 / WinUI 3 (unpackaged), MVVM, GPL-3.0. UI text in English.
+Windows 11 maintenance app. C# / .NET 10 / WinUI 3 (unpackaged), MVVM, GPL-3.0. UI in English and French (see Languages).
 Client and discussions are in French; code, comments and commits in English.
 
 ## Layout
@@ -33,3 +33,8 @@ Client and discussions are in French; code, comments and commits in English.
 ## Working efficiently
 - One sprint per thread, one PR per story. Touch only the module of the current tab plus its view.
 - Read this file and the module folder; avoid scanning the whole repo.
+
+## Languages
+- Every interface text goes through `L10n`: `T("Text {0}", value)` or `N(count, "{0} file", "{0} files")` in C#, `{app:T Text='...'}` in XAML (write ’ for an apostrophe). Literals only, so `TranslationTests` can find them.
+- French lives in `src/HubWarden.Presentation/Languages/fr.<area>.json` (English text → French). A text without French fails the tests.
+- Logs, restore point names and the elevated helper stay in English. Never compare a displayed text in code: use an id or an enum.

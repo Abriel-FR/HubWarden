@@ -1,4 +1,5 @@
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Disk;
 
@@ -7,9 +8,9 @@ public sealed class DiskModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "disk";
 
-    public string Title => "Disk usage";
+    public string Title => T("Disk usage");
 
-    public string Description => "See which folders take up the most space on your drives.";
+    public string Description => T("See which folders take up the most space on your drives.");
 
     public string IconGlyph => "\uEDA2";
 

@@ -8,9 +8,11 @@ using HubWarden.Core.Settings;
 using HubWarden.Modules.Cve.Data;
 using HubWarden.Modules.Registry;
 using HubWarden.Presentation.Cve;
+using HubWarden.Presentation.Languages;
 using HubWarden.Presentation.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation;
 
@@ -29,14 +31,14 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly AppSettingsStore _settings;
     private readonly VulnerabilitiesViewModel? _vulnerabilities;
     private readonly string _databasePath;
-    private string _databaseText = "Reading...";
-    private string _backupsText = "Reading...";
+    private string _databaseText = T("Reading...");
+    private string _backupsText = T("Reading...");
     private bool _hasDatabase;
     private string _message = string.Empty;
     private MessageKind _messageKind;
     private AvailableUpdate? _update;
     private string? _installerPath;
-    private string _updateStatus = "Not checked yet. HubWarden only looks for a new version when you ask.";
+    private string _updateStatus = T("Not checked yet. HubWarden only looks for a new version when you ask.");
     private MessageKind _updateKind;
     private double _downloadProgress;
     private bool _isUpdateBusy;
@@ -69,6 +71,8 @@ public sealed class SettingsViewModel : ObservableObject
         _settings.Changed += (_, _) =>
         {
             OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(LanguageIndex));
+            OnPropertyChanged(nameof(LanguageHint));
             OnPropertyChanged(nameof(OfflineMode));
         };
         ResetSettingsCommand = new RelayCommand(ResetSettings);
@@ -94,12 +98,36 @@ public sealed class SettingsViewModel : ObservableObject
             var theme = (AppTheme)value;
             if (!_settings.Update(s => s with { Theme = theme }))
             {
-                ShowMessage("The setting applies now but could not be saved for next time.", MessageKind.Warning);
+                ShowMessage(T("The setting applies now but could not be saved for next time."), MessageKind.Warning);
             }
 
             OnPropertyChanged();
         }
     }
+
+    /// <summary>Language choice: 0 Windows language, 1 English, 2 French.</summary>
+    public int LanguageIndex
+    {
+        get => (int)_settings.Current.Language;
+        set
+        {
+            if (value is < 0 or > 2 || value == (int)_settings.Current.Language)
+            {
+                return;
+            }
+
+            var language = (AppLanguage)value;
+            if (!_settings.Update(s => s with { Language = language }))
+            {
+                ShowMessage(T("The setting applies now but could not be saved for next time."), MessageKind.Warning);
+            }
+        }
+    }
+
+    /// <summary>Texts are read once, when the app opens: says so after a change that would show another language.</summary>
+    public string LanguageHint => AppLanguages.Resolve(_settings.Current.Language, CultureInfo.CurrentUICulture) == Language
+        ? T("Follow Windows or choose a language.")
+        : T("Close HubWarden and open it again to change the language.");
 
     // ---- Privacy and network (ST-02) ----
 
@@ -116,7 +144,7 @@ public sealed class SettingsViewModel : ObservableObject
 
             if (!_settings.Update(s => s with { OfflineMode = value }))
             {
-                ShowMessage("The setting applies now but could not be saved for next time.", MessageKind.Warning);
+                ShowMessage(T("The setting applies now but could not be saved for next time."), MessageKind.Warning);
             }
 
             AppLog.Current.Info("settings", value ? "offline mode on" : "offline mode off");
@@ -175,17 +203,17 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public static string DescribeDatabase(DatabaseInfo? info) => info is null
-        ? "Not downloaded yet. Use Update now, or Check on the Vulnerabilities tab."
-        : string.Create(
-            CultureInfo.CurrentCulture,
-            $"{info.CveCount:N0} flaws, {info.KnownExploitedCount:N0} actively exploited. {FormatSize(info.Bytes)} on disk{(info.UpdatedAt is { } at ? $", updated {at.ToLocalTime():g}" : string.Empty)}.");
+        ? T("Not downloaded yet. Use Update now, or Check on the Vulnerabilities tab.")
+        : info.UpdatedAt is { } at
+            ? T("{0:N0} flaws, {1:N0} actively exploited. {2} on disk, updated {3:g}.", info.CveCount, info.KnownExploitedCount, FormatSize(info.Bytes), at.ToLocalTime())
+            : T("{0:N0} flaws, {1:N0} actively exploited. {2} on disk.", info.CveCount, info.KnownExploitedCount, FormatSize(info.Bytes));
 
     public static string FormatSize(long bytes) => bytes switch
     {
-        >= 1L << 30 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 30):0.0} GB"),
-        >= 1L << 20 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 20):0} MB"),
-        >= 1L << 10 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 10):0} KB"),
-        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes} bytes"),
+        >= 1L << 30 => T("{0:0.0} GB", bytes / (double)(1L << 30)),
+        >= 1L << 20 => T("{0:0} MB", bytes / (double)(1L << 20)),
+        >= 1L << 10 => T("{0:0} KB", bytes / (double)(1L << 10)),
+        _ => T("{0} bytes", bytes),
     };
 
     private static DatabaseInfo? ReadDatabase(string path)
@@ -207,15 +235,19 @@ public sealed class SettingsViewModel : ObservableObject
             var list = RegistryBackups.List();
             if (list.Count == 0)
             {
-                return "No backup yet. One is made before every registry clean-up.";
+                return T("No backup yet. One is made before every registry clean-up.");
             }
 
             var bytes = list.Sum(b => File.Exists(b.Path) ? new FileInfo(b.Path).Length : 0);
-            return string.Create(CultureInfo.CurrentCulture, $"{list.Count} {(list.Count == 1 ? "backup" : "backups")}, {FormatSize(bytes)}. Made before every registry clean-up; restore them from the Registry tab.");
+            return N(
+                list.Count,
+                "{0} backup, {1}. Made before every registry clean-up; restore them from the Registry tab.",
+                "{0} backups, {1}. Made before every registry clean-up; restore them from the Registry tab.",
+                FormatSize(bytes));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return "The backup folder could not be read.";
+            return T("The backup folder could not be read.");
         }
     }
 
@@ -240,11 +272,11 @@ public sealed class SettingsViewModel : ObservableObject
         {
             VulnerabilityDatabase.Delete(_databasePath);
             AppLog.Current.Info("settings", "vulnerability database deleted");
-            ShowMessage("The vulnerability database was deleted. Use Update now to download it again.", MessageKind.Success);
+            ShowMessage(T("The vulnerability database was deleted. Use Update now to download it again."), MessageKind.Success);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowMessage("The database is in use. Wait for the current check to finish, then try again.", MessageKind.Warning);
+            ShowMessage(T("The database is in use. Wait for the current check to finish, then try again."), MessageKind.Warning);
         }
 
         await RefreshStorageAsync().ConfigureAwait(true);
@@ -269,7 +301,7 @@ public sealed class SettingsViewModel : ObservableObject
         var saved = _settings.Reset();
         AppLog.Current.Info("settings", "reset to defaults");
         ShowMessage(
-            saved ? "Settings are back to their defaults. Your scans, backups and logs are kept." : "Settings are back to their defaults for now, but the settings file could not be deleted.",
+            saved ? T("Settings are back to their defaults. Your scans, backups and logs are kept.") : T("Settings are back to their defaults for now, but the settings file could not be deleted."),
             saved ? MessageKind.Success : MessageKind.Warning);
     }
 
@@ -369,8 +401,10 @@ public sealed class SettingsViewModel : ObservableObject
             Update = update;
             UpdateKind = update is null ? MessageKind.Success : MessageKind.Warning;
             UpdateStatus = update is null
-                ? $"HubWarden {Version} is the latest version."
-                : $"HubWarden {update.Version}{(update.IsPreview ? " (preview)" : string.Empty)} is available. You have {Version}.";
+                ? T("HubWarden {0} is the latest version.", Version)
+                : update.IsPreview
+                    ? T("HubWarden {0} (preview) is available. You have {1}.", update.Version, Version)
+                    : T("HubWarden {0} is available. You have {1}.", update.Version, Version);
             AppLog.Current.Info("update", update is null ? "check: up to date" : string.Create(CultureInfo.InvariantCulture, $"check: {update.Version} available"));
             if (update is not null)
             {
@@ -386,7 +420,7 @@ public sealed class SettingsViewModel : ObservableObject
         {
             AppLog.Current.Info("update", "check failed: " + ex.GetType().Name);
             UpdateKind = MessageKind.Error;
-            UpdateStatus = "Could not reach GitHub. Check your connection and try again.";
+            UpdateStatus = T("Could not reach GitHub. Check your connection and try again.");
         }
         finally
         {
@@ -406,16 +440,16 @@ public sealed class SettingsViewModel : ObservableObject
         try
         {
             UpdateKind = MessageKind.None;
-            UpdateStatus = $"Downloading HubWarden {update.Version}...";
+            UpdateStatus = T("Downloading HubWarden {0}...", update.Version);
             _installerPath = await _updates.DownloadAsync(update, new Progress<double>(p => DownloadProgress = p * 100), cancellationToken).ConfigureAwait(true);
             UpdateKind = MessageKind.Success;
-            UpdateStatus = $"HubWarden {update.Version} is downloaded and matches the checksum published on GitHub. Ready to install.";
+            UpdateStatus = T("HubWarden {0} is downloaded and matches the checksum published on GitHub. Ready to install.", update.Version);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _installerPath = null;
             UpdateKind = MessageKind.Error;
-            UpdateStatus = ex is InvalidDataException or OfflineModeException ? ex.Message : "The download failed. Try again later.";
+            UpdateStatus = ex is InvalidDataException or OfflineModeException ? ex.Message : T("The download failed. Try again later.");
             AppLog.Current.Info("update", "download failed: " + ex.GetType().Name);
         }
         finally
@@ -440,7 +474,7 @@ public sealed class SettingsViewModel : ObservableObject
                 File.Delete(path);
                 _installerPath = null;
                 UpdateKind = MessageKind.Error;
-                UpdateStatus = "The installer changed on disk since it was checked. It was deleted: download it again.";
+                UpdateStatus = T("The installer changed on disk since it was checked. It was deleted: download it again.");
                 return;
             }
 
@@ -449,14 +483,14 @@ public sealed class SettingsViewModel : ObservableObject
             if (!LaunchInstaller(path))
             {
                 UpdateKind = MessageKind.Warning;
-                UpdateStatus = "The installer did not start (administrator permission declined?).";
+                UpdateStatus = T("The installer did not start (administrator permission declined?).");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _installerPath = null;
             UpdateKind = MessageKind.Error;
-            UpdateStatus = "The downloaded installer could not be read. Download it again.";
+            UpdateStatus = T("The downloaded installer could not be read. Download it again.");
         }
         finally
         {
@@ -488,7 +522,7 @@ public sealed class SettingsViewModel : ObservableObject
         MessageKind = MessageKind.None;
         var result = await _restorePoints.CreateAsync("Manual restore point", cancellationToken);
         Message = result.Succeeded
-            ? "Restore point created. Windows keeps at most one automatic point per 24 hours, so a recent one may have been reused."
+            ? T("Restore point created. Windows keeps at most one automatic point per 24 hours, so a recent one may have been reused.")
             : result.Message ?? ElevationMessages.Describe(result.Code);
         MessageKind = result.Code switch
         {
