@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using HubWarden.Core.Network;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Updates;
 
@@ -46,7 +47,7 @@ public sealed class AppUpdateService(HttpClient http, string folder)
             var total = response.Content.Headers.ContentLength;
             if (total > MaxInstallerBytes)
             {
-                throw new InvalidDataException("The installer is larger than expected.");
+                throw new InvalidDataException(T("The installer is larger than expected."));
             }
 
             await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -60,7 +61,7 @@ public sealed class AppUpdateService(HttpClient http, string folder)
                 read += n;
                 if (read > MaxInstallerBytes)
                 {
-                    throw new InvalidDataException("The installer is larger than expected.");
+                    throw new InvalidDataException(T("The installer is larger than expected."));
                 }
 
                 sha.AppendData(buffer, 0, n);
@@ -76,7 +77,7 @@ public sealed class AppUpdateService(HttpClient http, string folder)
             {
                 await target.DisposeAsync().ConfigureAwait(false);
                 File.Delete(partial);
-                throw new InvalidDataException("The downloaded installer does not match the checksum published on GitHub. It was deleted.");
+                throw new InvalidDataException(T("The downloaded installer does not match the checksum published on GitHub. It was deleted."));
             }
         }
 

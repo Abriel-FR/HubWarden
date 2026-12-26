@@ -1,6 +1,7 @@
 using HubWarden.Core.Modules;
 using HubWarden.Core.Network;
 using HubWarden.Modules.Cve.Data;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Cve;
 
@@ -9,9 +10,9 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "cve";
 
-    public string Title => "Vulnerabilities";
+    public string Title => T("Vulnerabilities");
 
-    public string Description => "Match installed software against published CVEs.";
+    public string Description => T("Match installed software against published CVEs.");
 
     public string IconGlyph => "";
 
@@ -79,7 +80,7 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
 
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        progress?.Report(new ScanProgress(0, "Reading installed software..."));
+        progress?.Report(new ScanProgress(0, T("Reading installed software...")));
         var software = await ListSoftwareAsync(cancellationToken).ConfigureAwait(false);
         var (_, matches) = await AnalyzeAsync(software, cancellationToken).ConfigureAwait(false);
         var findings = matches

@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
+using static HubWarden.Core.Localization.L10n;
 using VirtualKey = Windows.System.VirtualKey;
 using VirtualKeyModifiers = Windows.System.VirtualKeyModifiers;
 
@@ -73,7 +74,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         // Home ("PC health") comes first and opens at launch.
         Nav.MenuItems.Add(new NavigationViewItem
         {
-            Content = "Home",
+            Content = T("Home"),
             Tag = "home",
             Icon = new FontIcon { Glyph = "\uE80F" },
         });
@@ -91,7 +92,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         // ST-04: Help sits just above Settings, as on the mockup.
         Nav.FooterMenuItems.Add(new NavigationViewItem
         {
-            Content = "Help",
+            Content = T("Help"),
             Tag = "help",
             Icon = new FontIcon { Glyph = "\uE897" },
         });
@@ -112,12 +113,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         };
     }
 
-    // The default Settings label follows the Windows language; the UI is English for now.
+    // The default Settings label follows Windows, not the language chosen in HubWarden.
     private void OnNavLoaded(object sender, RoutedEventArgs e)
     {
         if (Nav.SettingsItem is NavigationViewItem settings)
         {
-            settings.Content = "Settings";
+            settings.Content = T("Settings");
         }
 
         // S-07: a dot on Settings when "Check now" finds a new HubWarden version (no automatic check: client rule).

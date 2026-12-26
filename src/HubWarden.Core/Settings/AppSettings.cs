@@ -11,11 +11,23 @@ public enum AppTheme
     Dark,
 }
 
+/// <summary>Language of the interface: the Windows one when available, or a forced one.</summary>
+public enum AppLanguage
+{
+    System,
+    English,
+    French,
+}
+
 /// <summary>User preferences. Kept only on this PC, in a small JSON file.</summary>
 public sealed record AppSettings
 {
     [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>Read once at start-up: a change shows the next time the app opens.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<AppLanguage>))]
+    public AppLanguage Language { get; init; } = AppLanguage.System;
 
     /// <summary>When on, HubWarden downloads nothing at all (security data, new version).</summary>
     public bool OfflineMode { get; init; }
@@ -95,7 +107,11 @@ public sealed class AppSettingsStore
 
             using var stream = File.OpenRead(path);
             var settings = JsonSerializer.Deserialize(stream, AppSettingsJsonContext.Default.AppSettings) ?? new AppSettings();
-            return Enum.IsDefined(settings.Theme) ? settings : settings with { Theme = AppTheme.System };
+            return settings with
+            {
+                Theme = Enum.IsDefined(settings.Theme) ? settings.Theme : AppTheme.System,
+                Language = Enum.IsDefined(settings.Language) ? settings.Language : AppLanguage.System,
+            };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {

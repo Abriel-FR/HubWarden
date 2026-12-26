@@ -1,4 +1,5 @@
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Registry;
 
@@ -7,9 +8,9 @@ public sealed class RegistryModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "registry";
 
-    public string Title => "Registry";
+    public string Title => T("Registry");
 
-    public string Description => "Security hygiene · orphan references in startup, services, drivers, COM and shell extensions";
+    public string Description => T("Security hygiene · orphan references in startup, services, drivers, COM and shell extensions");
 
     public string IconGlyph => "\uE943";
 
