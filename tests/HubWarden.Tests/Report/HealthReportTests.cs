@@ -120,6 +120,62 @@ public sealed partial class HealthReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_saves_the_chosen_version_and_opens_it()
+    {
+        var home = await HomeAsync(Full());
+        var file = _cache + ".html";
+        string? suggested = null;
+        string? opened = null;
+        home.ChooseReportAsync = () => Task.FromResult<ReportAudience?>(ReportAudience.Sharing);
+        home.PickReportPathAsync = name =>
+        {
+            suggested = name;
+            return Task.FromResult<string?>(file);
+        };
+        home.OpenReportAsync = path =>
+        {
+            opened = path;
+            return Task.FromResult(true);
+        };
+        try
+        {
+            await home.ExportReportCommand.ExecuteAsync(null);
+
+            Assert.Equal("HubWarden health report 2026-12-27", suggested);
+            Assert.Equal(file, opened);
+            Assert.True(home.ExportSucceeded);
+            Assert.Contains(file, home.ExportMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain("PC-SALON", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task Cancelling_saves_nothing_and_a_failed_save_is_explained()
+    {
+        var home = await HomeAsync(Full());
+        var picked = 0;
+        home.ChooseReportAsync = () => Task.FromResult<ReportAudience?>(null);
+        home.PickReportPathAsync = _ =>
+        {
+            picked++;
+            return Task.FromResult<string?>(Path.Join(_cache + "-missing", "report.html"));
+        };
+
+        await home.ExportReportCommand.ExecuteAsync(null);
+        Assert.Equal(0, picked);
+        Assert.False(home.HasExportMessage);
+
+        home.ChooseReportAsync = () => Task.FromResult<ReportAudience?>(ReportAudience.Owner);
+        await home.ExportReportCommand.ExecuteAsync(null);
+        Assert.False(home.ExportSucceeded);
+        Assert.StartsWith("The report could not be saved", home.ExportMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_report_follows_the_language_of_the_app()
     {
         AppLanguages.Apply(AppLanguage.French, CultureInfo.InvariantCulture);

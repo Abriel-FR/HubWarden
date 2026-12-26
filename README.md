@@ -135,10 +135,10 @@ A **security clean-up** rather than a cosmetic one: find leftovers that widen th
 | 8 | Drive health (SMART) | ✅ Done |
 | 9 | Clean-up of temporary files | ✅ Done |
 | 10 | Interface in English and French | ✅ Done |
+| 11 | Exportable health report | ✅ Done |
 
 Coming next (subject to change):
 
-- **Exportable health report**.
 - **Scheduled analysis** and an *Ignored items* list shared by all tabs.
 - **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.
 - Being studied: French security news (CERT-FR), real screenshots, WinGet package.

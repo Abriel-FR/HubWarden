@@ -8,6 +8,7 @@ using HubWarden.Modules.Cve;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
+using HubWarden.Presentation.Report;
 using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Home;
@@ -37,6 +38,8 @@ public sealed class HomeViewModel : ObservableObject
     private string _status = string.Empty;
     private bool _isLoaded;
     private bool _isCacheRead;
+    private string _exportMessage = string.Empty;
+    private bool _exportSucceeded;
     private readonly string? _folderHistoryPath;
     private IReadOnlyList<DriveFolders> _folderHistory = [];
 
@@ -65,6 +68,7 @@ public sealed class HomeViewModel : ObservableObject
         _cachePath = cachePath;
         InterruptedMessage = DescribeInterrupted(AppLog.Current.InterruptedActions);
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsRefreshing);
+        ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => HasScore && !IsRefreshing);
         OpenTabCommand = new RelayCommand<string>(id =>
         {
             if (id is not null)
@@ -96,6 +100,41 @@ public sealed class HomeViewModel : ObservableObject
     /// <summary>Runs every local check again (about a minute because of the disk).</summary>
     public IAsyncRelayCommand RefreshCommand { get; }
 
+    /// <summary>Saves what the page shows as one HTML file, where the user chooses. Off until there is a result.</summary>
+    public IAsyncRelayCommand ExportReportCommand { get; }
+
+    /// <summary>Asks who the report is for; null = cancelled. Set by the view.</summary>
+    public Func<Task<ReportAudience?>>? ChooseReportAsync { get; set; }
+
+    /// <summary>Asks where to save, from a suggested file name; null = cancelled. Set by the view.</summary>
+    public Func<string, Task<string?>>? PickReportPathAsync { get; set; }
+
+    /// <summary>Opens the saved file in the default browser; false when Windows could not. Set by the view.</summary>
+    public Func<string, Task<bool>>? OpenReportAsync { get; set; }
+
+    /// <summary>How the last export went; empty when there is nothing to say.</summary>
+    public string ExportMessage
+    {
+        get => _exportMessage;
+        private set
+        {
+            if (SetProperty(ref _exportMessage, value))
+            {
+                OnPropertyChanged(nameof(HasExportMessage));
+            }
+        }
+    }
+
+    public void ClearExportMessage() => ExportMessage = string.Empty;
+
+    public bool HasExportMessage => ExportMessage.Length > 0;
+
+    public bool ExportSucceeded
+    {
+        get => _exportSucceeded;
+        private set => SetProperty(ref _exportSucceeded, value);
+    }
+
     /// <summary>Opens a tab by id ("disk", "drivers", "cve", "registry"); wired by the window.</summary>
     public IRelayCommand<string> OpenTabCommand { get; }
 
@@ -108,6 +147,7 @@ public sealed class HomeViewModel : ObservableObject
         {
             _snapshot = value;
             OnPropertyChanged(string.Empty); // every card reads from it
+            ExportReportCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -119,6 +159,7 @@ public sealed class HomeViewModel : ObservableObject
             if (SetProperty(ref _isRefreshing, value))
             {
                 RefreshCommand.NotifyCanExecuteChanged();
+                ExportReportCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -595,6 +636,41 @@ public sealed class HomeViewModel : ObservableObject
         }
 
         SaveCache();
+    }
+
+    private async Task ExportReportAsync(CancellationToken cancellationToken)
+    {
+        if (ChooseReportAsync is null || PickReportPathAsync is null)
+        {
+            return;
+        }
+
+        ExportMessage = string.Empty;
+        if (await ChooseReportAsync().ConfigureAwait(true) is not { } audience
+            || await PickReportPathAsync(T("HubWarden health report {0:yyyy-MM-dd}", _clock.GetLocalNow())).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        try
+        {
+            var html = HealthReport.Build(this, audience, SettingsViewModel.Version, _clock.GetUtcNow());
+            await File.WriteAllTextAsync(path, html, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ExportSucceeded = false;
+            ExportMessage = T("The report could not be saved: {0}", e.Message);
+            AppLog.Current.Error("home", "report not saved", e);
+            return;
+        }
+
+        AppLog.Current.Info("home", $"report exported audience={audience}"); // No path: it is personal data.
+        ExportSucceeded = true;
+        var opened = OpenReportAsync is not null && await OpenReportAsync(path).ConfigureAwait(true);
+        ExportMessage = opened
+            ? T("Saved to {0}. To get a PDF, print it from your browser.", path)
+            : T("Saved to {0}. Open it with your browser.", path);
     }
 
     /// <summary>A reading made in the Drivers tab: Home shows it without running the check again.</summary>

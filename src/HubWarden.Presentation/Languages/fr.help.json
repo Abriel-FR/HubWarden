@@ -1,4 +1,9 @@
 {
+  "Export a health report": "Exporter un rapport de santé",
+  "Choose Refresh first if the last check is old: the report contains what Home shows.": "Choisissez d’abord Actualiser si la dernière vérification est ancienne : le rapport contient ce que montre l’Accueil.",
+  "Choose Export report, then the version. Complete, for me has every detail. To share leaves out the names of the PC, programs, devices and folders.": "Choisissez Exporter le rapport, puis la version. Complet, pour moi contient tout le détail. À partager retire les noms du PC, des programmes, des périphériques et des dossiers.",
+  "Choose where to save it. The file opens in your browser: print it from there, or save it as a PDF.": "Choisissez où l’enregistrer. Le fichier s’ouvre dans votre navigateur : imprimez-le de là, ou enregistrez-le en PDF.",
+  "HubWarden keeps no copy and sends nothing. Keep the complete version for yourself: it lists the flaws of this PC.": "HubWarden ne garde aucune copie et n’envoie rien. Gardez la version complète pour vous : elle liste les failles de ce PC.",
   "Search the help": "Rechercher dans l’aide",
   "Nothing found. Try another word.": "Rien trouvé. Essayez un autre mot.",
   " · built into the app, works offline": " · intégré à l’app, fonctionne hors ligne",
