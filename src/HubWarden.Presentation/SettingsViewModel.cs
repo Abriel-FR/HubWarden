@@ -126,7 +126,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Texts are read once, when the app opens: says so after a change that would show another language.</summary>
     public string LanguageHint => AppLanguages.Resolve(_settings.Current.Language, CultureInfo.CurrentUICulture) == Language
-        ? T("Follow Windows or choose a language.")
+        ? T("Follow Windows or choose a language. Applied the next time HubWarden starts.")
         : T("Close HubWarden and open it again to change the language.");
 
     // ---- Privacy and network (ST-02) ----

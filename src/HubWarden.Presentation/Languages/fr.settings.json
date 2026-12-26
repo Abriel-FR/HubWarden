@@ -7,7 +7,7 @@
   "Light": "Clair",
   "Dark": "Sombre",
   "Language": "Langue",
-  "Follow Windows or choose a language.": "Suivre Windows ou choisir une langue.",
+  "Follow Windows or choose a language. Applied the next time HubWarden starts.": "Suivre Windows ou choisir une langue. Pris en compte au prochain démarrage de HubWarden.",
   "Close HubWarden and open it again to change the language.": "Fermez puis rouvrez HubWarden pour changer de langue.",
   "The setting applies now but could not be saved for next time.": "Le réglage s’applique, mais n’a pas pu être enregistré pour la prochaine fois.",
 
