@@ -52,6 +52,9 @@ public sealed class DriversViewModel : ObservableObject
     private bool _isBusy;
     private bool _isLoaded;
 
+    /// <summary>Called after each reading, so the home page shows the same counts. Wired by the window.</summary>
+    public Action<IReadOnlyList<InstalledDriver>>? DriversRead { get; set; }
+
     public DriversViewModel(DriversModule module, TimeProvider clock, IElevationService elevation)
         : this(
             DriversModule.ListDriversAsync,
@@ -366,6 +369,7 @@ public sealed class DriversViewModel : ObservableObject
 
             IsLoaded = true;
             Refreshed(selectedId);
+            DriversRead?.Invoke(drivers);
 
             if (checkUpdates)
             {

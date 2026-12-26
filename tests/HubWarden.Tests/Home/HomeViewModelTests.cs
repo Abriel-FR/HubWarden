@@ -1,6 +1,7 @@
 using HubWarden.Core.Health;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Cve.Data;
+using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Home;
 
 namespace HubWarden.Tests.Home;
@@ -29,6 +30,13 @@ public sealed class HomeViewModelTests : IDisposable
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class MovingClock : TimeProvider
+    {
+        public DateTimeOffset Current { get; set; } = Now;
+
+        public override DateTimeOffset GetUtcNow() => Current;
     }
 
     private static HomeChecks Checks(Action? onDisk = null, bool registryFails = false) => new(
@@ -185,6 +193,72 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal(1, health.Exploited);
         Assert.Equal(1, health.ToCheck);
         Assert.Equal(["CVE-2", "CVE-1"], health.Latest.Select(f => f.CveId));
+    }
+
+    [Fact]
+    public async Task A_search_in_the_Vulnerabilities_tab_updates_Home_and_its_cache()
+    {
+        HealthStore.Save(_cache, new HealthSnapshot(
+            Drivers: new DriverHealth(Now, 40, 0, 0),
+            Vulnerabilities: new VulnerabilityHealth(Now, null, 0, 0, 0, [])));
+        var home = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
+        await home.EnsureLoadedAsync();
+        Assert.Equal("Database not downloaded", home.VulnerabilityState);
+
+        var zip = new InstalledSoftware("7-Zip", "Igor Pavlov", "23.01", null, InstallScope.Machine);
+        IReadOnlyList<SoftwareMatch> matches = [new(zip, MatchConfidence.High, [new CveSummary("CVE-1", Now, 9.8, "CRITICAL", "x", true, false)])];
+        var tab = new VulnerabilitiesViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([zip]),
+            (_, _) => Task.FromResult(new SyncResult(true, 1, 1, Now, null)),
+            (_, _) => Task.FromResult((new SyncResult(false, 1, 1, Now, null), matches)))
+        {
+            Compared = home.ApplyVulnerabilities,
+        };
+        await tab.CheckCommand.ExecuteAsync(null);
+
+        Assert.Equal("Actively exploited flaw", home.VulnerabilityState);
+        Assert.Equal("Critical", home.TabKinds["cve"]);
+        Assert.Equal(1, HealthStore.Load(_cache).Vulnerabilities?.Exploited);
+        Assert.Equal(40, HealthStore.Load(_cache).Drivers?.Total);
+
+        tab.SelectedRow = tab.Rows[0];
+        tab.DismissSelectedCommand.Execute(null);
+        Assert.Equal("No known flaw", home.VulnerabilityState);
+    }
+
+    [Fact]
+    public async Task A_result_found_in_a_tab_during_a_refresh_is_kept()
+    {
+        var clock = new MovingClock();
+        HomeViewModel home = null!;
+        var checks = Checks() with
+        {
+            Vulnerabilities = _ =>
+            {
+                // The tab finishes its download while Home still compares without a database.
+                clock.Current = Now.AddMinutes(1);
+                home.ApplyVulnerabilities(Now, [], DismissedFlaws.InMemory());
+                return Task.FromResult(new VulnerabilityHealth(Now, null, 0, 0, 0, []));
+            },
+        };
+        home = new HomeViewModel(new FakeSystem(), clock, checks, _cache);
+
+        await home.EnsureLoadedAsync();
+
+        Assert.Equal("No known flaw", home.VulnerabilityState);
+        Assert.Equal("43", home.DriverCount);
+    }
+
+    [Fact]
+    public void A_result_found_before_the_cache_is_read_does_not_erase_it()
+    {
+        HealthStore.Save(_cache, new HealthSnapshot(Drivers: new DriverHealth(Now, 40, 0, 0)));
+        var home = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
+
+        home.ApplyRegistry([]);
+
+        Assert.Equal("Clean", home.RegistryState);
+        Assert.Equal(40, HealthStore.Load(_cache).Drivers?.Total);
     }
 
     [Fact]

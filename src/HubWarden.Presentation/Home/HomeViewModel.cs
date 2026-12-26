@@ -4,7 +4,10 @@ using CommunityToolkit.Mvvm.Input;
 using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
+using HubWarden.Modules.Cve;
 using HubWarden.Modules.Disk;
+using HubWarden.Modules.Drivers;
+using HubWarden.Modules.Registry;
 using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Home;
@@ -33,6 +36,7 @@ public sealed class HomeViewModel : ObservableObject
     private bool _isRefreshing;
     private string _status = string.Empty;
     private bool _isLoaded;
+    private bool _isCacheRead;
     private readonly string? _folderHistoryPath;
     private IReadOnlyList<DriveFolders> _folderHistory = [];
 
@@ -492,11 +496,19 @@ public sealed class HomeViewModel : ObservableObject
         }
 
         var cached = await Task.Run(() => HealthStore.Load(_cachePath)).ConfigureAwait(true);
+        var security = await ReadSecurityAsync().ConfigureAwait(true);
+        var drives = await ReadDrivesAsync().ConfigureAwait(true);
         Snapshot = cached with
         {
-            Security = await ReadSecurityAsync().ConfigureAwait(true) ?? cached.Security,
-            Drives = await ReadDrivesAsync().ConfigureAwait(true) ?? cached.Drives,
+            Security = security ?? cached.Security,
+            Drives = drives ?? cached.Drives,
+
+            // Already reported by a tab while the page was loading.
+            Drivers = Snapshot.Drivers ?? cached.Drivers,
+            Registry = Snapshot.Registry ?? cached.Registry,
+            Vulnerabilities = Snapshot.Vulnerabilities ?? cached.Vulnerabilities,
         };
+        _isCacheRead = true;
         if (LastCheck is null)
         {
             await RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -519,28 +531,32 @@ public sealed class HomeViewModel : ObservableObject
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
         IsRefreshing = true;
-        var snapshot = Snapshot;
         try
         {
+            // A tab can report a result meanwhile (see the Apply methods): each step starts from the current
+            // snapshot and never replaces a result found after the step began.
             Status = T("Checking Windows protections...");
-            snapshot = snapshot with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? snapshot.Security };
-            Snapshot = snapshot;
+            var security = await ReadSecurityAsync().ConfigureAwait(true);
+            Snapshot = Snapshot with { Security = security ?? Snapshot.Security };
 
             Status = T("Asking the drives for their health...");
-            snapshot = snapshot with { Drives = await ReadDrivesAsync().ConfigureAwait(true) ?? snapshot.Drives };
-            Snapshot = snapshot;
+            var drives = await ReadDrivesAsync().ConfigureAwait(true);
+            Snapshot = Snapshot with { Drives = drives ?? Snapshot.Drives };
 
             Status = T("Checking drivers...");
-            snapshot = snapshot with { Drivers = await Try("drivers", () => _checks.Drivers(cancellationToken), snapshot.Drivers).ConfigureAwait(true) };
-            Snapshot = snapshot;
+            var began = _clock.GetUtcNow();
+            var drivers = await Try("drivers", () => _checks.Drivers(cancellationToken), Snapshot.Drivers).ConfigureAwait(true);
+            Snapshot = Snapshot.Drivers?.CheckedAt > began ? Snapshot : Snapshot with { Drivers = drivers };
 
             Status = T("Checking the registry...");
-            snapshot = snapshot with { Registry = await Try("registry", () => _checks.Registry(cancellationToken), snapshot.Registry).ConfigureAwait(true) };
-            Snapshot = snapshot;
+            began = _clock.GetUtcNow();
+            var registry = await Try("registry", () => _checks.Registry(cancellationToken), Snapshot.Registry).ConfigureAwait(true);
+            Snapshot = Snapshot.Registry?.CheckedAt > began ? Snapshot : Snapshot with { Registry = registry };
 
             Status = T("Comparing your programs with the vulnerability database...");
-            snapshot = snapshot with { Vulnerabilities = await Try("cve", () => _checks.Vulnerabilities(cancellationToken), snapshot.Vulnerabilities).ConfigureAwait(true) };
-            Snapshot = snapshot;
+            began = _clock.GetUtcNow();
+            var flaws = await Try("cve", () => _checks.Vulnerabilities(cancellationToken), Snapshot.Vulnerabilities).ConfigureAwait(true);
+            Snapshot = Snapshot.Vulnerabilities?.CheckedAt > began ? Snapshot : Snapshot with { Vulnerabilities = flaws };
 
             Status = T("Measuring the largest folders (about a minute)...");
             var progress = new Progress<ScanProgress>(p =>
@@ -550,8 +566,8 @@ public sealed class HomeViewModel : ObservableObject
                     Status = T("Measuring the largest folders: {0:0}%", p.Percent);
                 }
             });
-            snapshot = snapshot with { Disk = await Try("disk", () => _checks.Disk(progress, cancellationToken), snapshot.Disk).ConfigureAwait(true) };
-            Snapshot = snapshot;
+            var folders = await Try("disk", () => _checks.Disk(progress, cancellationToken), Snapshot.Disk).ConfigureAwait(true);
+            Snapshot = Snapshot with { Disk = folders };
         }
         catch (OperationCanceledException)
         {
@@ -563,7 +579,7 @@ public sealed class HomeViewModel : ObservableObject
             Status = string.Empty;
         }
 
-        if (_folderHistoryPath is not null && snapshot.Disk is { } disk)
+        if (_folderHistoryPath is not null && Snapshot.Disk is { } disk)
         {
             try
             {
@@ -575,9 +591,37 @@ public sealed class HomeViewModel : ObservableObject
             }
         }
 
+        SaveCache();
+    }
+
+    /// <summary>A reading made in the Drivers tab: Home shows it without running the check again.</summary>
+    public void ApplyDrivers(IReadOnlyList<InstalledDriver> drivers) =>
+        Apply(s => s with { Drivers = HomeSources.Summarize(_clock, drivers) });
+
+    /// <summary>An analysis made in the Registry tab.</summary>
+    public void ApplyRegistry(IReadOnlyList<RegistryIssue> issues) =>
+        Apply(s => s with { Registry = HomeSources.Summarize(_clock.GetUtcNow(), issues) });
+
+    /// <summary>A comparison made in the Vulnerabilities tab, usually right after the database was downloaded.</summary>
+    public void ApplyVulnerabilities(DateTimeOffset? databaseDate, IReadOnlyList<SoftwareMatch> matches, DismissedFlaws dismissed) =>
+        Apply(s => s with { Vulnerabilities = HomeSources.Summarize(_clock.GetUtcNow(), databaseDate, matches, dismissed) });
+
+    private void Apply(Func<HealthSnapshot, HealthSnapshot> change)
+    {
+        Snapshot = change(Snapshot);
+
+        // Before the cache is read, saving would erase the results of the other tabs.
+        if (_isCacheRead)
+        {
+            SaveCache();
+        }
+    }
+
+    private void SaveCache()
+    {
         try
         {
-            HealthStore.Save(_cachePath, snapshot);
+            HealthStore.Save(_cachePath, Snapshot);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

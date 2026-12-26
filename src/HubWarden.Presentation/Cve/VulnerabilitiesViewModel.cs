@@ -34,6 +34,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private readonly DismissedFlaws _dismissed;
     private IReadOnlyList<InstalledSoftware> _software = [];
     private IReadOnlyList<SoftwareMatch> _matches = [];
+    private DateTimeOffset? _databaseDate;
     private VulnerabilityFilter _filter;
     private string _updateMessage = string.Empty;
     private bool _updateSucceeded;
@@ -110,6 +111,12 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     /// <summary>Asked before updating, with the program's name; set by the view. No answer = nothing done.</summary>
     public Func<string, Task<bool>>? ConfirmUpdateAsync { get; set; }
+
+    /// <summary>
+    /// Called after each comparison, and when the user dismisses or restores flaws, so the home page shows the same
+    /// result: database date (null = not downloaded), matches and dismissed flaws. Wired by the window.
+    /// </summary>
+    public Action<DateTimeOffset?, IReadOnlyList<SoftwareMatch>, DismissedFlaws>? Compared { get; set; }
 
     public string UpdateMessage
     {
@@ -299,6 +306,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             _software = software;
             _matches = matches;
             IsLoaded = true;
+            _databaseDate = database.UpdatedAt;
             NeedsDatabase = database.UpdatedAt is null;
             DatabaseText = Describe(database);
             OnPropertyChanged(nameof(NeedsDatabase));
@@ -384,6 +392,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         Summary = DescribeCounts();
         ApplyFilter();
         SelectedRow = _all.FirstOrDefault(r => r.Software == selected);
+        Compared?.Invoke(_databaseDate, _matches, _dismissed);
     }
 
 
