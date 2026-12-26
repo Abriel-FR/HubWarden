@@ -1,0 +1,155 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace HubWarden.Modules.Disk.Tidy;
+
+/// <summary>Recognises a file from its name and type. In doubt it answers nothing and the file stays in place.</summary>
+public static partial class TidyRules
+{
+    // "Screenshot 2026-08-12", "Capture d'écran (3)", "Capture001".
+    [GeneratedRegex(@"^(screenshot|screen shot|capture d.?.?cran|capture ?\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ScreenshotName();
+
+    // "IMG-20260812-WA0001", "WhatsApp Image 2026-08-12 at 10.00".
+    [GeneratedRegex(@"^(IMG-\d{8}-WA\d+|WhatsApp Image )", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WhatsAppName();
+
+    // Names given by cameras and phones: "IMG_1234", "DSC01234", "PXL_20260812_...", "20260812_101500".
+    [GeneratedRegex(@"^(IMG_\d{3,}|DSC[NF_]?\d{3,}|PXL_\d{8}|\d{8}_\d{6})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CameraName();
+
+    [GeneratedRegex(@"(?<!\d)(20\d\d)[-_. ]?(0[1-9]|1[0-2])(?:[-_. ]?(0[1-9]|[12]\d|3[01]))?(?!\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex YearMonth();
+
+    [GeneratedRegex(@"(?<!\d)(20\d\d)(?!\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex YearOnly();
+
+    /// <summary>The kind of the file and the words that decided, or null.</summary>
+    public static (TidyKind Kind, string? Match)? Recognize(string fileName, bool hasPhotoDate)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var name = Path.GetFileNameWithoutExtension(fileName);
+        var words = new TidyWords(name);
+        var family = FileFamilies.Of(fileName);
+
+        if (extension is ".msi" or ".msix" or ".appx")
+        {
+            return (TidyKind.Installer, null);
+        }
+
+        if (extension == ".exe")
+        {
+            // Other programs may be portable apps still in use.
+            return name.Contains("setup", StringComparison.OrdinalIgnoreCase) || name.Contains("install", StringComparison.OrdinalIgnoreCase)
+                ? (TidyKind.Installer, null)
+                : null;
+        }
+
+        // Source code and notes also use these types, not paperwork.
+        var isPaper = family == FileFamily.Document && extension is not (".md" or ".epub");
+        var isScan = extension is ".jpg" or ".jpeg" or ".png" or ".heic" or ".tif" or ".tiff";
+        if ((isPaper || isScan) && Paperwork(words) is { } paper)
+        {
+            return paper;
+        }
+
+        return family switch
+        {
+            FileFamily.Image when ScreenshotName().IsMatch(name) => (TidyKind.Screenshot, null),
+            FileFamily.Image when WhatsAppName().IsMatch(name) => (TidyKind.WhatsAppImage, null),
+            FileFamily.Image when hasPhotoDate || CameraName().IsMatch(name) => (TidyKind.Photo, null),
+            FileFamily.Video when extension != ".ts" => (TidyKind.Video, null), // .ts is also TypeScript code.
+            FileFamily.Audio => (TidyKind.Music, null),
+            FileFamily.Archive => (TidyKind.Archive, null),
+            _ => null,
+        };
+    }
+
+    /// <summary>Date written in the name: year and month, or the year alone (then month 1). Null if there is none or it is in the future.</summary>
+    public static DateTime? DateInName(string fileName, DateTime now)
+    {
+        var name = Path.GetFileNameWithoutExtension(fileName);
+        foreach (Match m in YearMonth().Matches(name))
+        {
+            var date = new DateTime(Number(m.Groups[1]), Number(m.Groups[2]), 1);
+            if (date <= now)
+            {
+                return date;
+            }
+        }
+
+        foreach (Match m in YearOnly().Matches(name))
+        {
+            if (Number(m.Groups[1]) <= now.Year)
+            {
+                return new DateTime(Number(m.Groups[1]), 1, 1);
+            }
+        }
+
+        return null;
+    }
+
+    private static int Number(Group group) => int.Parse(group.ValueSpan, CultureInfo.InvariantCulture);
+
+    private static (TidyKind Kind, string? Match)? Paperwork(TidyWords words)
+    {
+        if (words.FirstOf("modele", "vierge", "template", "exemple", "example", "sample") is not null)
+        {
+            return null; // A blank form, not a paper to file.
+        }
+
+        // From the most precise to the most general.
+        if (words.FirstOf("payslip", "payslips") is { } payslip)
+        {
+            return (TidyKind.Payslip, payslip);
+        }
+
+        if (words.FirstOf("bulletin", "bulletins", "fiche", "fiches") is { } slip && words.FirstOf("paie", "paye", "salaire") is { } pay)
+        {
+            return (TidyKind.Payslip, $"{slip} {pay}");
+        }
+
+        if (words.FirstOf("impot", "impots", "imposition", "dgfip") is { } tax)
+        {
+            return (TidyKind.Tax, tax);
+        }
+
+        if (words.Has("taxe") && words.FirstOf("fonciere", "habitation") is { } local)
+        {
+            return (TidyKind.Tax, $"taxe {local}");
+        }
+
+        if (words.FirstOf("facture", "factures", "invoice", "invoices", "quittance", "quittances", "receipt", "receipts") is { } invoice)
+        {
+            return (TidyKind.Invoice, invoice);
+        }
+
+        if (words.First is "recu" or "recus")
+        {
+            return (TidyKind.Invoice, words.First); // Elsewhere in a name, "reçu" often means "received".
+        }
+
+        if (words.FirstOf("releve", "releves", "statement") is { } statement
+            && (words.FirstOf("compte", "comptes", "bancaire", "bancaires", "bank") is not null || TidyParties.IsBank(words)))
+        {
+            return (TidyKind.BankStatement, statement);
+        }
+
+        if (words.Has("rib"))
+        {
+            return (TidyKind.BankStatement, "rib");
+        }
+
+        if (words.Has("caf"))
+        {
+            return (TidyKind.Benefits, "caf");
+        }
+
+        if (words.FirstOf("ameli", "cpam") is { } health)
+        {
+            return (TidyKind.HealthInsurance, health);
+        }
+
+        return words.FirstOf("contrat", "contrats", "contract", "contracts", "assurance", "assurances") is { } contract ? (TidyKind.Contract, contract) : null;
+    }
+}
