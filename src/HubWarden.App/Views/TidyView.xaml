@@ -161,7 +161,7 @@
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="9" Padding="8,1" Background="{ThemeResource HwCardInsetBrush}" Visibility="{x:Bind IsRead}">
-                        <TextBlock Text="{app:T Text='Read in the text'}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwBrandBrush}" />
+                        <TextBlock Text="{x:Bind ReadText}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwBrandBrush}" />
                       </Border>
                     </Grid>
                     <TextBlock

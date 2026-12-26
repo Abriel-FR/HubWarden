@@ -91,7 +91,7 @@ public static class TidyPlanner
 
             var name = TidyRules.Recognize(file.Name, taken is not null);
             if (name is null or { Kind: TidyKind.Scan }
-                && options.Readings.TryGetValue(file.FullName, out var reading) && reading.ChangedUtc == changed && reading.Size == size)
+                && options.Readings.TryGetValue(file.FullName, out var reading) && reading.IsValidFor(changed, size))
             {
                 if (reading.Content is { } content)
                 {

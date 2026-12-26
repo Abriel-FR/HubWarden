@@ -88,6 +88,7 @@ public sealed class TidyRowViewModel : ObservableObject
         GroupHeader = groupHeader;
         IsCustomDestination = isCustomDestination;
         IsRead = files.Any(f => f.Move?.Content is not null);
+        ReadText = files.All(f => f.Move?.Content is { IsOcr: true }) ? T("Read by OCR") : T("Read in the text");
         _toggled = toggled;
         Title = kind is { } k ? TidyText.Title(k) : T("Files that stay in place");
         FilesText = N(files.Count, "{0} file", "{0} files");
@@ -99,6 +100,8 @@ public sealed class TidyRowViewModel : ObservableObject
 
     /// <summary>Recognised by the text of the files: to check before accepting.</summary>
     public bool IsRead { get; }
+
+    public string ReadText { get; }
 
     public IReadOnlyList<TidyFileViewModel> Files { get; }
 

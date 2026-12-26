@@ -16,6 +16,9 @@ public enum DocumentStatus
     /// <summary>Damaged or abnormal: the reader refused it, crashed or took too long.</summary>
     Damaged,
 
+    /// <summary>Windows has no text recognition for the languages of the user.</summary>
+    NoOcr,
+
     /// <summary>The app itself could not open the file (in use, access refused).</summary>
     Unreadable,
 
@@ -26,11 +29,15 @@ public enum DocumentStatus
 /// <summary>The start of the text of a document. Kept in memory only: never logged, never written to disk.</summary>
 public sealed record DocumentText(DocumentStatus Status, string Text)
 {
+    /// <summary>The text was recognised in a picture: letters may be wrong.</summary>
+    public bool IsOcr { get; init; }
+
     public static DocumentText Without(DocumentStatus status) => new(status, string.Empty);
 }
 
 /// <summary>Reads the start of the text of a document without trusting the document.</summary>
 public interface IDocumentReader
 {
-    Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken);
+    /// <param name="useOcr">Also recognise the text of pictures and scans: slower and less reliable.</param>
+    Task<DocumentText> ReadAsync(string path, bool useOcr, CancellationToken cancellationToken);
 }
