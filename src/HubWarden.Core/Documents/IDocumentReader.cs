@@ -38,6 +38,7 @@ public sealed record DocumentText(DocumentStatus Status, string Text)
 /// <summary>Reads the start of the text of a document without trusting the document.</summary>
 public interface IDocumentReader
 {
+    /// <summary>Never throws for a bad document: the status says why it could not be read.</summary>
     /// <param name="useOcr">Also recognise the text of pictures and scans: slower and less reliable.</param>
     Task<DocumentText> ReadAsync(string path, bool useOcr, CancellationToken cancellationToken);
 }
