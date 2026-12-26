@@ -90,13 +90,26 @@ public sealed record TidyFolders(
     }
 }
 
+/// <summary>A supplier, bank or organisation added by the user: the words to look for in a name, and the folder to use.</summary>
+public sealed record TidyParty(string Words, string Folder)
+{
+    /// <summary>Reads "Dupont" or "EDF = Electricity", one per line. A line that cannot be a folder name is left out.</summary>
+    public static IReadOnlyList<TidyParty> Parse(string? text) =>
+    [
+        .. (text ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('=', 2, StringSplitOptions.TrimEntries))
+            .Select(parts => new TidyParty(parts[0], parts[^1]))
+            .Where(p => p.Words.Any(char.IsLetterOrDigit) && TidyParties.IsFolderName(p.Folder)),
+    ];
+}
+
 /// <summary>Choices of the user that change the plan.</summary>
 /// <param name="GroupByParty">"Invoices\EDF\2026" rather than "Invoices\2026".</param>
 /// <param name="ExtraParties">Suppliers added by the user.</param>
 /// <param name="Destinations">Folders the user chose instead of the usual ones. Suppliers and years still go below.</param>
-public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<string> ExtraParties, IReadOnlyDictionary<TidyKind, string> Destinations)
+public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<TidyParty> ExtraParties, IReadOnlyDictionary<TidyKind, string> Destinations)
 {
-    public TidyOptions(bool groupByParty, IReadOnlyList<string> extraParties)
+    public TidyOptions(bool groupByParty, IReadOnlyList<TidyParty> extraParties)
         : this(groupByParty, extraParties, new Dictionary<TidyKind, string>())
     {
     }

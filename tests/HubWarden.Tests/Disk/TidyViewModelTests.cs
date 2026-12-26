@@ -160,6 +160,54 @@ public class TidyViewModelTests
     }
 
     [Fact]
+    public async Task An_earlier_tidy_up_can_be_undone_from_the_history()
+    {
+        using var t = new TempTree();
+        Invoices(t);
+        var before = Create(t);
+        before.ConfirmAsync = _ => Task.FromResult(true);
+        await before.ShowAsync();
+        await before.TidyCommand.ExecuteAsync(null);
+
+        var vm = Create(t); // The app was closed and opened again.
+        vm.ConfirmAsync = _ => Task.FromResult(true);
+        await vm.LoadHistoryAsync();
+        var run = Assert.Single(vm.History);
+        Assert.Equal("3 files · can be undone", run.Detail);
+
+        await vm.UndoRunCommand.ExecuteAsync(run);
+        Assert.Equal("3 files put back.", vm.ResultMessage);
+        await vm.LoadHistoryAsync();
+        Assert.False(vm.History[0].CanUndo);
+        Assert.Equal("3 files · undone", vm.History[0].Detail);
+    }
+
+    [Fact]
+    public async Task Added_folders_and_suppliers_are_remembered()
+    {
+        using var t = new TempTree();
+        for (var i = 1; i <= 3; i++)
+        {
+            t.File($"Scans/facture Dupont {i}.pdf", 10);
+        }
+
+        var vm = Create(t);
+        vm.PickFolderAsync = () => Task.FromResult<string?>(Path.Join(t.Root, "Scans"));
+        await vm.AddSourceCommand.ExecuteAsync(null);
+        await vm.AnalyzeCommand.ExecutionTask!;
+        vm.Suppliers = "Dupont = Plumber";
+        await vm.AnalyzeCommand.ExecutionTask!;
+        vm.Sources[0].IsOn = false;
+        await vm.AnalyzeCommand.ExecutionTask!;
+
+        var next = Create(t);
+        await next.ShowAsync();
+        Assert.Equal([false, true, true], next.Sources.Select(s => s.IsOn));
+        Assert.Equal(3, next.SelectedMoves.Count);
+        Assert.All(next.SelectedMoves, m => Assert.Equal("Plumber", m.Party));
+    }
+
+    [Fact]
     public async Task A_folder_can_be_left_out()
     {
         using var t = new TempTree();

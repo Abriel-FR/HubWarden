@@ -7,6 +7,7 @@ using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Core.Settings;
 using HubWarden.Modules.Disk;
+using HubWarden.Modules.Disk.Cleanup;
 using HubWarden.Modules.Disk.Tidy;
 using static HubWarden.Core.Localization.L10n;
 
@@ -64,19 +65,41 @@ public sealed class TidyViewModel : ObservableObject
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => IsIdle);
         TidyCommand = new AsyncRelayCommand(TidyAsync, () => IsIdle && SelectedMoves.Count > 0);
         UndoCommand = new AsyncRelayCommand(UndoAsync, () => IsIdle && CanUndo);
+        UndoRunCommand = new AsyncRelayCommand<TidyRunViewModel>(UndoRunAsync, run => IsIdle && run is { CanUndo: true });
         StopCommand = new RelayCommand(() =>
         {
             AnalyzeCommand.Cancel();
             TidyCommand.Cancel();
             UndoCommand.Cancel();
+            UndoRunCommand.Cancel();
         });
         RevealCommand = new RelayCommand(Reveal, () => SelectedFile is not null);
         ChooseDestinationCommand = new AsyncRelayCommand(ChooseDestinationAsync, () => IsIdle);
         ResetDestinationCommand = new AsyncRelayCommand(ResetDestinationAsync, () => IsIdle);
-        Sources = [.. folders.Sources.Select((path, i) => new TidySourceViewModel(path, i == folders.Sources.Count - 1 ? T("Desktop") : T("Downloads"), Reanalyze))];
+        AddSourceCommand = new AsyncRelayCommand(AddSourceAsync, () => IsIdle);
+        var saved = settings.Current.TidySources;
+        for (var i = 0; i < folders.Sources.Count; i++)
+        {
+            var path = folders.Sources[i];
+            var name = i == folders.Sources.Count - 1 ? T("Desktop") : T("Downloads");
+            Sources.Add(new TidySourceViewModel(path, name, saved?.Contains(path, StringComparer.OrdinalIgnoreCase) ?? true, OnSourcesChanged));
+        }
+
+        foreach (var path in saved ?? [])
+        {
+            if (!HasSource(path) && IsAllowed(path))
+            {
+                Sources.Add(new TidySourceViewModel(path, Path.GetFileName(path), true, OnSourcesChanged));
+            }
+        }
     }
 
-    public IReadOnlyList<TidySourceViewModel> Sources { get; }
+    public ObservableCollection<TidySourceViewModel> Sources { get; } = [];
+
+    /// <summary>Earlier tidy-ups, the latest first.</summary>
+    public ObservableCollection<TidyRunViewModel> History { get; } = [];
+
+    public bool HasNoHistory => History.Count == 0;
 
     public ObservableCollection<TidyRowViewModel> Rows { get; } = [];
 
@@ -93,6 +116,12 @@ public sealed class TidyViewModel : ObservableObject
     public IRelayCommand StopCommand { get; }
 
     public IRelayCommand RevealCommand { get; }
+
+    /// <summary>Adds a folder to look at. Remembered as long as its box is ticked.</summary>
+    public IAsyncRelayCommand AddSourceCommand { get; }
+
+    /// <summary>Asks for confirmation, then puts back the files of an earlier tidy-up.</summary>
+    public IAsyncRelayCommand<TidyRunViewModel> UndoRunCommand { get; }
 
     public IAsyncRelayCommand ChooseDestinationCommand { get; }
 
@@ -147,6 +176,22 @@ public sealed class TidyViewModel : ObservableObject
         }
     }
 
+    /// <summary>Suppliers added by the user, one per line: "Dupont", or "EDF = Electricity" to choose the folder name.</summary>
+    public string Suppliers
+    {
+        get => _settings.Current.TidySuppliers ?? string.Empty;
+        set
+        {
+            var text = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (text != _settings.Current.TidySuppliers)
+            {
+                _settings.Update(s => s with { TidySuppliers = text });
+                OnPropertyChanged();
+                Reanalyze();
+            }
+        }
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -158,6 +203,8 @@ public sealed class TidyViewModel : ObservableObject
                 AnalyzeCommand.NotifyCanExecuteChanged();
                 ChooseDestinationCommand.NotifyCanExecuteChanged();
                 ResetDestinationCommand.NotifyCanExecuteChanged();
+                AddSourceCommand.NotifyCanExecuteChanged();
+                UndoRunCommand.NotifyCanExecuteChanged();
                 TidyCommand.NotifyCanExecuteChanged();
                 UndoCommand.NotifyCanExecuteChanged();
             }
@@ -248,7 +295,7 @@ public sealed class TidyViewModel : ObservableObject
     {
         Status = T("Looking at your files...");
         var folders = _folders with { Sources = [.. Sources.Where(s => s.IsOn).Select(s => s.Path)] };
-        var options = new TidyOptions(GroupByParty, [], Destinations());
+        var options = new TidyOptions(GroupByParty, TidyParty.Parse(Suppliers), Destinations());
         var plan = await TidyPlanner.PlanAsync(folders, options, Now, Reporter(), cancellationToken);
         _wasAnalyzed = true;
         ShowPlan(plan);
@@ -277,6 +324,20 @@ public sealed class TidyViewModel : ObservableObject
             cancellationToken);
     }
 
+    /// <summary>Reads the earlier tidy-ups and checks which files are still where they were put.</summary>
+    public async Task LoadHistoryAsync()
+    {
+        var runs = await OwnThread.RunAsync(
+            () => _journal.Read().Where(r => r.Moves.Count > 0).Select(r => (Run: r, Undoable: TidyRunner.CountUndoable(r))).ToList(), CancellationToken.None);
+        History.Clear();
+        foreach (var (run, undoable) in runs)
+        {
+            History.Add(new TidyRunViewModel(run, undoable));
+        }
+
+        OnPropertyChanged(nameof(HasNoHistory));
+    }
+
     private async Task UndoAsync(CancellationToken cancellationToken)
     {
         if (_lastJournal is not { } journal || TidyJournal.Load(journal) is not { } run)
@@ -285,6 +346,24 @@ public sealed class TidyViewModel : ObservableObject
             return;
         }
 
+        await UndoAsync(run, cancellationToken);
+    }
+
+    private async Task UndoRunAsync(TidyRunViewModel? row, CancellationToken cancellationToken)
+    {
+        if (row is null || ConfirmAsync is null || !await ConfirmAsync(new TidyQuestion(
+            T("Undo the tidy-up of {0}?", row.DateText),
+            T("The files go back to their old folders. A file changed since, or whose old place is taken, stays where it is."),
+            T("Put back"))))
+        {
+            return;
+        }
+
+        await UndoAsync(row.Run, cancellationToken);
+    }
+
+    private async Task UndoAsync(TidyRun run, CancellationToken cancellationToken)
+    {
         await RunAsync(
             T("Undo stopped."),
             T("Undo failed: {0}"),
@@ -292,7 +371,7 @@ public sealed class TidyViewModel : ObservableObject
             {
                 Status = T("Putting your files back...");
                 var outcome = await TidyRunner.UndoAsync(run, _files, Reporter(), ct);
-                SetResult(DescribeUndo(outcome), outcome.DeniedFolder is not null, outcome.NotTried > 0 ? journal : null);
+                SetResult(DescribeUndo(outcome), outcome.DeniedFolder is not null, outcome.NotTried > 0 ? run.File : null);
                 await ReadAsync(CancellationToken.None);
             },
             cancellationToken);
@@ -479,7 +558,7 @@ public sealed class TidyViewModel : ObservableObject
             return;
         }
 
-        if (!Path.IsPathFullyQualified(folder) || _protected.Reason(folder) is not null)
+        if (!IsAllowed(folder))
         {
             Status = T("This folder belongs to Windows or to programs: choose another one.");
             return;
@@ -516,7 +595,7 @@ public sealed class TidyViewModel : ObservableObject
         var all = new Dictionary<TidyKind, string>();
         foreach (var (name, folder) in _settings.Current.TidyDestinations ?? new Dictionary<string, string>())
         {
-            if (Enum.TryParse<TidyKind>(name, out var kind) && Enum.IsDefined(kind) && Path.IsPathFullyQualified(folder) && _protected.Reason(folder) is null)
+            if (Enum.TryParse<TidyKind>(name, out var kind) && Enum.IsDefined(kind) && IsAllowed(folder))
             {
                 all[kind] = folder;
             }
@@ -524,6 +603,40 @@ public sealed class TidyViewModel : ObservableObject
 
         return all;
     }
+
+    private async Task AddSourceAsync()
+    {
+        if (PickFolderAsync is null || await PickFolderAsync() is not { } folder)
+        {
+            return;
+        }
+
+        if (!IsAllowed(folder))
+        {
+            Status = T("This folder belongs to Windows or to programs: choose another one.");
+            return;
+        }
+
+        if (Sources.FirstOrDefault(s => s.Path.Equals(folder, StringComparison.OrdinalIgnoreCase)) is { } known)
+        {
+            known.IsOn = true;
+            return;
+        }
+
+        Sources.Add(new TidySourceViewModel(folder, Path.GetFileName(folder), true, OnSourcesChanged));
+        OnSourcesChanged();
+    }
+
+    private void OnSourcesChanged()
+    {
+        _settings.Update(s => s with { TidySources = [.. Sources.Where(f => f.IsOn).Select(f => f.Path)] });
+        Reanalyze();
+    }
+
+    private bool HasSource(string path) => Sources.Any(s => s.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Neither a whole drive, nor a folder of Windows, of programs or of their data.</summary>
+    private bool IsAllowed(string folder) => Path.IsPathFullyQualified(folder) && _protected.Reason(folder) is null;
 
     private void Reveal()
     {

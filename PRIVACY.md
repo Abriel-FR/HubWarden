@@ -28,7 +28,7 @@ How to check all this yourself: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
 
 ## What stays on your computer
 
-Scan results, settings and logs are stored only in `%LOCALAPPDATA%\HubWarden`. The activity journal (`logs` folder, one file per day, kept 7 days) records what ran (a line before each action and one after), how long it took, counts and errors: no file names, paths or program names. `logs\session.lock` lists the actions in progress, so that after a sudden stop (for example an antivirus quarantine) HubWarden can tell you what was interrupted; it is deleted when HubWarden closes normally. Flaws you mark "Not relevant for me" are kept in `dismissed-flaws.txt` (CVE id and program name), on this PC only. Uninstalling HubWarden removes the program;
+Scan results, settings and logs are stored only in `%LOCALAPPDATA%\HubWarden`. The activity journal (`logs` folder, one file per day, kept 7 days) records what ran (a line before each action and one after), how long it took, counts and errors: no file names, paths or program names. `logs\session.lock` lists the actions in progress, so that after a sudden stop (for example an antivirus quarantine) HubWarden can tell you what was interrupted; it is deleted when HubWarden closes normally. Flaws you mark "Not relevant for me" are kept in `dismissed-flaws.txt` (CVE id and program name), on this PC only. To be able to undo a tidy-up, the names and folders of the files it moved are kept in the `tidy` folder (last 50 tidy-ups), on this PC only. Uninstalling HubWarden removes the program;
 you can delete that folder to remove all its data.
 
 ## Changes to your system

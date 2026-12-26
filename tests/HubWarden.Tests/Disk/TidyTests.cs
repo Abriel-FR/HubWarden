@@ -53,11 +53,11 @@ public class TidyTests
     [InlineData("facture free 01.pdf", "Free")]
     [InlineData("FactureCreditAgricole.pdf", null)] // A bank is not a supplier.
     [InlineData("facture-RED-by-SFR.pdf", "RED by SFR")]
-    [InlineData("facture_leroymerlin.pdf", "Leroy Merlin")]
+    [InlineData("facture_leroymerlin.pdf", "Bricolage")]
     [InlineData("facture freeze.pdf", null)]
     [InlineData("facture plombier Dupont.pdf", "Dupont")]
     public void Finds_the_supplier(string name, string? party) =>
-        Assert.Equal(party, TidyParties.Find(TidyKind.Invoice, new TidyWords(Path.GetFileNameWithoutExtension(name)), ["Dupont", @"..\free"]));
+        Assert.Equal(party, TidyParties.Find(TidyKind.Invoice, new TidyWords(Path.GetFileNameWithoutExtension(name)), TidyParty.Parse("Dupont\nfree = ..\\secret\nLeroy Merlin=Bricolage\n = x")));
 
     [Theory]
     [InlineData("facture 2026-11.pdf", 2026, 11)]

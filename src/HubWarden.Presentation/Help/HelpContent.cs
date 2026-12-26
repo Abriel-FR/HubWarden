@@ -52,7 +52,7 @@ internal static class HelpContent
                 T("HubWarden keeps no copy and sends nothing. Keep the complete version for yourself: it lists the flaws of this PC.")),
         ], []),
 
-        new(G, T("Storage: space, duplicates and clean-up"), T("Find what takes up space, like a map of your drives, remove duplicate files and clean up old temporary files safely."), [
+        new(G, T("Storage: space, duplicates, clean-up and tidy-up"), T("Find what takes up space, like a map of your drives, remove duplicate files, clean up old temporary files and file your documents safely."), [
             Steps(T("Analyse a drive or a folder (Space tab)"),
                 T("Pick a drive card at the top (green under 75 %, yellow up to 90 %, red above), or Choose folder at the top right."),
                 T("Choose Scan (Rescan once it has been analysed). A drive of several hundred GB takes about a minute, without administrator rights."),
@@ -86,6 +86,18 @@ internal static class HelpContent
                 T("Browser data: it sits next to your saved passwords. Use the browser's own settings to clear its cache."),
                 T("Documents and Downloads. Windows Update leftovers need administrator rights: use Open storage settings."),
                 T("Graphics caches are safe to clean, but games may load slowly the first time. That is why they start unticked.")),
+            Steps(T("File your documents (Tidy up tab)"),
+                T("Open the tab: HubWarden suggests where the files of Downloads and the Desktop could go. This only reads, nothing is moved."),
+                T("Choose a kind of file to see each file, its new folder and the reason. Untick what you refuse, or choose another folder."),
+                T("From 3 files on, a supplier gets its own folder, for example Invoices, EDF, 2026. Add yours with Your suppliers."),
+                T("Choose Tidy up, then confirm. No file is replaced: if a name is taken, a number is added."),
+                T("Undo this tidy-up puts everything back. Later, use History, even after a restart.")),
+            Bullets(T("What the tidy-up leaves alone"),
+                T("Subfolders, shortcuts, files changed in the last 7 days, and any file it does not recognise."),
+                T("Files whose destination is on another drive: a move stays inside a drive, so it cannot stop halfway."),
+                T("Moves that change what OneDrive saves online are never ticked in advance."),
+                T("If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder."),
+                T("It reads names, types and dates only, never the text inside your documents.")),
             Bullets(T("Good to know"),
                 T("Drives without a Recycle Bin are refused for removal."),
                 T("Cloud-only OneDrive files are never downloaded by a scan or a duplicate search. System files are left out of duplicates.")),
