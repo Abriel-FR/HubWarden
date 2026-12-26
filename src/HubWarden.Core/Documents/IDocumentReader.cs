@@ -1,0 +1,36 @@
+namespace HubWarden.Core.Documents;
+
+/// <summary>How reading a document ended.</summary>
+public enum DocumentStatus
+{
+    Read,
+
+    /// <summary>Nothing but pictures, usually a scan.</summary>
+    NoText,
+
+    /// <summary>Needs a password.</summary>
+    Protected,
+
+    TooLarge,
+
+    /// <summary>Damaged or abnormal: the reader refused it, crashed or took too long.</summary>
+    Damaged,
+
+    /// <summary>The app itself could not open the file (in use, access refused).</summary>
+    Unreadable,
+
+    /// <summary>The reader could not start: missing, or stopped by an antivirus or by Windows. No use trying the next file.</summary>
+    ReaderBlocked,
+}
+
+/// <summary>The start of the text of a document. Kept in memory only: never logged, never written to disk.</summary>
+public sealed record DocumentText(DocumentStatus Status, string Text)
+{
+    public static DocumentText Without(DocumentStatus status) => new(status, string.Empty);
+}
+
+/// <summary>Reads the start of the text of a document without trusting the document.</summary>
+public interface IDocumentReader
+{
+    Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken);
+}
