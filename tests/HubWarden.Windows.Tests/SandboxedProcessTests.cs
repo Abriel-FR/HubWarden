@@ -82,16 +82,13 @@ public sealed class SandboxedProcessTests : IDisposable
     }
 
     [Fact]
-    public void Does_not_wait_for_the_shared_threads_of_a_busy_app()
+    public async Task Does_not_wait_for_the_shared_threads_of_a_busy_app()
     {
+        var ct = Ct;
         using var free = new ManualResetEventSlim();
+        var busy = Enumerable.Range(0, 500).Select(_ => Task.Run(() => free.Wait(ct), ct)).ToArray();
         try
         {
-            for (var i = 0; i < 500; i++)
-            {
-                ThreadPool.QueueUserWorkItem(_ => free.Wait());
-            }
-
             var clock = Stopwatch.StartNew();
             Assert.Equal(0, Cmd("echo hello").Code);
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5));
@@ -99,6 +96,7 @@ public sealed class SandboxedProcessTests : IDisposable
         finally
         {
             free.Set();
+            await Task.WhenAll(busy); // Many only start now, and still need the event.
         }
     }
 
