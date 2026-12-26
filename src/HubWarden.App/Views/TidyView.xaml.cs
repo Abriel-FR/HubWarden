@@ -1,6 +1,7 @@
 using HubWarden.Presentation.Disk;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -12,8 +13,16 @@ public sealed partial class TidyView : UserControl
     public TidyView()
     {
         InitializeComponent();
-        Loaded += (_, _) => ViewModel.PickFolderAsync = DiskPage.PickFolderAsync;
-        Unloaded += (_, _) => ViewModel.PickFolderAsync = null;
+        Loaded += (_, _) =>
+        {
+            ViewModel.PickFolderAsync = DiskPage.PickFolderAsync;
+            ViewModel.ConfirmAsync = ConfirmAsync;
+        };
+        Unloaded += (_, _) =>
+        {
+            ViewModel.PickFolderAsync = null;
+            ViewModel.ConfirmAsync = null;
+        };
     }
 
     /// <summary>Set by the page before the view is shown.</summary>
@@ -26,6 +35,8 @@ public sealed partial class TidyView : UserControl
             Bindings.Update();
         }
     }
+
+    public static InfoBarSeverity SeverityOf(bool isWarning) => isWarning ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
 
     public void OnShown() => _ = ViewModel.ShowAsync(); // handles its own errors
 
@@ -48,5 +59,19 @@ public sealed partial class TidyView : UserControl
         {
             row.Toggle();
         }
+    }
+
+    private async Task<bool> ConfirmAsync(TidyQuestion question)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = question.Title,
+            Content = question.Text,
+            PrimaryButtonText = question.Yes,
+            CloseButtonText = T("Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 }

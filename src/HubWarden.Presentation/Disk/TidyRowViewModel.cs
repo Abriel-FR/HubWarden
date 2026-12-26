@@ -71,6 +71,7 @@ public sealed class TidyRowViewModel : ObservableObject
 {
     private readonly Action _toggled;
 
+    /// <summary>Prepares the texts of the row.</summary>
     /// <param name="kind">Null for the files that stay in place.</param>
     /// <param name="toggled">Called after the box of the row changed all its files.</param>
     public TidyRowViewModel(TidyKind? kind, IReadOnlyList<TidyFileViewModel> files, string? groupHeader, TidyFolders folders, bool isCustomDestination, Action toggled)

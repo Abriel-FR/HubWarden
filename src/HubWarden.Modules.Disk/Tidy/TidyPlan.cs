@@ -90,6 +90,7 @@ public sealed record TidyFolders(
     }
 }
 
+/// <summary>Choices of the user that change the plan.</summary>
 /// <param name="GroupByParty">"Invoices\EDF\2026" rather than "Invoices\2026".</param>
 /// <param name="ExtraParties">Suppliers added by the user.</param>
 /// <param name="Destinations">Folders the user chose instead of the usual ones. Suppliers and years still go below.</param>
