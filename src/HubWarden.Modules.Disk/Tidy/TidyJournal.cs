@@ -67,7 +67,19 @@ public sealed class TidyJournal(string folder)
 
         try
         {
-            return new TidyRun(file, started, [.. File.ReadLines(file).Select(Parse).OfType<TidyEntry>()]);
+            // The list can still be open for writing: Windows then refuses a reader that does not share that right.
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+            var entries = new List<TidyEntry>();
+            while (reader.ReadLine() is { } line)
+            {
+                if (Parse(line) is { } entry)
+                {
+                    entries.Add(entry);
+                }
+            }
+
+            return new TidyRun(file, started, entries);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
