@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -37,16 +38,14 @@ public sealed partial class VulnerabilitiesPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = $"Update {name}?",
+            Title = T("Update {0}?", name),
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = "HubWarden first creates a System Restore point (Windows asks for administrator permission). If that fails, nothing is changed.\n\n"
-                    + "Then winget, the package manager built into Windows, installs the latest version from its official catalogue. "
-                    + "The installer may ask for permission too. Close the program before you continue.",
+                Text = T("HubWarden first creates a System Restore point (Windows asks for administrator permission). If that fails, nothing is changed.\n\nThen winget, the package manager built into Windows, installs the latest version from its official catalogue. The installer may ask for permission too. Close the program before you continue."),
             },
-            PrimaryButtonText = "Update",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = T("Update"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;

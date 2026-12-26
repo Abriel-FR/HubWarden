@@ -2,6 +2,7 @@
 <Page
     x:Class="HubWarden.App.Views.VulnerabilitiesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:app="using:HubWarden.App"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:HubWarden.App.Controls"
     xmlns:local="using:HubWarden.App.Views"
@@ -109,20 +110,21 @@
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
-        <Button Height="40" Command="{x:Bind ViewModel.RefreshCommand}" ToolTipService.ToolTip="Reads the installed programs again. Nothing leaves your PC.">
+        <Button Height="40" Command="{x:Bind ViewModel.RefreshCommand}" AutomationProperties.Name="{app:T Text='Refresh'}" ToolTipService.ToolTip="{app:T Text='Reads the installed programs again. Nothing leaves your PC.'}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon Glyph="&#xE72C;" FontSize="14" />
-            <TextBlock Text="Refresh" />
+            <TextBlock Text="{app:T Text='Refresh'}" />
           </StackPanel>
         </Button>
         <Button
             Height="40"
             Style="{StaticResource AccentButtonStyle}"
             Command="{x:Bind ViewModel.CheckCommand}"
-            ToolTipService.ToolTip="Downloads the full public vulnerability lists (NVD, CISA) and compares them on this PC. Nothing about your PC is sent.">
+            AutomationProperties.Name="{app:T Text='Check for vulnerabilities'}"
+            ToolTipService.ToolTip="{app:T Text='Downloads the full public vulnerability lists (NVD, CISA) and compares them on this PC. Nothing about your PC is sent.'}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon Glyph="&#xEA18;" FontSize="14" />
-            <TextBlock Text="Check for vulnerabilities" />
+            <TextBlock Text="{app:T Text='Check for vulnerabilities'}" />
           </StackPanel>
         </Button>
       </StackPanel>
@@ -132,27 +134,27 @@
         Grid.Row="1"
         Severity="Error"
         IsClosable="False"
-        Title="The installed software could not be read"
+        Title="{app:T Text='The installed software could not be read'}"
         Message="{x:Bind ViewModel.Error, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
     <InfoBar
         Grid.Row="1"
         Severity="Warning"
         IsClosable="False"
-        Title="The vulnerability database could not be updated"
+        Title="{app:T Text='The vulnerability database could not be updated'}"
         Message="{x:Bind ViewModel.UpdateError, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasUpdateError, Mode=OneWay}" />
     <InfoBar
         Grid.Row="1"
         Severity="Informational"
         IsClosable="False"
-        Title="No vulnerability data yet"
-        Message="Click &quot;Check for vulnerabilities&quot;. HubWarden downloads the full public lists of flaws (several hundred MB the first time, then a few MB) and compares them with your programs on this PC. Nothing about your PC is sent."
+        Title="{app:T Text='No vulnerability data yet'}"
+        Message="{app:T Text='Click &quot;Check for vulnerabilities&quot;. HubWarden downloads the full public lists of flaws (several hundred MB the first time, then a few MB) and compares them with your programs on this PC. Nothing about your PC is sent.'}"
         IsOpen="{x:Bind ViewModel.NeedsDatabase, Mode=OneWay}" />
     <InfoBar
         Grid.Row="1"
         IsClosable="True"
-        Title="Update"
+        Title="{app:T Text='Update'}"
         Severity="{x:Bind local:VulnerabilitiesPage.ToSeverity(ViewModel.UpdateSucceeded), Mode=OneWay}"
         Message="{x:Bind ViewModel.UpdateMessage, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasUpdateMessage, Mode=OneWay}" />
@@ -165,47 +167,47 @@
         <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.ShowsExploitedCard), Mode=OneWay}" />
         <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.HasToCheck), Mode=OneWay}" />
       </Grid.ColumnDefinitions>
-      <ToggleButton x:Name="AllFilter" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="programs checked">
+      <ToggleButton x:Name="AllFilter" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="{app:T Text='programs checked'}">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.SoftwareCount, Mode=OneWay}" Foreground="{ThemeResource HwBrandBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="programs installed" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='programs installed'}" />
         </Grid>
       </ToggleButton>
-      <ToggleButton x:Name="VulnerableFilter" Grid.Column="1" Tag="Vulnerable" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="with known flaws">
+      <ToggleButton x:Name="VulnerableFilter" Grid.Column="1" Tag="Vulnerable" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="{app:T Text='with known flaws'}">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.VulnerableCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="with known flaws" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='with known flaws'}" />
         </Grid>
       </ToggleButton>
       <ToggleButton x:Name="ExploitedFilter" Grid.Column="2" Tag="Exploited" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
-          AutomationProperties.Name="actively exploited" Visibility="{x:Bind ViewModel.ShowsExploitedCard, Mode=OneWay}">
+          AutomationProperties.Name="{app:T Text='actively exploited'}" Visibility="{x:Bind ViewModel.ShowsExploitedCard, Mode=OneWay}">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ExploitedCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="actively exploited (CISA)" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='actively exploited (CISA)'}" />
         </Grid>
       </ToggleButton>
       <ToggleButton x:Name="ToCheckFilter" Grid.Column="3" Tag="ToCheck" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
-          AutomationProperties.Name="to check" Visibility="{x:Bind ViewModel.HasToCheck, Mode=OneWay}"
-          ToolTipService.ToolTip="Programs whose name looks like a product with known flaws. Not counted until you check them.">
+          AutomationProperties.Name="{app:T Text='to check'}" Visibility="{x:Bind ViewModel.HasToCheck, Mode=OneWay}"
+          ToolTipService.ToolTip="{app:T Text='Programs whose name looks like a product with known flaws. Not counted until you check them.'}">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ToCheckCount, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="to check (possible match)" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='to check (possible match)'}" />
         </Grid>
       </ToggleButton>
     </Grid>
@@ -215,8 +217,8 @@
         Grid.Row="3"
         Width="260"
         HorizontalAlignment="Right"
-        PlaceholderText="Search programs or CVE"
-        AutomationProperties.Name="Search programs"
+        PlaceholderText="{app:T Text='Search programs or CVE'}"
+        AutomationProperties.Name="{app:T Text='Search programs'}"
         Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
     <!-- List and detail panel. -->
@@ -233,8 +235,8 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Padding="12,6">
-            <TextBlock Text="Program · publisher · version · installed on" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-            <TextBlock Text="Status" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" HorizontalAlignment="Right" />
+            <TextBlock Text="{app:T Text='Program · publisher · version · installed on'}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <TextBlock Text="{app:T Text='Status'}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" HorizontalAlignment="Right" />
           </Grid>
           <ListView
               x:Name="RowList"
@@ -271,7 +273,7 @@
           </ListView>
           <TextBlock
               Grid.Row="1"
-              Text="No program matches this filter."
+              Text="{app:T Text='No program matches this filter.'}"
               HorizontalAlignment="Center"
               VerticalAlignment="Center"
               Foreground="{ThemeResource HwTextSecondaryBrush}"
@@ -282,13 +284,13 @@
       <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18">
         <Grid>
           <TextBlock
-              Text="Select a program to see its details."
+              Text="{app:T Text='Select a program to see its details.'}"
               TextWrapping="Wrap"
               Foreground="{ThemeResource HwTextSecondaryBrush}"
               Visibility="{x:Bind ViewModel.HasNoSelection, Mode=OneWay}" />
           <ScrollViewer Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
           <StackPanel Spacing="12" Padding="0,0,12,0">
-            <TextBlock Text="Selected" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <TextBlock Text="{app:T Text='Selected'}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             <TextBlock Text="{x:Bind ViewModel.SelectedRow.Name, Mode=OneWay}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
             <controls:StatusPill Text="{x:Bind ViewModel.SelectedRow.StatusText, Mode=OneWay}" Kind="{x:Bind ViewModel.SelectedRow.StatusKind, Mode=OneWay}" />
             <Grid ColumnSpacing="10" RowSpacing="8">
@@ -302,38 +304,38 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
-              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Version" />
+              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Version'}" />
               <TextBlock Grid.Column="1" Style="{StaticResource DetailValueStyle}" Text="{x:Bind ViewModel.SelectedRow.Version, Mode=OneWay}" />
-              <TextBlock Grid.Row="1" Style="{StaticResource DetailLabelStyle}" Text="Publisher" />
+              <TextBlock Grid.Row="1" Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Publisher'}" />
               <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource DetailValueStyle}" Text="{x:Bind ViewModel.SelectedRow.Publisher, Mode=OneWay}" />
-              <TextBlock Grid.Row="2" Style="{StaticResource DetailLabelStyle}" Text="Installed on" />
+              <TextBlock Grid.Row="2" Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Installed on'}" />
               <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource DetailValueStyle}" Text="{x:Bind ViewModel.SelectedRow.InstalledOn, Mode=OneWay}" />
-              <TextBlock Grid.Row="3" Style="{StaticResource DetailLabelStyle}" Text="Installed for" />
+              <TextBlock Grid.Row="3" Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Installed for'}" />
               <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValueStyle}" Text="{x:Bind ViewModel.SelectedRow.ScopeText, Mode=OneWay}" />
             </Grid>
             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.SelectedRow.IsVulnerable, Mode=OneWay}">
-              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Match confidence" />
+              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Match confidence'}" />
               <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="13" Text="{x:Bind ViewModel.SelectedRow.ConfidenceText, Mode=OneWay}" />
             </StackPanel>
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.SelectedRow.IsVulnerable, Mode=OneWay}">
-              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Recommended action" />
+              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Recommended action'}" />
               <TextBlock Style="{StaticResource DetailValueStyle}" FontWeight="SemiBold" Text="{x:Bind ViewModel.SelectedRow.FixText, Mode=OneWay}" />
               <Button
                   HorizontalAlignment="Stretch"
                   Height="40"
                   Style="{StaticResource AccentButtonStyle}"
-                  Content="Update with winget"
+                  Content="{app:T Text='Update with winget'}"
                   Command="{x:Bind ViewModel.UpdateSelectedCommand}"
-                  ToolTipService.ToolTip="Restore point first, then winget installs the latest version from its official catalogue." />
+                  ToolTipService.ToolTip="{app:T Text='Restore point first, then winget installs the latest version from its official catalogue.'}" />
               <Button
                   HorizontalAlignment="Stretch"
-                  Content="Not relevant for me"
+                  Content="{app:T Text='Not relevant for me'}"
                   Command="{x:Bind ViewModel.DismissSelectedCommand}"
-                  ToolTipService.ToolTip="Hides these flaws for this program, on this PC only. A new flaw shows again. You can undo it." />
+                  ToolTipService.ToolTip="{app:T Text='Hides these flaws for this program, on this PC only. A new flaw shows again. You can undo it.'}" />
             </StackPanel>
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.SelectedRow.HasDismissed, Mode=OneWay}">
               <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="13" TextWrapping="Wrap" Text="{x:Bind ViewModel.SelectedRow.DismissedText, Mode=OneWay}" />
-              <Button Content="Show them again" Command="{x:Bind ViewModel.RestoreSelectedCommand}" />
+              <Button Content="{app:T Text='Show them again'}" Command="{x:Bind ViewModel.RestoreSelectedCommand}" />
             </StackPanel>
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.SelectedRow.Cves, Mode=OneWay}">
               <ItemsRepeater.Layout>
@@ -349,7 +351,7 @@
                             FontWeight="SemiBold"
                             Content="{x:Bind Id}"
                             NavigateUri="{x:Bind Url}"
-                            ToolTipService.ToolTip="Opens the public NVD page of this flaw in your browser." />
+                            ToolTipService.ToolTip="{app:T Text='Opens the public NVD page of this flaw in your browser.'}" />
                         <TextBlock Text="{x:Bind ScoreText}" HorizontalAlignment="Right" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                       </Grid>
                       <TextBlock

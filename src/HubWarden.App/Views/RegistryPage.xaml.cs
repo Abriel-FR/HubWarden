@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -44,22 +45,21 @@ public sealed partial class RegistryPage : Page
 
     private async Task<bool> ConfirmFixAsync(int count, int toCheck)
     {
-        var text = "HubWarden first creates a System Restore point. If that fails, nothing is changed. "
-            + "Then it saves a backup of the entries and removes them.\n\nWindows will ask for administrator permission.";
+        var text = T("HubWarden first creates a System Restore point. If that fails, nothing is changed. Then it saves a backup of the entries and removes them.\n\nWindows will ask for administrator permission.");
         if (toCheck > 0)
         {
             text += toCheck == 1
-                ? "\n\n1 of them is marked \"To check\": make sure you no longer need it."
-                : $"\n\n{toCheck} of them are marked \"To check\": make sure you no longer need them.";
+                ? "\n\n" + T("1 of them is marked \"To check\": make sure you no longer need it.")
+                : "\n\n" + T("{0} of them are marked \"To check\": make sure you no longer need them.", toCheck);
         }
 
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = count == 1 ? "Remove 1 registry entry?" : $"Remove {count} registry entries?",
+            Title = N(count, T("Remove {0} registry entry?"), T("Remove {0} registry entries?")),
             Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = text },
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = T("Remove"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -82,8 +82,8 @@ public sealed partial class RegistryPage : Page
         {
             TextWrapping = TextWrapping.Wrap,
             Text = ViewModel.HasBackups
-                ? "HubWarden saves a backup before each clean-up. Choose one to put its entries back."
-                : "No backup yet. HubWarden saves one automatically before each clean-up.",
+                ? T("HubWarden saves a backup before each clean-up. Choose one to put its entries back.")
+                : T("No backup yet. HubWarden saves one automatically before each clean-up."),
         });
         if (ViewModel.HasBackups)
         {
@@ -93,10 +93,10 @@ public sealed partial class RegistryPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Registry backups",
+            Title = T("Registry backups"),
             Content = content,
-            PrimaryButtonText = ViewModel.HasBackups ? "Restore" : string.Empty,
-            CloseButtonText = "Close",
+            PrimaryButtonText = ViewModel.HasBackups ? T("Restore") : string.Empty,
+            CloseButtonText = T("Close"),
             DefaultButton = ContentDialogButton.Close,
             IsPrimaryButtonEnabled = false,
         };
@@ -112,15 +112,14 @@ public sealed partial class RegistryPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Put these entries back?",
+            Title = T("Put these entries back?"),
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = $"{backup.Title}\n\nHubWarden first creates a System Restore point, then imports the backup. "
-                    + "Windows will ask for administrator permission.",
+                Text = T("{0}\n\nHubWarden first creates a System Restore point, then imports the backup. Windows will ask for administrator permission.", backup.Title),
             },
-            PrimaryButtonText = "Restore",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = T("Restore"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;

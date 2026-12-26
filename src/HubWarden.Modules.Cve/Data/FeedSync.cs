@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Cve.Data;
 
@@ -33,7 +34,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
             var last = LastUpdate;
             if (last is { } done && now - done < ModifiedWindow)
             {
-                progress?.Report((10, "Downloading recent vulnerability changes..."));
+                progress?.Report((10, T("Downloading recent vulnerability changes...")));
                 await ImportFeedAsync("modified", cancellationToken).ConfigureAwait(false);
             }
             else
@@ -41,15 +42,15 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
                 var years = Enumerable.Range(FirstYear, now.Year - FirstYear + 1).ToList();
                 for (var i = 0; i < years.Count; i++)
                 {
-                    progress?.Report((90.0 * i / years.Count, $"Checking vulnerabilities published in {years[i]}..."));
+                    progress?.Report((90.0 * i / years.Count, T("Checking vulnerabilities published in {0}...", years[i])));
                     await ImportFeedAsync(years[i].ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
                 }
             }
 
-            progress?.Report((92, "Downloading the list of actively exploited flaws (CISA)..."));
+            progress?.Report((92, T("Downloading the list of actively exploited flaws (CISA)...")));
             await ImportKnownExploitedAsync(cancellationToken).ConfigureAwait(false);
             store.LastUpdate = now;
-            progress?.Report((100, "Vulnerability database up to date."));
+            progress?.Report((100, T("Vulnerability database up to date.")));
             return new SyncResult(true, store.CveCount, store.KnownExploitedCount, now, null);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or JsonException or TaskCanceledException
@@ -66,7 +67,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
     private async Task ImportFeedAsync(string name, CancellationToken cancellationToken)
     {
         var meta = await http.GetStringAsync(new Uri($"{NvdFeedBase}nvdcve-2.0-{name}.meta"), cancellationToken).ConfigureAwait(false);
-        var expected = ParseMetaSha256(meta) ?? throw new InvalidDataException($"No checksum published for the {name} feed.");
+        var expected = ParseMetaSha256(meta) ?? throw new InvalidDataException(T("No checksum published for the {0} feed.", name));
         var key = $"nvd:{name}";
         if (string.Equals(store.GetMeta(key), expected, StringComparison.OrdinalIgnoreCase))
         {
@@ -104,7 +105,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
                 .ToList();
             if (entries.Count == 0)
             {
-                throw new InvalidDataException("The CISA list of exploited flaws is empty.");
+                throw new InvalidDataException(T("The CISA list of exploited flaws is empty."));
             }
 
             store.ReplaceKnownExploited(entries);

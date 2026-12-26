@@ -6,6 +6,7 @@ using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Registry;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Registry;
 
@@ -34,7 +35,7 @@ public sealed class RegistryViewModel : ObservableObject
     private RegistryFilter _filter = RegistryFilter.All;
     private string _searchText = string.Empty;
     private RegistryRowViewModel? _selectedRow;
-    private string _summary = "Not analysed yet.";
+    private string _summary = T("Not analysed yet.");
     private string _error = string.Empty;
     private bool _isBusy;
     private bool _isLoaded;
@@ -87,9 +88,9 @@ public sealed class RegistryViewModel : ObservableObject
         });
     }
 
-    public string Title { get; } = "Registry";
+    public string Title { get; } = T("Registry");
 
-    public string Description { get; } = "Security hygiene · orphan references in startup, services, drivers, COM and shell extensions";
+    public string Description { get; } = T("Security hygiene · orphan references in startup, services, drivers, COM and shell extensions");
 
     public ObservableCollection<RegistryRowViewModel> Rows { get; } = [];
 
@@ -141,7 +142,7 @@ public sealed class RegistryViewModel : ObservableObject
 
     public bool HasChecked => CheckedCount > 0;
 
-    public string FixLabel => CheckedCount == 1 ? "Remove 1 entry" : $"Remove {CheckedCount} entries";
+    public string FixLabel => N(CheckedCount, "Remove {0} entry", "Remove {0} entries");
 
     public string FixMessage
     {
@@ -259,8 +260,8 @@ public sealed class RegistryViewModel : ObservableObject
     public bool IsClean => _isLoaded && !IsBusy && !HasError && _all.Count == 0;
 
     public string EmptyText => IsClean
-        ? "Nothing to clean: no entry points to a missing file and no unusual startup hook was found."
-        : "No entry matches this filter.";
+        ? T("Nothing to clean: no entry points to a missing file and no unusual startup hook was found.")
+        : T("No entry matches this filter.");
 
     public async Task EnsureLoadedAsync()
     {
@@ -274,7 +275,7 @@ public sealed class RegistryViewModel : ObservableObject
     {
         IsBusy = true;
         Error = string.Empty;
-        Summary = "Analysing the registry...";
+        Summary = T("Analysing the registry...");
         var progress = new Progress<ScanProgress>(p =>
         {
             // A late progress message must not overwrite the final summary.
@@ -308,7 +309,7 @@ public sealed class RegistryViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Summary = "Analysis cancelled.";
+            Summary = T("Analysis cancelled.");
             return;
         }
 #pragma warning disable CA1031 // Any read error is shown to the user instead of crashing the app.
@@ -343,7 +344,7 @@ public sealed class RegistryViewModel : ObservableObject
 
         FixResult = FixResultKind.None;
         IsBusy = true;
-        Summary = "Waiting for administrator permission...";
+        Summary = T("Waiting for administrator permission...");
         ElevationResult result;
         try
         {
@@ -357,10 +358,10 @@ public sealed class RegistryViewModel : ObservableObject
         AppLog.Current.Info("registry", $"Restore of backup {backup.Id}: {result.Code}.");
         (FixResult, FixMessage) = result.Code switch
         {
-            ElevationExitCode.Success => (FixResultKind.Success, "The entries of this backup were put back. A restore point was made first."),
+            ElevationExitCode.Success => (FixResultKind.Success, T("The entries of this backup were put back. A restore point was made first.")),
             ElevationExitCode.NothingToInstall => (FixResultKind.Warning,
-                "This backup cannot be used: it is missing or was not written by HubWarden. Nothing was changed."),
-            ElevationExitCode.UserCancelled => (FixResultKind.Warning, "Administrator permission was declined. Nothing was changed."),
+                T("This backup cannot be used: it is missing or was not written by HubWarden. Nothing was changed.")),
+            ElevationExitCode.UserCancelled => (FixResultKind.Warning, T("Administrator permission was declined. Nothing was changed.")),
             _ => (FixResultKind.Error, ElevationMessages.Describe(result.Code)),
         };
 
@@ -392,7 +393,7 @@ public sealed class RegistryViewModel : ObservableObject
         if (rows.Count > RegistryFixArguments.MaxFixes)
         {
             FixResult = FixResultKind.Warning;
-            FixMessage = $"At most {RegistryFixArguments.MaxFixes} entries can be removed at once. Untick some and try again.";
+            FixMessage = T("At most {0} entries can be removed at once. Untick some and try again.", RegistryFixArguments.MaxFixes);
             return;
         }
 
@@ -404,7 +405,7 @@ public sealed class RegistryViewModel : ObservableObject
 
         FixResult = FixResultKind.None;
         IsBusy = true;
-        Summary = "Waiting for administrator permission...";
+        Summary = T("Waiting for administrator permission...");
         ElevationResult result;
         try
         {
@@ -419,12 +420,12 @@ public sealed class RegistryViewModel : ObservableObject
         (FixResult, FixMessage) = result.Code switch
         {
             ElevationExitCode.Success => (FixResultKind.Success,
-                $"{rows.Count} {(rows.Count == 1 ? "entry" : "entries")} removed. A restore point and a backup were made first."),
+                N(rows.Count, "{0} entry removed. A restore point and a backup were made first.", "{0} entries removed. A restore point and a backup were made first.")),
             ElevationExitCode.PartiallyInstalled => (FixResultKind.Warning,
-                "Some entries were removed, others could not be (in use, protected or already gone). A backup was made first."),
+                T("Some entries were removed, others could not be (in use, protected or already gone). A backup was made first.")),
             ElevationExitCode.NothingToInstall => (FixResultKind.Warning,
-                "These entries were already gone, nothing was changed."),
-            ElevationExitCode.UserCancelled => (FixResultKind.Warning, "Administrator permission was declined. Nothing was changed."),
+                T("These entries were already gone, nothing was changed.")),
+            ElevationExitCode.UserCancelled => (FixResultKind.Warning, T("Administrator permission was declined. Nothing was changed.")),
             _ => (FixResultKind.Error, ElevationMessages.Describe(result.Code)),
         };
 
@@ -442,13 +443,13 @@ public sealed class RegistryViewModel : ObservableObject
     {
         if (HasError)
         {
-            return "The registry could not be read.";
+            return T("The registry could not be read.");
         }
 
         var when = _analysedAt?.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) ?? string.Empty;
         return _all.Count == 0
-            ? $"Analysed at {when}: nothing to clean. Read-only, nothing was changed."
-            : $"Analysed at {when}: {_all.Count} {(_all.Count == 1 ? "entry" : "entries")} found. Read-only, nothing was changed.";
+            ? T("Analysed at {0}: nothing to clean. Read-only, nothing was changed.", when)
+            : N(_all.Count, "Analysed at {1}: {0} entry found. Read-only, nothing was changed.", "Analysed at {1}: {0} entries found. Read-only, nothing was changed.", when);
     }
 
     private void ApplyFilter()

@@ -86,10 +86,10 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
         var findings = matches
             .Select(m => new ScanFinding(
                 m.Software.Name,
-                m.Cves.Count == 1 ? "1 known flaw" : $"{m.Cves.Count} known flaws",
+                N(m.Cves.Count, "{0} known flaw", "{0} known flaws"),
                 m.IsKnownExploited ? Severity.Critical : m.MaxScore >= 7 ? Severity.High : Severity.Medium))
             .ToList();
-        progress?.Report(new ScanProgress(100, $"{software.Count} programs checked."));
+        progress?.Report(new ScanProgress(100, T("{0} programs checked.", software.Count)));
         return new ScanResult(Id, clock.GetUtcNow(), findings);
     }
 }

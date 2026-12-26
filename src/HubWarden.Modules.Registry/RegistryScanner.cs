@@ -1,4 +1,5 @@
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Registry;
 
@@ -23,9 +24,7 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
     private const string WindowsWow = @"Software\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Windows";
     private const string Winlogon = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
 
-    private const string WritableNote =
-        " The missing file was in a folder that programs can write to without admin rights: malware could put a file"
-        + " with this exact name there and Windows would run it. Removing the entry closes that door.";
+    private static string WritableNote => " " + T("The missing file was in a folder that programs can write to without admin rights: malware could put a file with this exact name there and Windows would run it. Removing the entry closes that door.");
 
     private static readonly string[] ShellObjects =
         ["*", "AllFilesystemObjects", "Directory", @"Directory\Background", "Drive", "Folder", "DesktopBackground"];
@@ -49,28 +48,28 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
     public IReadOnlyList<RegistryIssue> Scan(IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var issues = new List<RegistryIssue>();
-        progress?.Report(new ScanProgress(0, "Checking startup entries..."));
+        progress?.Report(new ScanProgress(0, T("Checking startup entries...")));
         ScanStartup(issues);
         cancellationToken.ThrowIfCancellationRequested();
 
-        progress?.Report(new ScanProgress(10, "Checking services and drivers..."));
+        progress?.Report(new ScanProgress(10, T("Checking services and drivers...")));
         ScanServices(issues, cancellationToken);
 
-        progress?.Report(new ScanProgress(30, "Checking File Explorer add-ons..."));
+        progress?.Report(new ScanProgress(30, T("Checking File Explorer add-ons...")));
         var shellClsids = ScanShellExtensions(issues);
         cancellationToken.ThrowIfCancellationRequested();
 
-        progress?.Report(new ScanProgress(40, "Checking software components (COM)..."));
+        progress?.Report(new ScanProgress(40, T("Checking software components (COM)...")));
         ScanCom(issues, shellClsids, cancellationToken);
 
-        progress?.Report(new ScanProgress(95, "Checking unusual startup hooks..."));
+        progress?.Report(new ScanProgress(95, T("Checking unusual startup hooks...")));
         ScanPersistence(issues);
 
         // Client rule: never list an entry HubWarden cannot remove. Unusual startup hooks stay visible
         // whatever their permissions: they are a security warning, not clean-up.
         issues.RemoveAll(i => i.Category != RegistryCategory.Persistence && !i.Targets.All(registry.CanAdminChange));
 
-        progress?.Report(new ScanProgress(100, issues.Count == 0 ? "Nothing to clean." : $"{issues.Count} entries found."));
+        progress?.Report(new ScanProgress(100, issues.Count == 0 ? T("Nothing to clean.") : T("{0} entries found.", issues.Count)));
         return issues;
     }
 
@@ -95,9 +94,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
                 issues.Add(new RegistryIssue(
                     RegistryCategory.Startup,
                     RegistryRisk.SafeToRemove,
-                    name.Length == 0 ? "(unnamed entry)" : name,
-                    $"This entry asks Windows to start {missing} when you sign in, but the file no longer exists"
-                    + " (the program was probably uninstalled). The entry does nothing useful." + (writable ? WritableNote : string.Empty),
+                    name.Length == 0 ? T("(unnamed entry)") : name,
+                    T("This entry asks Windows to start {0} when you sign in, but the file no longer exists (the program was probably uninstalled). The entry does nothing useful.", missing) + (writable ? WritableNote : string.Empty),
                     command!,
                     missing,
                     writable,
@@ -134,13 +132,13 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
 
             var isDriver = registry.Value(RegistryRoot.LocalMachine, key, "Type") is int type && (type & 0xF) != 0;
             var writable = paths.IsUserWritable(file);
-            var what = isDriver ? "driver" : "service";
             issues.Add(new RegistryIssue(
                 isDriver ? RegistryCategory.Drivers : RegistryCategory.Services,
                 RegistryRisk.ToCheck,
                 DisplayName(key, name),
-                $"Windows still lists the {what} \"{name}\", but its file {file} no longer exists, so it cannot start."
-                + " It usually comes from uninstalled software. Remove it only if you no longer use that software."
+                (isDriver
+                    ? T("Windows still lists the driver \"{0}\", but its file {1} no longer exists, so it cannot start. It usually comes from uninstalled software. Remove it only if you no longer use that software.", name, file)
+                    : T("Windows still lists the service \"{0}\", but its file {1} no longer exists, so it cannot start. It usually comes from uninstalled software. Remove it only if you no longer use that software.", name, file))
                 + (writable ? WritableNote : string.Empty),
                 command!,
                 file,
@@ -188,8 +186,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
                     RegistryRisk.SafeToRemove,
                     handler.StartsWith('{') ? clsid : handler,
                     path == Overlays
-                        ? $"A File Explorer icon overlay points to {missing}, which no longer exists. Removing it also frees one of the few overlay slots Windows allows."
-                        : $"A right-click menu add-on of File Explorer points to {missing}, which no longer exists."
+                        ? T("A File Explorer icon overlay points to {0}, which no longer exists. Removing it also frees one of the few overlay slots Windows allows.", missing)
+                        : T("A right-click menu add-on of File Explorer points to {0}, which no longer exists.", missing)
                           + (writable ? WritableNote : string.Empty),
                     server.Command,
                     missing,
@@ -236,8 +234,7 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
                         RegistryCategory.Com,
                         RegistryRisk.SafeToRemove,
                         string.IsNullOrWhiteSpace(name) ? clsid : name.Trim(),
-                        $"A software component (COM) registered by a program points to {missing}, which no longer exists."
-                        + " Nothing can use it any more." + (writable ? WritableNote : string.Empty),
+                        T("A software component (COM) registered by a program points to {0}, which no longer exists. Nothing can use it any more.", missing) + (writable ? WritableNote : string.Empty),
                         command!,
                         missing,
                         writable,
@@ -263,9 +260,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
                 issues.Add(new RegistryIssue(
                     RegistryCategory.Persistence,
                     RegistryRisk.ToCheck,
-                    $"{program} is redirected",
-                    $"When {program} starts, Windows runs \"{debugger.Trim()}\" instead. Tools such as Process Explorer or"
-                    + " debuggers do this on purpose; malware does it to hijack or block a program. If you did not set this up, remove it.",
+                    T("{0} is redirected", program),
+                    T("When {0} starts, Windows runs \"{1}\" instead. Tools such as Process Explorer or debuggers do this on purpose; malware does it to hijack or block a program. If you did not set this up, remove it.", program, debugger.Trim()),
                     debugger,
                     null,
                     false,
@@ -284,9 +280,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
             issues.Add(new RegistryIssue(
                 RegistryCategory.Persistence,
                 RegistryRisk.ToCheck,
-                path == Windows ? "AppInit_DLLs" : "AppInit_DLLs (32-bit)",
-                $"Windows loads {dlls.Trim()} into almost every program that starts. Some old software did this;"
-                + " on Windows 11 it is rare and often a sign of adware or malware.",
+                path == Windows ? "AppInit_DLLs" : T("AppInit_DLLs (32-bit)"),
+                T("Windows loads {0} into almost every program that starts. Some old software did this; on Windows 11 it is rare and often a sign of adware or malware.", dlls.Trim()),
                 dlls,
                 null,
                 false,
@@ -315,9 +310,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
                 issues.Add(new RegistryIssue(
                     RegistryCategory.Persistence,
                     RegistryRisk.ToCheck,
-                    "Sign-in program (Userinit)",
-                    $"When you sign in, Windows also runs {string.Join(", ", extra)}. Normally only userinit.exe runs there;"
-                    + " malware adds itself to this list.",
+                    T("Sign-in program (Userinit)"),
+                    T("When you sign in, Windows also runs {0}. Normally only userinit.exe runs there; malware adds itself to this list.", string.Join(", ", extra)),
                     userinit,
                     null,
                     false,
@@ -329,9 +323,8 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
     private static RegistryIssue WinlogonShell(RegistryRoot root, string shell, RegistryAction action, string? resetTo) => new(
         RegistryCategory.Persistence,
         RegistryRisk.ToCheck,
-        root == RegistryRoot.CurrentUser ? "Desktop program (your account)" : "Desktop program (Shell)",
-        $"When you sign in, Windows starts \"{shell.Trim()}\" as the desktop instead of the usual explorer.exe."
-        + " Kiosk setups do this on purpose; malware does it to start first.",
+        root == RegistryRoot.CurrentUser ? T("Desktop program (your account)") : T("Desktop program (Shell)"),
+        T("When you sign in, Windows starts \"{0}\" as the desktop instead of the usual explorer.exe. Kiosk setups do this on purpose; malware does it to start first.", shell.Trim()),
         shell,
         null,
         false,

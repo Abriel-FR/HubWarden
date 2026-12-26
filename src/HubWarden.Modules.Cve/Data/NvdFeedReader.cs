@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text.Json;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Cve.Data;
 
@@ -59,7 +60,7 @@ public static class NvdFeedReader
                 length -= consumed;
                 if (eof && consumed == 0)
                 {
-                    throw new JsonException("The vulnerability feed ended unexpectedly.");
+                    throw new JsonException(T("The vulnerability feed ended unexpectedly."));
                 }
             }
         }

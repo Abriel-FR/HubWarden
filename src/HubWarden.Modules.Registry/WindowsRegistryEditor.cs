@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Registry;
 
@@ -82,7 +83,7 @@ public static partial class RegistryBackups
             string title;
             try
             {
-                title = RegFile.ReadTitle(File.ReadAllText(file, Encoding.Unicode)) ?? "Registry backup";
+                title = RegFile.ReadTitle(File.ReadAllText(file, Encoding.Unicode)) ?? T("Registry backup");
             }
             catch (IOException)
             {
