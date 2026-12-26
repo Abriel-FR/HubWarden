@@ -176,9 +176,8 @@ public sealed partial class HomePage : Page
         {
             return await Windows.System.Launcher.LaunchFileAsync(await Windows.Storage.StorageFile.GetFileFromPathAsync(path));
         }
-#pragma warning disable CA1031 // The report is saved: not opening it is not an error for the user.
-        catch (Exception e)
-#pragma warning restore CA1031
+        // The report is saved: not opening it is not an error for the user.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
             AppLog.Current.Error("home", "report not opened", e);
             return false;
