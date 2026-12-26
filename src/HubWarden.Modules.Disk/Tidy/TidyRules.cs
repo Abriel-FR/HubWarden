@@ -53,6 +53,17 @@ public static partial class TidyRules
             return paper;
         }
 
+        // The name says nothing about the content: suggested, never ticked in advance.
+        if ((isScan || extension == ".pdf") && words.First is "scan" or "scans" or "scanned" or "numerisation" or "numerisations")
+        {
+            return (TidyKind.Scan, words.First);
+        }
+
+        if (extension is ".ppt" or ".pptx" or ".pps" or ".ppsx" or ".odp")
+        {
+            return (TidyKind.Presentation, null);
+        }
+
         return family switch
         {
             FileFamily.Image when ScreenshotName().IsMatch(name) => (TidyKind.Screenshot, null),
@@ -150,6 +161,54 @@ public static partial class TidyRules
             return (TidyKind.HealthInsurance, health);
         }
 
-        return words.FirstOf("contrat", "contrats", "contract", "contracts", "assurance", "assurances") is { } contract ? (TidyKind.Contract, contract) : null;
+        return Property(words) is { } property ? (TidyKind.Property, property)
+            : Training(words) is { } training ? (TidyKind.Training, training)
+            : words.FirstOf(
+                "contrat", "contrats", "contract", "contracts", "assurance", "assurances", "mutuelle",
+                "resiliation", "resiliations", "avenant", "avenants", "souscription") is { } contract ? (TidyKind.Contract, contract)
+            : words.FirstOf(
+                "courrier", "courriers", "lettre", "lettres", "letter", "letters", "attestation", "attestations", "reclamation") is { } letter
+                ? (TidyKind.Letter, letter)
+            : null;
+    }
+
+    private static string? Property(TidyWords words)
+    {
+        if (words.FirstOf(
+            "acquereur", "acquereurs", "notaire", "immobilier", "immobiliere", "bail", "loyer", "loyers", "copropriete", "syndic",
+            "cadastre", "cadastral", "hypotheque", "mortgage") is { } word)
+        {
+            return word;
+        }
+
+        return words.FirstOf("compromis", "promesse", "acte") is { } deed && words.Has("vente") ? $"{deed} vente"
+            : words.Has("etat") && words.Has("lieux") ? "etat lieux"
+            : words.Has("permis") && words.Has("construire") ? "permis construire"
+            : null;
+    }
+
+    private static string? Training(TidyWords words)
+    {
+        if (words.FirstOf("formation", "formations", "training", "diplome", "diplomes", "diploma", "certification", "certifications") is { } word)
+        {
+            return word;
+        }
+
+        // Well-known exams, often saved under their own name.
+        foreach (var exam in new[] { "scrum master", "scrum product owner", "psm", "pspo", "itil", "prince2", "toeic", "toefl" })
+        {
+            if (words.Spells(exam))
+            {
+                return exam;
+            }
+        }
+
+        // A certificate can also be about health, work, a car, a sale or a web site.
+        return words.FirstOf("certificat", "certificats", "certificate", "certificates") is { } certificate
+            && words.FirstOf(
+                "medical", "travail", "immatriculation", "cession", "gage", "conformite", "garantie", "naissance", "birth", "deces", "death",
+                "urbanisme", "ssl", "energie", "energy", "vaccination") is null
+            ? certificate
+            : null;
     }
 }

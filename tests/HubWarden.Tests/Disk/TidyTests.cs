@@ -30,6 +30,20 @@ public class TidyTests
     [InlineData("attestation CAF.pdf", TidyKind.Benefits)]
     [InlineData("bulletin de paie mars.pdf", TidyKind.Payslip)]
     [InlineData("Contrat MAIF.pdf", TidyKind.Contract)]
+    [InlineData("Résiliation_LCL.odt", TidyKind.Contract)]
+    [InlineData("contrat de bail.pdf", TidyKind.Property)]
+    [InlineData("état des lieux.pdf", TidyKind.Property)]
+    [InlineData("compromis_de_vente.pdf", TidyKind.Property)]
+    [InlineData("assurance habitation.pdf", TidyKind.Contract)]
+    [InlineData("Attestation de formation.pdf", TidyKind.Training)]
+    [InlineData("Certificate-ITIL4.pdf", TidyKind.Training)]
+    [InlineData("TOEIC-score.pdf", TidyKind.Training)]
+    [InlineData("lettre mairie.docx", TidyKind.Letter)]
+    [InlineData("courrier reçu.pdf", TidyKind.Letter)]
+    [InlineData("contrat.pptx", TidyKind.Contract)]
+    [InlineData("holiday slides.ppsx", TidyKind.Presentation)]
+    [InlineData("Scan_0042.jpg", TidyKind.Scan)]
+    [InlineData("scan facture.pdf", TidyKind.Invoice)]
     [InlineData("IMG_1234.jpg", TidyKind.Photo)]
     [InlineData("IMG-20260812-WA0001.jpg", TidyKind.WhatsAppImage)]
     [InlineData("Capture d’écran 2026-08-12.png", TidyKind.Screenshot)]
@@ -40,7 +54,12 @@ public class TidyTests
     [Theory]
     [InlineData("menu cafe.pdf")]
     [InlineData("free ebook.pdf")]
-    [InlineData("courrier reçu.pdf")]
+    [InlineData("certificat médical.pdf")]
+    [InlineData("certificat de cession.pdf")]
+    [InlineData("acte de naissance.pdf")]
+    [InlineData("scanner manual.pdf")]
+    [InlineData("scan results.txt")]
+    [InlineData("newsletter.pdf")]
     [InlineData("relevé de notes.pdf")]
     [InlineData("modele facture vierge.docx")]
     [InlineData("logo.png")]
@@ -146,6 +165,22 @@ public class TidyTests
         var installer = (await Plan(t)).Moves.Single(m => m.Kind == TidyKind.Installer);
         Assert.True(installer.ToRecycleBin);
         Assert.False(installer.SelectedByDefault);
+    }
+
+    [Fact]
+    public async Task Files_known_by_their_type_only_are_suggested_but_not_ticked()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/slides 2025.pptx", 10);
+        t.File("Downloads/scan 2025.pdf", 10);
+        t.File("Downloads/formation 2025.pdf", 10);
+
+        var plan = await Plan(t);
+
+        Assert.Equal("Documents/Presentations/2025", FolderOf(plan, t, "slides 2025.pptx"));
+        Assert.Equal("Documents/Scans/2025", FolderOf(plan, t, "scan 2025.pdf"));
+        Assert.Equal("Documents/Training", FolderOf(plan, t, "formation 2025.pdf"));
+        Assert.Equal(TidyKind.Training, Assert.Single(plan.Moves, m => m.SelectedByDefault).Kind);
     }
 
     [Fact]
