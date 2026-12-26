@@ -96,6 +96,7 @@ internal static class HelpContent
                 T("Subfolders, shortcuts, files changed in the last 7 days, and any file it does not recognise."),
                 T("Files whose destination is on another drive: a move stays inside a drive, so it cannot stop halfway."),
                 T("Moves that change what OneDrive saves online are never ticked in advance."),
+                T("Slide shows and scanned papers are suggested but never ticked in advance: their name says too little."),
                 T("If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder."),
                 T("It reads names, types and dates only, never the text inside your documents.")),
             Bullets(T("Good to know"),

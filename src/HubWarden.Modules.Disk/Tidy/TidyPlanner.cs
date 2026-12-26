@@ -198,7 +198,7 @@ public static class TidyPlanner
             }
         }
 
-        if (file.Kind is not (TidyKind.Music or TidyKind.Contract))
+        if (file.Kind is not (TidyKind.Music or TidyKind.Contract or TidyKind.Property or TidyKind.Training))
         {
             at = at.Into([file.Date.ToString("yyyy", CultureInfo.InvariantCulture)]);
         }
@@ -224,6 +224,11 @@ public static class TidyPlanner
         TidyKind.HealthInsurance => [[T("Administrative"), "Administrative", "Administratif"], ["Ameli"]],
         TidyKind.Payslip => [[T("Work"), "Work", "Travail"], [T("Payslips"), "Payslips", "Paie"]],
         TidyKind.Contract => [[T("Contracts"), "Contracts", "Contrats"]],
+        TidyKind.Property => [[T("Property"), "Property", "Immobilier"]],
+        TidyKind.Training => [[T("Training"), "Training", "Formations"]],
+        TidyKind.Letter => [[T("Letters"), "Letters", "Courriers"]],
+        TidyKind.Presentation => [[T("Presentations"), "Presentations", "Présentations"]],
+        TidyKind.Scan => [["Scans"]],
         TidyKind.Photo => [["Photos"]],
         TidyKind.WhatsAppImage => [["WhatsApp"]],
         TidyKind.Screenshot => [[T("Screenshots"), "Screenshots", "Captures d’écran"]], // Windows creates "Screenshots" itself.

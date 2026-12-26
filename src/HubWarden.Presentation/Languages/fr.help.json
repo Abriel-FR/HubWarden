@@ -193,5 +193,6 @@
   "Files whose destination is on another drive: a move stays inside a drive, so it cannot stop halfway.": "Les fichiers dont la destination est sur un autre disque : un déplacement reste sur le même disque, il ne peut donc pas s’arrêter au milieu.",
   "Moves that change what OneDrive saves online are never ticked in advance.": "Les déplacements qui changent ce que OneDrive sauvegarde en ligne ne sont jamais cochés d’avance.",
   "If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder.": "Si votre antivirus protège un dossier, HubWarden s’arrête au premier refus et vous indique lequel.",
+  "Slide shows and scanned papers are suggested but never ticked in advance: their name says too little.": "Les présentations et les documents scannés sont proposés mais jamais cochés d’avance : leur nom en dit trop peu.",
   "It reads names, types and dates only, never the text inside your documents.": "Il lit seulement les noms, les types et les dates, jamais le texte de vos documents."
 }

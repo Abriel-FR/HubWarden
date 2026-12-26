@@ -39,7 +39,7 @@ public static class FileFamilies
         Add(FileFamily.Image, "jpg jpeg png gif bmp tif tiff webp heic heif raw cr2 nef arw dng psd svg ico");
         Add(FileFamily.Audio, "mp3 wav flac aac ogg m4a wma opus");
         Add(FileFamily.Archive, "zip 7z rar tar gz tgz bz2 xz zst cab");
-        Add(FileFamily.Document, "pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf csv md epub");
+        Add(FileFamily.Document, "pdf doc docx xls xlsx ppt pptx pps ppsx odt ods odp txt rtf csv md epub");
         Add(FileFamily.Program, "exe dll msi msix appx sys ocx");
         Add(FileFamily.DiskImage, "iso img vhd vhdx vmdk vdi wim esd");
         Add(FileFamily.System, "pak bin dat db sqlite log tmp etl cache");

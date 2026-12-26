@@ -15,6 +15,11 @@ internal static class TidyText
         TidyKind.HealthInsurance => T("Health insurance"),
         TidyKind.Payslip => T("Pay slips"),
         TidyKind.Contract => T("Contracts and insurance"),
+        TidyKind.Property => T("Home and property"),
+        TidyKind.Training => T("Training and certificates"),
+        TidyKind.Letter => T("Letters and attestations"),
+        TidyKind.Presentation => T("Slide shows"),
+        TidyKind.Scan => T("Scanned papers"),
         TidyKind.Photo => T("Photos"),
         TidyKind.WhatsAppImage => T("WhatsApp pictures"),
         TidyKind.Screenshot => T("Screen captures"),
@@ -28,7 +33,7 @@ internal static class TidyText
     {
         TidyKind.Photo or TidyKind.WhatsAppImage or TidyKind.Screenshot or TidyKind.Video => T("Pictures and videos"),
         TidyKind.Music => T("Music"),
-        TidyKind.Installer or TidyKind.Archive => T("For you to decide"),
+        TidyKind.Presentation or TidyKind.Scan or TidyKind.Installer or TidyKind.Archive => T("For you to decide"),
         _ => T("Documents"),
     };
 

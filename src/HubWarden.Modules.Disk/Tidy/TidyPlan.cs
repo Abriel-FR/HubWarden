@@ -10,11 +10,16 @@ public enum TidyKind
     HealthInsurance,
     Payslip,
     Contract,
+    Property,
+    Training,
+    Letter,
     Photo,
     WhatsAppImage,
     Screenshot,
     Video,
     Music,
+    Presentation,
+    Scan,
     Installer,
     Archive,
 }
@@ -56,8 +61,8 @@ public sealed record TidyMove(
 {
     public bool ToRecycleBin => Folder is null;
 
-    /// <summary>Never ticked in advance: a deletion, or a move that changes what is stored online.</summary>
-    public bool SelectedByDefault => !ToRecycleBin && Cloud == TidyCloud.None;
+    /// <summary>Never ticked in advance: a deletion, a move that changes what is stored online, or a file known by its type only.</summary>
+    public bool SelectedByDefault => !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan);
 }
 
 public sealed record TidyKept(string Path, long Size, TidyKeepReason Reason);

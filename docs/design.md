@@ -72,7 +72,7 @@ Reference: "Disk" board of the design canvas (client feedback 22/12). List and m
 - Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
 - Line under the map: always one line (a second line would resize the map under the pointer); long paths become `J:\...\folder\file` (`PathShortener`).
 - Clean-up tab (`CleanupView`): one box per type of data on the left, content of the highlighted type on the right, total and button at the bottom.
-- Tidy up tab (`TidyView`): one box per kind of file on the left with its destination; each file, its destination and the reason on the right. Boxes that delete or involve OneDrive are never ticked in advance.
+- Tidy up tab (`TidyView`): one box per kind of file on the left with its destination; each file, its destination and the reason on the right. Boxes that delete, involve OneDrive or rest on the file type alone (slide shows, scans) are never ticked in advance.
   Earlier tidy-ups are in the History flyout; the user's own suppliers are typed in a small dialog, one per line.
 - Gauges: `GaugeBar`, 6 px, track `HwGaugeTrackBrush`.
 
