@@ -55,4 +55,23 @@ public sealed class DismissedFlawsTests
         Assert.Equal(1, vm.ToCheckCount);
         Assert.Equal("To check: 1 possible flaw", vm.SelectedRow!.StatusText);
     }
+
+    [Fact]
+    public async Task Programs_are_not_called_safe_before_the_flaw_lists_are_downloaded()
+    {
+        var paint = new InstalledSoftware("Paint", "Microsoft Corporation", "1.0", null, InstallScope.Machine);
+        DateTimeOffset? updatedAt = null;
+        var vm = new VulnerabilitiesViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([paint]),
+            (_, _) => Task.FromResult(new SyncResult(true, 1, 0, updatedAt, null)),
+            (_, _) => Task.FromResult((new SyncResult(false, 0, 0, updatedAt, null), (IReadOnlyList<SoftwareMatch>)[])),
+            dismissed: DismissedFlaws.InMemory());
+
+        await vm.EnsureLoadedAsync();
+        Assert.Equal(("Not checked yet", "Neutral"), (vm.Rows[0].StatusText, vm.Rows[0].StatusKind));
+
+        updatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(("No known flaw", "Good"), (vm.Rows[0].StatusText, vm.Rows[0].StatusKind));
+    }
 }

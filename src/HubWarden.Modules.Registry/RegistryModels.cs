@@ -1,3 +1,5 @@
+using static HubWarden.Core.Localization.L10n;
+
 namespace HubWarden.Modules.Registry;
 
 /// <summary>Registry roots HubWarden reads. Nothing else is ever opened.</summary>
@@ -46,7 +48,7 @@ public sealed record RegistryTarget(
 {
     public string DisplayPath =>
         (Root == RegistryRoot.CurrentUser ? @"HKEY_CURRENT_USER\" : @"HKEY_LOCAL_MACHINE\") + KeyPath
-        + (ValueName is null ? string.Empty : $" → {(ValueName.Length == 0 ? "(Default)" : ValueName)}");
+        + (ValueName is null ? string.Empty : $" → {(ValueName.Length == 0 ? T("(Default)") : ValueName)}");
 }
 
 /// <summary>One thing the registry analysis found.</summary>

@@ -7,6 +7,7 @@ using HubWarden.Core.Logging;
 using HubWarden.Core.Restore;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Cve.Data;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Cve;
 
@@ -37,12 +38,12 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private string _updateMessage = string.Empty;
     private bool _updateSucceeded;
     private readonly List<SoftwareRowViewModel> _all = [];
-    private string _databaseText = "Vulnerability database not downloaded yet.";
+    private string _databaseText = T("Vulnerability database not downloaded yet.");
     private string _updateError = string.Empty;
     private double _progress;
     private string _searchText = string.Empty;
     private SoftwareRowViewModel? _selectedRow;
-    private string _summary = "Reading installed software...";
+    private string _summary = T("Reading installed software...");
     private string _error = string.Empty;
     private bool _isBusy;
     private bool _isLoaded;
@@ -161,7 +162,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     public bool IsIdle => !IsBusy;
 
-    public string Title { get; } = "Vulnerabilities";
+    public string Title { get; } = T("Vulnerabilities");
 
     /// <summary>Lines shown with the current search.</summary>
     public ObservableCollection<SoftwareRowViewModel> Rows { get; } = [];
@@ -287,10 +288,10 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         Error = string.Empty;
         try
         {
-            Summary = "Reading installed software...";
+            Summary = T("Reading installed software...");
             using var timing = AppLog.Current.Time("cve", "read and compare");
             var software = await _listSoftware(cancellationToken).ConfigureAwait(true);
-            Summary = "Comparing with the vulnerability database...";
+            Summary = T("Comparing with the vulnerability database...");
             var (database, matches) = await _analyze(software, cancellationToken).ConfigureAwait(true);
             timing.Details = string.Create(
                 CultureInfo.InvariantCulture,
@@ -306,12 +307,12 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Summary = "Reading cancelled.";
+            Summary = T("Reading cancelled.");
         }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException or System.Data.Common.DbException)
         {
             Error = e.Message;
-            Summary = "The installed software could not be read.";
+            Summary = T("The installed software could not be read.");
             AppLog.Current.Error("cve", "read and compare failed", e);
         }
         finally
@@ -350,7 +351,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Applied for this session anyway; only saving failed.
-            Error = "Your choice applies until HubWarden closes: it could not be saved. " + e.Message;
+            Error = T("Your choice applies until HubWarden closes: it could not be saved. {0}", e.Message);
             AppLog.Current.Error("cve", "dismissed flaws not saved", e);
         }
     }
@@ -373,7 +374,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         _all.Clear();
         _all.AddRange(rows.Where(r => r.IsVulnerable));
         _all.AddRange(rows.Where(r => !r.IsVulnerable));
-        _all.AddRange(_software.Where(s => !flagged.Contains(s)).Select(s => new SoftwareRowViewModel(s)));
+        _all.AddRange(_software.Where(s => !flagged.Contains(s)).Select(s => new SoftwareRowViewModel(s, isChecked: !NeedsDatabase)));
         OnPropertyChanged(nameof(SoftwareCount));
         OnPropertyChanged(nameof(VulnerableCount));
         OnPropertyChanged(nameof(ExploitedCount));
@@ -409,8 +410,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             if (result.Error is { } error)
             {
                 UpdateError = result.UpdatedAt is null
-                    ? $"{error} Check your connection and try again."
-                    : $"{error} The database from {result.UpdatedAt.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} is used.";
+                    ? error + " " + T("Check your connection and try again.")
+                    : error + " " + T("The database from {0:g} is used.", result.UpdatedAt.Value.ToLocalTime());
             }
 
             // Compare again with the fresh data (local only).
@@ -418,7 +419,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Summary = "Check cancelled.";
+            Summary = T("Check cancelled.");
         }
         finally
         {
@@ -441,7 +442,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         if (_checkUpgrade is not null)
         {
             IsBusy = true;
-            Summary = $"Checking winget for a newer version of {row.Name}...";
+            Summary = T("Checking winget for a newer version of {0}...", row.Name);
             UpdateOutcome? nothing;
             try
             {
@@ -474,16 +475,16 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         try
         {
             // Rule: a restore point before any change, and nothing if it fails.
-            Summary = "Creating a restore point...";
+            Summary = T("Creating a restore point...");
             var restore = await _createRestorePoint($"Update {row.Name}", cancellationToken).ConfigureAwait(true);
             if (!restore.Succeeded)
             {
                 AppLog.Current.Warn("cve", $"winget update stopped: restore point {restore.Code}");
-                UpdateMessage = $"No restore point, so nothing was changed. {restore.Message ?? ElevationMessages.Describe(restore.Code)}";
+                UpdateMessage = T("No restore point, so nothing was changed. {0}", restore.Message ?? ElevationMessages.Describe(restore.Code));
                 return;
             }
 
-            Summary = $"Updating {row.Name} with winget...";
+            Summary = T("Updating {0} with winget...", row.Name);
             UpdateOutcome outcome;
             using (var timing = AppLog.Current.Time("cve", "winget update"))
             {
@@ -528,24 +529,21 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     private string DescribeCounts()
     {
-        var programs = SoftwareCount == 1 ? "1 program" : $"{SoftwareCount} programs";
         if (NeedsDatabase)
         {
-            return $"{programs} installed. Check for vulnerabilities to compare them with the public lists of flaws.";
+            return N(
+                SoftwareCount,
+                "{0} program installed. Check for vulnerabilities to compare it with the public lists of flaws.",
+                "{0} programs installed. Check for vulnerabilities to compare them with the public lists of flaws.");
         }
 
-        var flaws = VulnerableCount switch
-        {
-            0 => $"{programs} checked: no known flaw.",
-            1 => $"{programs} checked: 1 has known flaws.",
-            _ => $"{programs} checked: {VulnerableCount} have known flaws.",
-        };
-        return ToCheckCount switch
-        {
-            0 => flaws,
-            1 => flaws + " 1 more may be affected: check it.",
-            _ => flaws + $" {ToCheckCount} more may be affected: check them.",
-        };
+        var programs = N(SoftwareCount, "{0} program checked", "{0} programs checked");
+        var flaws = VulnerableCount == 0
+            ? T("{0}: no known flaw.", programs)
+            : N(VulnerableCount, "{1}: {0} has known flaws.", "{1}: {0} have known flaws.", programs);
+        return ToCheckCount == 0
+            ? flaws
+            : flaws + " " + N(ToCheckCount, "{0} more may be affected: check it.", "{0} more may be affected: check them.");
     }
 
     public static string Describe(SyncResult result)
@@ -553,11 +551,10 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(result);
         if (result.UpdatedAt is null)
         {
-            return "Vulnerability database not downloaded yet.";
+            return T("Vulnerability database not downloaded yet.");
         }
 
-        return string.Format(
-            CultureInfo.CurrentCulture,
+        return T(
             "Vulnerability database: {0:N0} flaws in applications, {1:N0} actively exploited. Updated {2:g}.",
             result.CveCount,
             result.KnownExploitedCount,

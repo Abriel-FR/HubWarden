@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Cve;
 
@@ -77,7 +78,7 @@ public static class WingetUpdater
     /// <summary>Null when winget has a newer version (or could not tell): go on. Otherwise why there is nothing to do.</summary>
     public static UpdateOutcome? DescribeCheck(int exitCode) => exitCode switch
     {
-        NoApplicationsFound => new(UpdateOutcomeKind.NoUpdate, "winget has no newer version of this program. If the fix is in a new major version (a separate program, e.g. Python 3.13 instead of 3.11), install it from the publisher's website."),
+        NoApplicationsFound => new(UpdateOutcomeKind.NoUpdate, T("winget has no newer version of this program. If the fix is in a new major version (a separate program, e.g. Python 3.13 instead of 3.11), install it from the publisher's website.")),
         MultipleApplicationsFound => Describe(exitCode),
         _ => null,
     };
@@ -96,22 +97,22 @@ public static class WingetUpdater
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("winget could not be started.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException(T("winget could not be started."));
         await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         return DescribeCheck(process.ExitCode);
     }
 
     public static UpdateOutcome Describe(int exitCode) => exitCode switch
     {
-        0 => new(UpdateOutcomeKind.Updated, "Updated to the latest version."),
-        RebootRequiredToFinish or RebootRequiredForInstall => new(UpdateOutcomeKind.RebootRequired, "Updated. Restart the PC to finish."),
-        UpdateNotApplicable or UpgradeVersionUnknown => new(UpdateOutcomeKind.NoUpdate, "winget has no newer version yet. Check the publisher's website."),
-        NoApplicationsFound => new(UpdateOutcomeKind.NotInWinget, "This program is not in the official winget catalogue. Update it from the publisher's website."),
-        MultipleApplicationsFound => new(UpdateOutcomeKind.Ambiguous, "Several installed programs have this name. Update it from the program itself or the publisher's website."),
-        CancelledByUser => new(UpdateOutcomeKind.Cancelled, "The update was cancelled."),
-        WingetMissingCode => new(UpdateOutcomeKind.WingetMissing, "winget is not installed. Install \"App Installer\" from the Microsoft Store, or update the program from the publisher's website."),
-        InstallerHashMismatch => new(UpdateOutcomeKind.Failed, "The downloaded installer did not match its published checksum, so winget refused it. Nothing was installed."),
-        _ => new(UpdateOutcomeKind.Failed, string.Create(CultureInfo.InvariantCulture, $"winget could not update this program (code 0x{exitCode:X8}).")),
+        0 => new(UpdateOutcomeKind.Updated, T("Updated to the latest version.")),
+        RebootRequiredToFinish or RebootRequiredForInstall => new(UpdateOutcomeKind.RebootRequired, T("Updated. Restart the PC to finish.")),
+        UpdateNotApplicable or UpgradeVersionUnknown => new(UpdateOutcomeKind.NoUpdate, T("winget has no newer version yet. Check the publisher's website.")),
+        NoApplicationsFound => new(UpdateOutcomeKind.NotInWinget, T("This program is not in the official winget catalogue. Update it from the publisher's website.")),
+        MultipleApplicationsFound => new(UpdateOutcomeKind.Ambiguous, T("Several installed programs have this name. Update it from the program itself or the publisher's website.")),
+        CancelledByUser => new(UpdateOutcomeKind.Cancelled, T("The update was cancelled.")),
+        WingetMissingCode => new(UpdateOutcomeKind.WingetMissing, T("winget is not installed. Install \"App Installer\" from the Microsoft Store, or update the program from the publisher's website.")),
+        InstallerHashMismatch => new(UpdateOutcomeKind.Failed, T("The downloaded installer did not match its published checksum, so winget refused it. Nothing was installed.")),
+        _ => new(UpdateOutcomeKind.Failed, T("winget could not update this program (code 0x{0:X8}).", exitCode)),
     };
 
     /// <summary>winget.exe is an app execution alias in the user's WindowsApps folder.</summary>
@@ -135,7 +136,7 @@ public static class WingetUpdater
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("winget could not be started.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException(T("winget could not be started."));
         try
         {
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
@@ -143,7 +144,7 @@ public static class WingetUpdater
         catch (OperationCanceledException)
         {
             // Stop waiting only: killing winget mid-install could leave the program broken.
-            return new(UpdateOutcomeKind.Cancelled, "HubWarden stopped waiting; winget may still finish the update.");
+            return new(UpdateOutcomeKind.Cancelled, T("HubWarden stopped waiting; winget may still finish the update."));
         }
 
         return Describe(process.ExitCode);

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using HubWarden.Modules.Registry;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Registry;
 
@@ -32,7 +33,7 @@ public sealed class RegistryRowViewModel(RegistryIssue issue) : ObservableObject
 
     public string Meta => $"{CategoryText} · {Issue.Location.DisplayPath}";
 
-    public string StatusText => Issue.Risk == RegistryRisk.SafeToRemove ? "Safe to remove" : "To check";
+    public string StatusText => Issue.Risk == RegistryRisk.SafeToRemove ? T("Safe to remove") : T("To check");
 
     /// <summary>Colour family of the status pill (see docs/design.md). "To check" is amber, never red: no alarm.</summary>
     public string StatusKind => Issue.Risk == RegistryRisk.SafeToRemove ? "Neutral" : "Warning";
@@ -41,7 +42,7 @@ public sealed class RegistryRowViewModel(RegistryIssue issue) : ObservableObject
 
     public string CommandText => Issue.Command;
 
-    public string MissingText => Issue.MissingPath ?? "Not applicable: the file exists or the entry is a setting.";
+    public string MissingText => Issue.MissingPath ?? T("Not applicable: the file exists or the entry is a setting.");
 
     public bool HasMissingFile => Issue.MissingPath is not null;
 
@@ -50,9 +51,9 @@ public sealed class RegistryRowViewModel(RegistryIssue issue) : ObservableObject
     /// <summary>What removing does, in plain words.</summary>
     public string FixText => Issue.Location.Action switch
     {
-        RegistryAction.ResetValue => $"Fix: put back the Windows default value ({(Issue.Location.ResetTo is { Length: > 0 } v ? v : "empty")}).",
-        RegistryAction.DeleteValue => "Fix: delete this value.",
-        _ => Issue.Targets.Count > 1 ? "Fix: delete these registry keys." : "Fix: delete this registry key.",
+        RegistryAction.ResetValue => T("Fix: put back the Windows default value ({0}).", Issue.Location.ResetTo is { Length: > 0 } v ? v : T("empty")),
+        RegistryAction.DeleteValue => T("Fix: delete this value."),
+        _ => Issue.Targets.Count > 1 ? T("Fix: delete these registry keys.") : T("Fix: delete this registry key."),
     };
 
     public bool Matches(string search) =>
@@ -63,11 +64,11 @@ public sealed class RegistryRowViewModel(RegistryIssue issue) : ObservableObject
 
     public static string CategoryName(RegistryCategory category) => category switch
     {
-        RegistryCategory.Startup => "Startup",
-        RegistryCategory.Services => "Service",
-        RegistryCategory.Drivers => "Driver",
-        RegistryCategory.Com => "Software component",
-        RegistryCategory.ShellExtensions => "File Explorer add-on",
-        _ => "Startup hook",
+        RegistryCategory.Startup => T("Startup"),
+        RegistryCategory.Services => T("Service"),
+        RegistryCategory.Drivers => T("Driver"),
+        RegistryCategory.Com => T("Software component"),
+        RegistryCategory.ShellExtensions => T("File Explorer add-on"),
+        _ => T("Startup hook"),
     };
 }
