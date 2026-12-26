@@ -95,6 +95,6 @@ blue. Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.
 - Installer: `installer/images/` (side image and header image, one BMP per display scale).
 
 ## Wording
-- English UI, plain words ("Opening a crafted archive can run code on your PC").
+- English and French UI, plain words ("Opening a crafted archive can run code on your PC").
 - Never promise speed gains from registry cleaning: the Registry tab is security hygiene (orphan references in
   startup, services, drivers, COM, shell extensions).

@@ -21,10 +21,10 @@
 
   "drivers installed": "pilotes installés",
   "up to date": "à jour",
-  "updates on Windows Update": "mises à jour sur Windows Update",
+  "updates on Windows Update": "mises à jour à faire",
   "older than 5 years, no update": "plus de 5 ans, sans mise à jour",
-  "Windows drivers": "pilotes de Windows",
-  "devices with a problem": "périphériques en erreur",
+  "Windows drivers": "pilotes intégrés",
+  "devices with a problem": "en erreur",
   "Search drivers": "Rechercher un pilote",
   "Device · category · publisher · version · date": "Périphérique · catégorie · éditeur · version · date",
   "Status": "État",
