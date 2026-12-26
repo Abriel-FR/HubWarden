@@ -9,6 +9,7 @@
     <Project Path="src/HubWarden.Elevated/HubWarden.Elevated.csproj" />
     <Project Path="src/HubWarden.Platform/HubWarden.Platform.csproj" />
     <Project Path="src/HubWarden.Presentation/HubWarden.Presentation.csproj" />
+    <Project Path="src/HubWarden.Reader/HubWarden.Reader.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/HubWarden.Modules.Cve/HubWarden.Modules.Cve.csproj" />
@@ -18,5 +19,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HubWarden.Tests/HubWarden.Tests.csproj" />
+    <Project Path="tests/HubWarden.Windows.Tests/HubWarden.Windows.Tests.csproj" />
   </Folder>
 </Solution>

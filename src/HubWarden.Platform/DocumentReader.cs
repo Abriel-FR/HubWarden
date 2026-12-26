@@ -1,0 +1,72 @@
+using System.ComponentModel;
+using System.Text;
+using HubWarden.Core.Documents;
+using HubWarden.Core.Logging;
+
+namespace HubWarden.Platform;
+
+/// <summary>
+/// Reads documents through HubWarden.Reader.exe, one isolated process per document: a trapped file can harm neither the PC nor the next one.
+/// The app opens the file and sends its bytes, so the reader needs no access to any file.
+/// </summary>
+public sealed class DocumentReader : IDocumentReader
+{
+    public const string ReaderFileName = "HubWarden.Reader.exe";
+
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+
+    private readonly string _readerPath;
+
+    public DocumentReader()
+        : this(Path.Join(AppContext.BaseDirectory, ReaderFileName))
+    {
+    }
+
+    // Like the elevated helper: only ever looked up next to the app.
+    internal DocumentReader(string readerPath) => _readerPath = readerPath;
+
+    public async Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken)
+    {
+        if (DocumentFormats.Of(path) is not { } format)
+        {
+            return DocumentText.Without(DocumentStatus.Unreadable);
+        }
+
+        byte[] content;
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, useAsync: true);
+            if (file.Length > DocumentFormats.MaxFileSize)
+            {
+                return DocumentText.Without(DocumentStatus.TooLarge);
+            }
+
+            content = new byte[file.Length];
+            await file.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return DocumentText.Without(DocumentStatus.Unreadable);
+        }
+
+        try
+        {
+            // UTF-8 takes at most three bytes per UTF-16 character.
+            var answer = await SandboxedProcess.RunAsync(
+                _readerPath, format.ToString(), content, DocumentFormats.MaxTextLength * 3, Timeout, cancellationToken).ConfigureAwait(false);
+            return (ReaderExitCode?)answer.ExitCode switch
+            {
+                ReaderExitCode.Read => new DocumentText(DocumentStatus.Read, Encoding.UTF8.GetString(answer.Output)),
+                ReaderExitCode.NoText => DocumentText.Without(DocumentStatus.NoText),
+                ReaderExitCode.Protected => DocumentText.Without(DocumentStatus.Protected),
+                _ => DocumentText.Without(File.Exists(_readerPath) ? DocumentStatus.Damaged : DocumentStatus.ReaderBlocked),
+            };
+        }
+        catch (Win32Exception e)
+        {
+            // No name of file in the log.
+            AppLog.Current.Error("reader", "the isolated reader did not start", e);
+            return DocumentText.Without(DocumentStatus.ReaderBlocked);
+        }
+    }
+}

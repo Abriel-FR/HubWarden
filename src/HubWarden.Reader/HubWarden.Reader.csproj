@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Isolated document reader. The app starts it in an AppContainer without any right (no network, no user file):
+    it receives the bytes of one document, answers with the start of its text, and ends.
+    Security rules: no UI, no network, no file access, closed list of formats (Core/Documents/DocumentFormat.cs).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <AssemblyName>HubWarden.Reader</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishAot>true</PublishAot>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
+  </ItemGroup>
+</Project>

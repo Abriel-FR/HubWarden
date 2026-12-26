@@ -7,6 +7,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="HubWarden.Windows.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- WMI, read-only: root\SecurityCenter2 lists the antivirus products and whether each is on. -->
     <PackageReference Include="System.Management" />
     <!-- Performance counters, read-only: graphics engine load for the home page (like Task Manager). -->
