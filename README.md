@@ -132,13 +132,15 @@ A **security clean-up** rather than a cosmetic one: find leftovers that widen th
 | 5 | Registry tab + home dashboard with health score | ✅ Done |
 | 6 | Polish: disk tab upgrades, CSV export, driver roll back, update check, version 1.0 | ✅ Done |
 | 7 | Settings in sections, offline mode and site list, built-in help | ✅ Done |
+| 8 | Drive health (SMART) | ✅ Done |
+| 9 | Clean-up of temporary files | ✅ Done |
+| 10 | Interface in English and French | ✅ Done |
 
 Coming next (subject to change):
 
 - **Exportable health report**.
 - **Scheduled analysis** and an *Ignored items* list shared by all tabs.
 - **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.
-- **French interface**.
 - Being studied: French security news (CERT-FR), real screenshots, WinGet package.
 - Later: code signing (new SignPath Foundation application once the project is better known).
 

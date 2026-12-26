@@ -25,6 +25,9 @@ public sealed partial class TranslationTests
     [GeneratedRegex(@"\{app:T Text='([^']*)'\}")]
     private static partial Regex XamlText();
 
+    [GeneratedRegex(@"\s(?:Text|Content|Header|PlaceholderText|Title|Message|Description|Label|OnContent|OffContent|ToolTipService\.ToolTip|AutomationProperties\.Name)=""([^""{]*[A-Za-z]{2}[^""{]*)""|<x:String>([^<]+)<")]
+    private static partial Regex XamlLiteral();
+
     [GeneratedRegex(@"\{(\d+)[^}]*\}")]
     private static partial Regex Placeholder();
 
@@ -78,6 +81,17 @@ public sealed partial class TranslationTests
         var code = TextsInCode();
         var unused = AppLanguages.Load("fr").Keys.Where(k => !code.Contains(k)).Order(StringComparer.Ordinal).ToList();
         Assert.True(unused.Count == 0, $"{unused.Count} unused:\n{string.Join('\n', unused)}");
+    }
+
+    [Fact]
+    public void Views_have_no_text_outside_the_translations()
+    {
+        string[] names = ["Hub", "Warden", "English", "Français"];
+        var found = Files("*.xaml")
+            .SelectMany(f => XamlLiteral().Matches(File.ReadAllText(f)).Select(m => (File: Path.GetFileName(f), Text: m.Groups[1].Value + m.Groups[2].Value)))
+            .Where(t => !names.Contains(t.Text) && !t.Text.StartsWith("&#x", StringComparison.Ordinal))
+            .Select(t => $"{t.File}: {t.Text}");
+        Assert.Empty(found);
     }
 
     [Fact]

@@ -40,7 +40,7 @@ if ($Version) {
 }
 
 # Tidy install folder: no debug symbols, and only the English and French resource folders
-# (the UI is English; Windows falls back to English for system text in other languages).
+# (the UI is in English and French; Windows falls back to English for system text in other languages).
 Get-ChildItem $out -Filter *.pdb -Recurse | Remove-Item -Force
 $keep = @('en', 'en-US', 'en-GB', 'fr', 'fr-FR')
 Get-ChildItem $out -Directory | Where-Object {

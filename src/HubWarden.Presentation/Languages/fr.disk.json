@@ -61,7 +61,7 @@
   "Document": "Document",
   "Program": "Programme",
   "Disk image": "Image disque",
-  "App/game data": "Données d’app/jeu",
+  "App/game data": "Données app/jeu",
   "Other": "Autre",
 
   "Open in File Explorer": "Ouvrir dans l’Explorateur",
@@ -124,7 +124,7 @@
   "Clean up {0}...": "Nettoyer {0}...",
   "Clean up": "Nettoyer",
   "Nothing moves without your confirmation. Your choices are remembered.": "Rien n’est déplacé sans votre confirmation. Vos choix sont mémorisés.",
-  "Windows Update leftovers need admin rights: left to Windows.": "Restes de Windows Update (droits administrateur) : à gérer dans",
+  "Windows Update leftovers need admin rights: left to Windows.": "Restes de Windows Update (droits administrateur) :",
   "Open storage settings": "Paramètres de stockage",
   "To clean": "À nettoyer",
   "Kept": "Conservé",

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using HubWarden.Presentation.Updates;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Help;
 
@@ -40,8 +41,8 @@ public sealed record HelpTopic(string Group, string Title, string Intro, IReadOn
             ' ',
             new[] { Title, Intro }
                 .Concat(Sections.SelectMany(s => s.Points.Select(p => p.Text).Prepend(s.Text).Prepend(s.Heading)))
-                .Concat(Questions.SelectMany(q => new[] { q.Question, q.Answer })));
-        return search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Concat(Questions.SelectMany(q => new[] { q.Question, q.Answer }))).Replace('’', '\'');
+        return search.Replace('’', '\'').Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .All(word => all.Contains(word, StringComparison.CurrentCultureIgnoreCase));
     }
 }
@@ -49,8 +50,8 @@ public sealed record HelpTopic(string Group, string Title, string Intro, IReadOn
 /// <summary>The Help page (ST-04, v2 after client feedback): user guide per screen, FAQ, search.</summary>
 public sealed class HelpViewModel : ObservableObject
 {
-    public const string GuideGroup = "User guide";
-    public const string FaqGroup = "Questions";
+    public static string GuideGroup => T("User guide");
+    public static string FaqGroup => T("Questions");
 
     private HelpTopic _selected;
     private string _search = string.Empty;
