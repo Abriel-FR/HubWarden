@@ -36,6 +36,14 @@ jobs:
         shell: pwsh
         run: ./build/publish.ps1 -Arch x64 -Version 0.0.1 -VersionSuffix "ci.${{ github.run_number }}"  # same version path as a release
 
+      - name: Isolated document reader (what it reads, and what it cannot reach)
+        shell: pwsh
+        run: |
+          # Program Files gives this right to every AppContainer; the build folder does not.
+          icacls artifacts\publish\x64\HubWarden.Reader.exe /grant '*S-1-15-2-1:(RX)'
+          $env:HUBWARDEN_READER = Resolve-Path artifacts/publish/x64/HubWarden.Reader.exe
+          dotnet test --project tests/HubWarden.Windows.Tests -c Release
+
       - name: List resource files
         shell: pwsh
         run: Get-ChildItem artifacts/publish/x64 -Recurse -Include *.pri,*.xbf | ForEach-Object { "$($_.FullName) $($_.Length)" }

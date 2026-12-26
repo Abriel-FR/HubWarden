@@ -1,6 +1,6 @@
 <#
   Builds a ready-to-install folder: artifacts/publish/<arch>
-  (WinUI app, self-contained, plus the native elevated helper next to it).
+  (WinUI app, self-contained, plus the native elevated helper and document reader next to it).
   Usage: ./build/publish.ps1 [-Arch x64|arm64] [-Version 1.3.0] [-VersionSuffix ci.12]
   -Version is written into the binaries (Settings > About and the update check read it);
   without it, VersionPrefix from Directory.Build.props is used.
@@ -15,11 +15,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $root "artifacts/publish/$Arch"
 $helperOut = Join-Path $root "artifacts/helper/$Arch"
+$readerOut = Join-Path $root "artifacts/reader/$Arch"
 $platform = if ($Arch -eq 'x64') { 'x64' } else { 'ARM64' }
 $common = @('-c', $Configuration, '-r', "win-$Arch", "-p:VersionSuffix=$VersionSuffix")
 if ($Version) { $common += "-p:VersionPrefix=$Version" }
 
-Remove-Item $out, $helperOut -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $out, $helperOut, $readerOut -Recurse -Force -ErrorAction SilentlyContinue
 
 dotnet publish "$root/src/HubWarden.App/HubWarden.App.csproj" @common "-p:Platform=$platform" -o $out
 if ($LASTEXITCODE) { throw "App publish failed" }
@@ -28,6 +29,11 @@ dotnet publish "$root/src/HubWarden.Elevated/HubWarden.Elevated.csproj" @common 
 if ($LASTEXITCODE) { throw "Helper publish failed" }
 
 Copy-Item (Join-Path $helperOut 'HubWarden.Elevated.exe') $out
+
+dotnet publish "$root/src/HubWarden.Reader/HubWarden.Reader.csproj" @common -o $readerOut
+if ($LASTEXITCODE) { throw "Reader publish failed" }
+
+Copy-Item (Join-Path $readerOut 'HubWarden.Reader.exe') $out
 
 # A wrong version makes the app offer an update to itself: stop the build instead.
 if ($Version) {
