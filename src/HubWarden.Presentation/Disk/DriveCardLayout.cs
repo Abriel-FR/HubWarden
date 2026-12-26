@@ -1,6 +1,6 @@
 namespace HubWarden.Presentation.Disk;
 
-/// <summary>Width of the drive cards at the top of the Disk tab: equal cards sharing the row, as in the mockup.</summary>
+/// <summary>Width of the drive cards at the top of the Storage tab: equal cards sharing the row, as in the mockup.</summary>
 public static class DriveCardLayout
 {
     public const double Gap = 16;

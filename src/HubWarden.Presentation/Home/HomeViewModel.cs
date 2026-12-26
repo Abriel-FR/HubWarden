@@ -383,7 +383,7 @@ public sealed class HomeViewModel : ObservableObject
     {
         get
         {
-            // System drive from the last refresh, other drives from their last scan in the Disk tab.
+            // System drive from the last refresh, other drives from their last scan in the Storage tab.
             var folders = FolderHistory.Merge(Snapshot.Disk, _folderHistory);
             var max = folders.Count == 0 ? 1 : Math.Max(1, folders.Max(f => f.Bytes));
             return folders.Select(f => new FolderRow(f.Path, ByteSize.Format(f.Bytes), 100.0 * f.Bytes / max)).ToList();
@@ -559,7 +559,7 @@ public sealed class HomeViewModel : ObservableObject
         }
     }
 
-    /// <summary>Other drives' largest folders, as the Disk tab last measured them.</summary>
+    /// <summary>Other drives' largest folders, as the Storage tab last measured them.</summary>
     private async Task LoadFolderHistoryAsync()
     {
         if (_folderHistoryPath is null)

@@ -70,11 +70,35 @@ public sealed record TidyPlan(IReadOnlyList<TidyMove> Moves, IReadOnlyList<TidyK
 
 /// <summary>Where to look and where to file. Full paths; <paramref name="CloudRoots"/> are the OneDrive folders of this PC.</summary>
 public sealed record TidyFolders(
-    IReadOnlyList<string> Sources, string Documents, string Pictures, string Videos, string Music, IReadOnlyList<string> CloudRoots);
+    IReadOnlyList<string> Sources, string Documents, string Pictures, string Videos, string Music, IReadOnlyList<string> CloudRoots)
+{
+    private static readonly string[] CloudVariables = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"];
+
+    /// <summary>Usual folders of the signed-in user, wherever Windows or OneDrive put them.</summary>
+    /// <param name="downloads">Given by Windows: .NET does not know this folder. Null if not found.</param>
+    public static TidyFolders ForCurrentUser(string? downloads)
+    {
+        static string F(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
+        return new TidyFolders(
+            [.. new[] { downloads, F(Environment.SpecialFolder.DesktopDirectory) }.OfType<string>().Where(Path.IsPathFullyQualified)],
+            F(Environment.SpecialFolder.MyDocuments),
+            F(Environment.SpecialFolder.MyPictures),
+            F(Environment.SpecialFolder.MyVideos),
+            F(Environment.SpecialFolder.MyMusic),
+            [.. CloudVariables.Select(Environment.GetEnvironmentVariable).OfType<string>()
+                .Where(Path.IsPathFullyQualified).Distinct(StringComparer.OrdinalIgnoreCase)]);
+    }
+}
 
 /// <param name="GroupByParty">"Invoices\EDF\2026" rather than "Invoices\2026".</param>
 /// <param name="ExtraParties">Suppliers added by the user.</param>
-public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<string> ExtraParties)
+/// <param name="Destinations">Folders the user chose instead of the usual ones. Suppliers and years still go below.</param>
+public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<string> ExtraParties, IReadOnlyDictionary<TidyKind, string> Destinations)
 {
+    public TidyOptions(bool groupByParty, IReadOnlyList<string> extraParties)
+        : this(groupByParty, extraParties, new Dictionary<TidyKind, string>())
+    {
+    }
+
     public static TidyOptions Default { get; } = new(true, []);
 }

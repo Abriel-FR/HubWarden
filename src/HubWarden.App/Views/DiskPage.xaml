@@ -351,6 +351,7 @@
         <SelectorBarItem x:Name="SpaceTab" Text="{app:T Text='Space'}" IsSelected="True" />
         <SelectorBarItem x:Name="DuplicatesTab" Text="{app:T Text='Duplicates'}" />
         <SelectorBarItem x:Name="CleanupTab" Text="{app:T Text='Clean-up'}" />
+        <SelectorBarItem x:Name="TidyTab" Text="{app:T Text='Tidy up'}" />
       </SelectorBar>
       <ProgressBar
           VerticalAlignment="Bottom"
@@ -649,5 +650,6 @@
           </Grid>
 
     <local:CleanupView x:Name="CleanupPane" Grid.Row="3" Margin="0,16,0,0" Visibility="Collapsed" />
+    <local:TidyView x:Name="TidyPane" Grid.Row="3" Margin="0,16,0,0" Visibility="Collapsed" />
   </Grid>
 </Page>

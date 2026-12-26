@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace HubWarden.Core.Health;
 
-/// <summary>Largest folders of one drive, from its last full scan in the Disk tab or on the home page.</summary>
+/// <summary>Largest folders of one drive, from its last full scan in the Storage tab or on the home page.</summary>
 public sealed record DriveFolders(string Root, DateTimeOffset CheckedAt, IReadOnlyList<FolderSize> Folders);
 
 /// <summary>

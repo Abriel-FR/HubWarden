@@ -49,7 +49,6 @@
   "{0} drives · {1}": "{0} disques · {1}",
   "{0} {1:P0} full": "{0} plein à {1:P0}",
 
-  "Disk": "Disque",
   "{0} used": "{0} utilisé",
   "Drive health": "Santé",
   "Free up space": "Libérer de l’espace",
@@ -115,9 +114,9 @@
   "Low": "Faible",
   "None": "Aucun",
   "Largest folders": "Dossiers les plus volumineux",
-  "Open Disk": "Ouvrir Disque",
+  "Open Storage": "Ouvrir Stockage",
   "Drive": "Disque",
-  "System drive, plus other drives from their last scan in Disk.": "Disque système, plus les autres disques selon leur dernière analyse dans Disque.",
+  "System drive, plus other drives from their last scan in Storage.": "Disque système, plus les autres disques selon leur dernière analyse dans Stockage.",
   "Refresh to measure the largest folders of the system drive.": "Actualisez pour mesurer les plus gros dossiers du disque système.",
 
   "Checking Windows protections...": "Vérification des protections de Windows...",

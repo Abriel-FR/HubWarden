@@ -9,7 +9,7 @@ using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
-/// <summary>"Disk usage" tab. Logic lives in DiskViewModel; this file only handles WinUI-specific bits.</summary>
+/// <summary>"Storage" tab. Logic lives in DiskViewModel; this file only handles WinUI-specific bits.</summary>
 public sealed partial class DiskPage : Page
 {
     public DiskPage()
@@ -80,14 +80,15 @@ public sealed partial class DiskPage : Page
     private void OnTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         // Raised once while the page is still loading.
-        if (DuplicatesView is null || CleanupPane is null)
+        if (DuplicatesView is null || CleanupPane is null || TidyPane is null)
         {
             return;
         }
 
         var duplicates = ReferenceEquals(sender.SelectedItem, DuplicatesTab);
         var cleanup = ReferenceEquals(sender.SelectedItem, CleanupTab);
-        var space = !duplicates && !cleanup;
+        var tidy = ReferenceEquals(sender.SelectedItem, TidyTab);
+        var space = !duplicates && !cleanup && !tidy;
         SpaceView.Visibility = space ? Visibility.Visible : Visibility.Collapsed;
         SpaceActions.Visibility = SpaceView.Visibility;
         DuplicatesView.Visibility = duplicates ? Visibility.Visible : Visibility.Collapsed;
@@ -95,6 +96,12 @@ public sealed partial class DiskPage : Page
         if (cleanup)
         {
             CleanupPane.OnShown();
+        }
+
+        TidyPane.Visibility = tidy ? Visibility.Visible : Visibility.Collapsed;
+        if (tidy)
+        {
+            TidyPane.OnShown();
         }
     }
 
@@ -105,6 +112,7 @@ public sealed partial class DiskPage : Page
         ArgumentNullException.ThrowIfNull(e);
         ViewModel = (DiskViewModel)e.Parameter;
         CleanupPane.ViewModel = ViewModel.Cleanup!;
+        TidyPane.ViewModel = ViewModel.Tidy!;
         base.OnNavigatedTo(e);
         DriveBox.SelectedItem = ViewModel.SelectedCard;
         ViewModel.PropertyChanged += OnViewModelChanged;
@@ -286,7 +294,7 @@ public sealed partial class DiskPage : Page
         }
     }
 
-    private static async Task<string?> PickFolderAsync()
+    internal static async Task<string?> PickFolderAsync()
     {
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
         picker.FileTypeFilter.Add("*");

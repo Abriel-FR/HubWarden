@@ -12,7 +12,7 @@ using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
-/// <summary>"Disk usage" tab: pick a drive or folder, scan it, browse the size tree.</summary>
+/// <summary>"Storage" tab: pick a drive or folder, scan it, browse the size tree.</summary>
 public sealed class DiskViewModel : ObservableObject
 {
     private readonly Func<IReadOnlyList<DriveSummary>> _listDrives;
@@ -35,13 +35,14 @@ public sealed class DiskViewModel : ObservableObject
     private readonly string? _folderHistoryPath;
     private readonly IDriveHealthReader? _health;
 
-    public DiskViewModel(DiskModule module, IShellFileService shell, IDriveHealthReader health, CleanupViewModel cleanup)
+    public DiskViewModel(DiskModule module, IShellFileService shell, IDriveHealthReader health, CleanupViewModel cleanup, TidyViewModel tidy)
         : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser(), FolderHistory.DefaultPath, health)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
         Description = module.Description;
         Cleanup = cleanup;
+        Tidy = tidy;
         cleanup.SpaceFreed += (_, _) => RefreshDrivesCommand.Execute(null);
     }
 
@@ -77,7 +78,7 @@ public sealed class DiskViewModel : ObservableObject
         RefreshDrives();
     }
 
-    public string Title { get; } = T("Disk usage");
+    public string Title { get; } = T("Storage");
 
     public string Description { get; } = string.Empty;
 
@@ -146,6 +147,9 @@ public sealed class DiskViewModel : ObservableObject
 
     /// <summary>"Clean-up" part of the tab. Null in tests of the other parts.</summary>
     public CleanupViewModel? Cleanup { get; }
+
+    /// <summary>"Tidy up" part of the tab.</summary>
+    public TidyViewModel? Tidy { get; }
 
     public IRelayCommand<DiskRowViewModel> RevealCommand { get; }
 

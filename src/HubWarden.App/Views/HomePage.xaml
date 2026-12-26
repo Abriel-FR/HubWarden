@@ -278,7 +278,7 @@
                   <TextBlock Text="{x:Bind ViewModel.DiskScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="16" />
                 </Grid>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="{app:T Text='Disk'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{app:T Text='Storage'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                   <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.DiskState, Mode=OneWay}" Kind="{x:Bind ViewModel.DiskKind, Mode=OneWay}" />
                 </StackPanel>
               </Grid>
@@ -460,10 +460,10 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <TextBlock Text="{app:T Text='Largest folders'}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-              <HyperlinkButton Grid.Column="1" VerticalAlignment="Top" Padding="0" Content="{app:T Text='Open Disk'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />
+              <HyperlinkButton Grid.Column="1" VerticalAlignment="Top" Padding="0" Content="{app:T Text='Open Storage'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />
             </Grid>
             <TextBlock
-                Text="{app:T Text='System drive, plus other drives from their last scan in Disk.'}"
+                Text="{app:T Text='System drive, plus other drives from their last scan in Storage.'}"
                 FontSize="12"
                 TextWrapping="Wrap"
                 Foreground="{ThemeResource HwTextSecondaryBrush}" />

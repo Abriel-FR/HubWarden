@@ -26,8 +26,8 @@ use them from Windows Settings or a terminal. HubWarden adds nothing to their re
 | A System Restore point is created before any change, and the change is cancelled if it fails | [`IRestorePointService`](../src/HubWarden.Core/Restore/IRestorePointService.cs); the elevated commands create it first ([`ElevatedCommand.cs`](../src/HubWarden.Core/Elevation/ElevatedCommand.cs)) |
 | Registry fixes are saved to a `.reg` backup that you can restore from the app | [`RegFile.cs`](../src/HubWarden.Modules.Registry/RegFile.cs), command `RestoreRegistryBackup` |
 | A driver update can be rolled back | Command `RollbackDriver` (same as "Roll Back Driver" in Device Manager) |
-| Files are never deleted directly: they go to the Recycle Bin | Disk tab |
-| The Recycle Bin is emptied only if you ask for it and confirm each time | Clean-up in the Disk tab, [`CleanupViewModel.cs`](../src/HubWarden.Presentation/Disk/CleanupViewModel.cs) |
+| Files are never deleted directly: they go to the Recycle Bin | Storage tab |
+| The Recycle Bin is emptied only if you ask for it and confirm each time | Clean-up in the Storage tab, [`CleanupViewModel.cs`](../src/HubWarden.Presentation/Disk/CleanupViewModel.cs) |
 | The clean-up only touches a closed list of folders, never browser data | [`CleanupCatalog.cs`](../src/HubWarden.Modules.Disk/Cleanup/CleanupCatalog.cs) |
 | Full uninstall | Windows Settings > Apps > HubWarden > Uninstall. Your data stays in `%LOCALAPPDATA%\HubWarden` until you delete that folder |
 

@@ -57,14 +57,14 @@ One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palet
 
 ## Shell
 - Title bar (60 px): logo mark 38 px + "Hub" / "Warden" (Azur) wordmark at 32 px (doubled at the client's request). No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
-- Left menu in mockup order (Home, Disk, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
+- Left menu in mockup order (Home, Storage, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
   Menu icons in Azur, 18 px (client feedback after the first real-PC test).
 - Zoom for the whole app: Ctrl + / Ctrl - / Ctrl 0 and Ctrl + wheel, 50 % to 150 % by 10 %, remembered between runs.
   The content frame is laid out at width / zoom then scaled, so pages reflow; Home picks its layout from the page width.
 - Tab counters use `InfoBadge` (e.g. driver updates found). Health dots per tab come with the health score (sprint 5).
 - "100% local" card above Settings. NavigationView brushes are overridden in `HubWardenTheme.xaml`.
 
-## Disk page
+## Storage page (called "Disk" before 1.5)
 Reference: "Disk" board of the design canvas (client feedback 22/12). List and map get all the height left.
 - Header: title + scan status on the left; Choose folder, Scan / Rescan (accent) and a "..." menu (Refresh drives, Export CSV) on the right.
 - Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), no shared background; selected = 2 px Azur outline.
@@ -72,6 +72,7 @@ Reference: "Disk" board of the design canvas (client feedback 22/12). List and m
 - Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
 - Line under the map: always one line (a second line would resize the map under the pointer); long paths become `J:\...\folder\file` (`PathShortener`).
 - Clean-up tab (`CleanupView`): one box per type of data on the left, content of the highlighted type on the right, total and button at the bottom.
+- Tidy up tab (`TidyView`): one box per kind of file on the left with its destination; each file, its destination and the reason on the right. Boxes that delete or involve OneDrive are never ticked in advance.
 - Gauges: `GaugeBar`, 6 px, track `HwGaugeTrackBrush`.
 
 ## Settings pages

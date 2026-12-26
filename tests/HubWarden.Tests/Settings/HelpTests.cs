@@ -9,7 +9,7 @@ public sealed class HelpTests
     public void Guides_cover_every_screen_and_the_faq_comes_last()
     {
         var titles = HelpViewModel.Topics.Select(t => t.Title).ToList();
-        foreach (var screen in new[] { "Home", "Disk", "Drivers", "Vulnerabilities", "Registry", "Settings" })
+        foreach (var screen in new[] { "Home", "Storage", "Drivers", "Vulnerabilities", "Registry", "Settings" })
         {
             Assert.Contains(titles, t => t.StartsWith(screen, StringComparison.Ordinal));
         }

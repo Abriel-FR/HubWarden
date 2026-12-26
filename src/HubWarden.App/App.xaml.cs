@@ -8,6 +8,7 @@ using HubWarden.Core.Restore;
 using HubWarden.Core.Settings;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Disk;
+using HubWarden.Modules.Disk.Tidy;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
 using HubWarden.Platform;
@@ -87,6 +88,8 @@ public partial class App : Application
         services.AddSingleton(_ => new AppUpdateService(AppUpdateService.CreateHttpClient(), AppUpdateService.DefaultFolder));
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CleanupViewModel>();
+        services.AddSingleton(_ => TidyFolders.ForCurrentUser(KnownFolders.Downloads()));
+        services.AddSingleton<TidyViewModel>();
         services.AddSingleton<DiskViewModel>();
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<VulnerabilitiesViewModel>();

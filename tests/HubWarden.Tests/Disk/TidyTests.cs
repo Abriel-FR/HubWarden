@@ -115,11 +115,12 @@ public class TidyTests
         t.File("Downloads/film.mp4.crdownload", 10);
         t.File("Downloads/notes.txt", 10);
         t.File("Downloads/desktop.ini", 10);
+        t.File("Downloads/secret.txt", 10);
         t.File("Documents/target.pdf", 10);
-        File.SetAttributes(Path.Join(t.Root, "Downloads", "desktop.ini"), FileAttributes.Hidden);
+        File.SetAttributes(Path.Join(t.Root, "Downloads", "secret.txt"), FileAttributes.Hidden);
         if (!OperatingSystem.IsWindows())
         {
-            File.Move(Path.Join(t.Root, "Downloads", "desktop.ini"), Path.Join(t.Root, "Downloads", ".desktop.ini"));
+            File.Move(Path.Join(t.Root, "Downloads", "secret.txt"), Path.Join(t.Root, "Downloads", ".secret.txt"));
             File.CreateSymbolicLink(Path.Join(t.Root, "Downloads", "facture lien.pdf"), Path.Join(t.Root, "Documents", "target.pdf"));
         }
 

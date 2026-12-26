@@ -5,7 +5,7 @@ using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
-/// <summary>One drive card of the Disk tab: used space at once, health as soon as the drive has answered.</summary>
+/// <summary>One drive card of the Storage tab: used space at once, health as soon as the drive has answered.</summary>
 public sealed class DriveCardViewModel(DriveSummary drive) : ObservableObject
 {
     private DriveHealth? _health;

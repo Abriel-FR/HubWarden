@@ -44,7 +44,10 @@ public static class TidyPlanner
                 foreach (var file in new DirectoryInfo(sources[i]).EnumerateFiles("*", Options))
                 {
                     ct.ThrowIfCancellationRequested();
-                    Look(file, options, nowUtc, found, kept);
+                    if (!file.Name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) // Windows' own, in every folder.
+                    {
+                        Look(file, options, nowUtc, found, kept);
+                    }
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -57,7 +60,7 @@ public static class TidyPlanner
         var moves = new List<TidyMove>(found.Count);
         foreach (var file in found)
         {
-            Place(file, file.Party is null ? 0 : parties[(file.Kind, file.Party)], folders, moves, kept);
+            Place(file, file.Party is null ? 0 : parties[(file.Kind, file.Party)], folders, options.Destinations.GetValueOrDefault(file.Kind), moves, kept);
         }
 
         return new TidyPlan(moves, kept, unreadable);
@@ -131,7 +134,7 @@ public static class TidyPlanner
         };
     }
 
-    private static void Place(Found file, int partyFiles, TidyFolders folders, List<TidyMove> moves, List<TidyKept> kept)
+    private static void Place(Found file, int partyFiles, TidyFolders folders, string? chosen, List<TidyMove> moves, List<TidyKept> kept)
     {
         if (file.Kind is TidyKind.Installer or TidyKind.Archive)
         {
@@ -139,13 +142,20 @@ public static class TidyPlanner
             return;
         }
 
-        var root = file.Kind switch
+        var root = chosen ?? file.Kind switch
         {
             TidyKind.Photo or TidyKind.WhatsAppImage or TidyKind.Screenshot => folders.Pictures,
             TidyKind.Video => folders.Videos,
             TidyKind.Music => folders.Music,
             _ => folders.Documents,
         };
+
+        // Windows gave no such folder.
+        if (!Path.IsPathFullyQualified(root))
+        {
+            kept.Add(new TidyKept(file.Path, file.Size, TidyKeepReason.Unknown));
+            return;
+        }
 
         // Within a drive a move is a simple rename: no copy that could fail halfway.
         if (!SameDrive(file.Path, root))
@@ -154,7 +164,7 @@ public static class TidyPlanner
             return;
         }
 
-        var (folder, exists, party) = Destination(file, partyFiles, root);
+        var (folder, exists, party) = Destination(file, partyFiles, root, chosen is not null);
         if (string.Equals(Path.GetDirectoryName(file.Path), folder, StringComparison.OrdinalIgnoreCase))
         {
             kept.Add(new TidyKept(file.Path, file.Size, TidyKeepReason.AlreadyThere));
@@ -170,10 +180,10 @@ public static class TidyPlanner
         moves.Add(new TidyMove(file.Path, file.Size, file.ChangedUtc, file.Kind, folder, exists, file.Match, party, cloud));
     }
 
-    private static (string Folder, bool Exists, string? Party) Destination(Found file, int partyFiles, string root)
+    private static (string Folder, bool Exists, string? Party) Destination(Found file, int partyFiles, string root, bool isChosen)
     {
         var at = new Walk(root);
-        foreach (var names in FoldersOf(file.Kind))
+        foreach (var names in isChosen ? [] : FoldersOf(file.Kind))
         {
             at = at.Into(names);
         }

@@ -4,7 +4,7 @@ using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
-/// <summary>"Clean-up" part of the Disk tab.</summary>
+/// <summary>"Clean-up" part of the Storage tab.</summary>
 public sealed partial class CleanupView : UserControl
 {
     private CleanupViewModel _viewModel = null!;

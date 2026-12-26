@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Media;
 namespace HubWarden.App.Controls;
 
 /// <summary>
-/// Flat rounded gauge (drive cards, share column of the Disk tab). Background = track, Fill = filled part.
+/// Flat rounded gauge (drive cards, share column of the Storage tab). Background = track, Fill = filled part.
 /// Lighter than a ProgressBar, whose track is always a 1 px line.
 /// </summary>
 public sealed partial class GaugeBar : Grid
