@@ -80,6 +80,7 @@ public partial class App : Application
         services.AddSingleton<IRestorePointService, RestorePointService>();
         services.AddSingleton<IShellFileService, ShellFileService>();
         services.AddSingleton<IRecycleBinService, RecycleBinService>();
+        services.AddSingleton<IFileMoveService, FileMoveService>();
         services.AddSingleton<ISystemInfo, SystemInfo>();
         services.AddSingleton<IDriveHealthReader, DriveHealthReader>();
 
@@ -89,6 +90,7 @@ public partial class App : Application
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CleanupViewModel>();
         services.AddSingleton(_ => TidyFolders.ForCurrentUser(KnownFolders.Downloads()));
+        services.AddSingleton(_ => new TidyJournal(TidyJournal.DefaultFolder));
         services.AddSingleton<TidyViewModel>();
         services.AddSingleton<DiskViewModel>();
         services.AddSingleton<DriversViewModel>();

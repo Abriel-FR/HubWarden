@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HubWarden.Core.Files;
@@ -11,13 +12,19 @@ using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
+/// <summary>Asked before files are moved.</summary>
+public sealed record TidyQuestion(string Title, string Text, string Yes);
+
 /// <summary>
 /// "Tidy up" part of the Storage tab: suggests where the files of Downloads and the Desktop could go.
-/// The user unticks what they refuse and may choose other folders.
+/// The user unticks what they refuse, may choose other folders, confirms, and can put everything back.
 /// </summary>
 public sealed class TidyViewModel : ObservableObject
 {
     private readonly TidyFolders _folders;
+    private readonly TidyJournal _journal;
+    private readonly IFileMoveService _files;
+    private readonly IRecycleBinService _recycleBin;
     private readonly ProtectedPaths _protected;
     private readonly IShellFileService _shell;
     private readonly AppSettingsStore _settings;
@@ -30,23 +37,39 @@ public sealed class TidyViewModel : ObservableObject
     private bool _isBusy;
     private bool _wasAnalyzed;
     private double _progress;
+    private string? _resultMessage;
+    private bool _resultIsWarning;
+    private string? _lastJournal;
     private string _status = T("Suggests where your files could go.");
 
-    public TidyViewModel(TidyFolders folders, IShellFileService shell, AppSettingsStore settings, TimeProvider clock)
-        : this(folders, ProtectedPaths.ForCurrentUser(protectAppData: true), shell, settings, clock)
+    public TidyViewModel(
+        TidyFolders folders, TidyJournal journal, IFileMoveService files, IRecycleBinService recycleBin, IShellFileService shell, AppSettingsStore settings, TimeProvider clock)
+        : this(folders, ProtectedPaths.ForCurrentUser(protectAppData: true), journal, files, recycleBin, shell, settings, clock)
     {
     }
 
-    public TidyViewModel(TidyFolders folders, ProtectedPaths protectedPaths, IShellFileService shell, AppSettingsStore settings, TimeProvider clock)
+    public TidyViewModel(
+        TidyFolders folders, ProtectedPaths protectedPaths, TidyJournal journal, IFileMoveService files, IRecycleBinService recycleBin, IShellFileService shell,
+        AppSettingsStore settings, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(folders);
         _folders = folders;
         _protected = protectedPaths;
+        _journal = journal;
+        _files = files;
+        _recycleBin = recycleBin;
         _shell = shell;
         _settings = settings;
         _clock = clock;
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => IsIdle);
-        StopCommand = new RelayCommand(AnalyzeCommand.Cancel);
+        TidyCommand = new AsyncRelayCommand(TidyAsync, () => IsIdle && SelectedMoves.Count > 0);
+        UndoCommand = new AsyncRelayCommand(UndoAsync, () => IsIdle && CanUndo);
+        StopCommand = new RelayCommand(() =>
+        {
+            AnalyzeCommand.Cancel();
+            TidyCommand.Cancel();
+            UndoCommand.Cancel();
+        });
         RevealCommand = new RelayCommand(Reveal, () => SelectedFile is not null);
         ChooseDestinationCommand = new AsyncRelayCommand(ChooseDestinationAsync, () => IsIdle);
         ResetDestinationCommand = new AsyncRelayCommand(ResetDestinationAsync, () => IsIdle);
@@ -60,6 +83,13 @@ public sealed class TidyViewModel : ObservableObject
     /// <summary>Reads the folders and suggests a plan. Changes nothing.</summary>
     public IAsyncRelayCommand AnalyzeCommand { get; }
 
+    /// <summary>Asks for confirmation, then moves the ticked files.</summary>
+    public IAsyncRelayCommand TidyCommand { get; }
+
+    /// <summary>Puts back the files of the tidy-up that has just been done.</summary>
+    public IAsyncRelayCommand UndoCommand { get; }
+
+    /// <summary>Stops the analysis, or the moves between two files.</summary>
     public IRelayCommand StopCommand { get; }
 
     public IRelayCommand RevealCommand { get; }
@@ -67,6 +97,9 @@ public sealed class TidyViewModel : ObservableObject
     public IAsyncRelayCommand ChooseDestinationCommand { get; }
 
     public IAsyncRelayCommand ResetDestinationCommand { get; }
+
+    /// <summary>Asked before anything is moved. Without it, nothing ever moves.</summary>
+    public Func<TidyQuestion, Task<bool>>? ConfirmAsync { get; set; }
 
     /// <summary>Lets the user pick a folder. Null: cancelled.</summary>
     public Func<Task<string?>>? PickFolderAsync { get; set; }
@@ -125,6 +158,8 @@ public sealed class TidyViewModel : ObservableObject
                 AnalyzeCommand.NotifyCanExecuteChanged();
                 ChooseDestinationCommand.NotifyCanExecuteChanged();
                 ResetDestinationCommand.NotifyCanExecuteChanged();
+                TidyCommand.NotifyCanExecuteChanged();
+                UndoCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -142,6 +177,44 @@ public sealed class TidyViewModel : ObservableObject
         get => _status;
         private set => SetProperty(ref _status, value);
     }
+
+    /// <summary>What the last tidy-up or undo did, until the next analysis asked by the user.</summary>
+    public string? ResultMessage
+    {
+        get => _resultMessage;
+        private set
+        {
+            if (SetProperty(ref _resultMessage, value))
+            {
+                OnPropertyChanged(nameof(HasResult));
+            }
+        }
+    }
+
+    public bool HasResult => ResultMessage is not null;
+
+    /// <summary>It stopped on a protected folder.</summary>
+    public bool ResultIsWarning
+    {
+        get => _resultIsWarning;
+        private set => SetProperty(ref _resultIsWarning, value);
+    }
+
+    public bool CanUndo => _lastJournal is not null;
+
+    /// <summary>Files left unticked because of OneDrive: said here, as it may be most of them.</summary>
+    public string Hint
+    {
+        get
+        {
+            var cloud = Rows.SelectMany(r => r.Files).Count(f => f is { IsSelected: false, Move.Cloud: not TidyCloud.None });
+            return cloud == 0
+                ? T("Nothing moves without your confirmation. Each move can be undone.")
+                : N(cloud, "{0} file is not ticked: moving it changes what OneDrive saves online.", "{0} files are not ticked: moving them changes what OneDrive saves online.");
+        }
+    }
+
+    public string TidyLabel => SelectedMoves.Count is var n and > 0 ? N(n, "Tidy up {0} file...", "Tidy up {0} files...") : T("Tidy up now");
 
     public IReadOnlyList<TidyMove> SelectedMoves => [.. Rows.SelectMany(r => r.Files).Where(f => f.IsSelected).Select(f => f.Move!)];
 
@@ -165,34 +238,176 @@ public sealed class TidyViewModel : ObservableObject
         }
     }
 
-    private async Task AnalyzeAsync(CancellationToken cancellationToken)
+    private Task AnalyzeAsync(CancellationToken cancellationToken)
+    {
+        SetResult(null, false, null);
+        return RunAsync(T("Analysis stopped."), T("Analysis failed: {0}"), ReadAsync, cancellationToken);
+    }
+
+    private async Task ReadAsync(CancellationToken cancellationToken)
+    {
+        Status = T("Looking at your files...");
+        var folders = _folders with { Sources = [.. Sources.Where(s => s.IsOn).Select(s => s.Path)] };
+        var options = new TidyOptions(GroupByParty, [], Destinations());
+        var plan = await TidyPlanner.PlanAsync(folders, options, Now, Reporter(), cancellationToken);
+        _wasAnalyzed = true;
+        ShowPlan(plan);
+    }
+
+    private async Task TidyAsync(CancellationToken cancellationToken)
+    {
+        // Snapshot: what the user confirms is exactly what is moved.
+        var moves = SelectedMoves;
+        if (moves.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(Question(moves)))
+        {
+            return;
+        }
+
+        await RunAsync(
+            T("Tidy-up stopped."),
+            T("Tidy-up failed: {0}"),
+            async ct =>
+            {
+                SetResult(null, false, null);
+                Status = T("Moving your files...");
+                var outcome = await TidyRunner.RunAsync(moves, _journal, _files, _recycleBin, Now, Reporter(), ct);
+                SetResult(Describe(outcome), outcome.DeniedFolder is not null, outcome.Journal);
+                await ReadAsync(CancellationToken.None);
+            },
+            cancellationToken);
+    }
+
+    private async Task UndoAsync(CancellationToken cancellationToken)
+    {
+        if (_lastJournal is not { } journal || TidyJournal.Load(journal) is not { } run)
+        {
+            SetResult(T("The list of moves could not be read."), true, null);
+            return;
+        }
+
+        await RunAsync(
+            T("Undo stopped."),
+            T("Undo failed: {0}"),
+            async ct =>
+            {
+                Status = T("Putting your files back...");
+                var outcome = await TidyRunner.UndoAsync(run, _files, Reporter(), ct);
+                SetResult(DescribeUndo(outcome), outcome.DeniedFolder is not null, outcome.NotTried > 0 ? journal : null);
+                await ReadAsync(CancellationToken.None);
+            },
+            cancellationToken);
+    }
+
+    private void SetResult(string? message, bool isWarning, string? journal)
+    {
+        _lastJournal = journal;
+        ResultIsWarning = isWarning;
+        ResultMessage = message;
+        OnPropertyChanged(nameof(CanUndo));
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task RunAsync(string stopped, string failed, Func<CancellationToken, Task> action, CancellationToken cancellationToken)
     {
         IsBusy = true;
         Progress = 0;
-        Status = T("Looking at your files...");
         try
         {
-            var folders = _folders with { Sources = [.. Sources.Where(s => s.IsOn).Select(s => s.Path)] };
-            var options = new TidyOptions(GroupByParty, [], Destinations());
-            var reporter = new Progress<ScanProgress>(p => Progress = p.Percent);
-            var plan = await TidyPlanner.PlanAsync(folders, options, _clock.GetUtcNow().UtcDateTime, reporter, cancellationToken);
-            _wasAnalyzed = true;
-            ShowPlan(plan);
+            await action(cancellationToken);
         }
         catch (OperationCanceledException)
         {
-            Status = T("Analysis stopped.");
+            Status = stopped;
         }
 #pragma warning disable CA1031 // Shown to the user.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Status = T("Analysis failed: {0}", ex.Message);
-            AppLog.Current.Error("disk", "tidy up analysis failed", ex);
+            Status = string.Format(CultureInfo.CurrentCulture, failed, ex.Message);
+            AppLog.Current.Error("disk", "tidy up failed", ex);
         }
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private DateTime Now => _clock.GetUtcNow().UtcDateTime;
+
+    private Progress<ScanProgress> Reporter() => new(p => Progress = p.Percent);
+
+    private static TidyQuestion Question(IReadOnlyList<TidyMove> moves)
+    {
+        var moved = moves.Where(m => !m.ToRecycleBin).ToList();
+        var parts = new List<string>();
+        if (moved.Count > 0)
+        {
+            parts.Add(string.Join('\n', moved.GroupBy(m => m.Kind).OrderBy(g => g.Key).Select(g =>
+                T("{0}: {1}", TidyText.Title(g.Key), N(g.Count(), "{0} file", "{0} files")))));
+            parts.Add(T("No file is replaced: if a name is already taken, a number is added. You can put everything back afterwards."));
+            var created = moved.Where(m => !m.FolderExists).Select(m => m.Folder).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            if (created > 0)
+            {
+                parts.Add(N(created, "{0} folder will be created.", "{0} folders will be created."));
+            }
+        }
+
+        if (moves.Count > moved.Count)
+        {
+            parts.Add(N(moves.Count - moved.Count, "{0} file goes to the Recycle Bin: restore it from there if needed.", "{0} files go to the Recycle Bin: restore them from there if needed."));
+        }
+
+        var enters = moved.Count(m => m.Cloud == TidyCloud.Enters);
+        if (enters > 0)
+        {
+            parts.Add(N(enters, "{0} file will be sent online by OneDrive.", "{0} files will be sent online by OneDrive."));
+        }
+
+        var leaves = moved.Count(m => m.Cloud == TidyCloud.Leaves);
+        if (leaves > 0)
+        {
+            parts.Add(N(leaves, "{0} file will no longer be saved online by OneDrive.", "{0} files will no longer be saved online by OneDrive."));
+        }
+
+        return new TidyQuestion(N(moves.Count, "Tidy up {0} file?", "Tidy up {0} files?"), string.Join("\n\n", parts), T("Tidy up now"));
+    }
+
+    private string Describe(TidyOutcome o)
+    {
+        var parts = new List<string> { N(o.Moved, "{0} file tidied up.", "{0} files tidied up.") };
+        if (o.Recycled > 0)
+        {
+            parts.Add(N(o.Recycled, "{0} file moved to the Recycle Bin.", "{0} files moved to the Recycle Bin."));
+        }
+
+        AddRest(parts, o);
+        return string.Join(' ', parts);
+    }
+
+    private string DescribeUndo(TidyOutcome o)
+    {
+        var parts = new List<string> { N(o.Moved, "{0} file put back.", "{0} files put back.") };
+        AddRest(parts, o);
+        return string.Join(' ', parts);
+    }
+
+    private void AddRest(List<string> parts, TidyOutcome o)
+    {
+        if (o.Skipped > 0)
+        {
+            parts.Add(N(o.Skipped, "{0} file left in place: open, changed, or name taken.", "{0} files left in place: open, changed, or name taken."));
+        }
+
+        if (o.NotTried > 0)
+        {
+            parts.Add(N(o.NotTried, "{0} file not touched.", "{0} files not touched."));
+        }
+
+        if (o.DeniedFolder is not null)
+        {
+            parts.Add(T(
+                "Access refused to {0}: your antivirus or Windows may protect this folder against ransomware. You can allow HubWarden there, or choose another folder.",
+                TidyText.Place(o.DeniedFolder, _folders)));
         }
     }
 
@@ -252,6 +467,9 @@ public sealed class TidyViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedMoves));
         OnPropertyChanged(nameof(SelectedText));
+        OnPropertyChanged(nameof(TidyLabel));
+        OnPropertyChanged(nameof(Hint));
+        TidyCommand.NotifyCanExecuteChanged();
     }
 
     private async Task ChooseDestinationAsync()

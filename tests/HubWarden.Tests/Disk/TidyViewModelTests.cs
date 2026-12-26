@@ -17,6 +17,17 @@ public class TidyViewModelTests
         public RecycleResult MoveToRecycleBin(string path) => throw new NotSupportedException();
     }
 
+    private sealed class NoBin : IRecycleBinService
+    {
+        public RecycleOutcome Move(string path) => throw new NotSupportedException();
+
+        public RecycleBinContent? Read() => null;
+
+        public bool Empty() => throw new NotSupportedException();
+
+        public void Open() => throw new NotSupportedException();
+    }
+
     private sealed class Later : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow.AddDays(60);
@@ -31,7 +42,7 @@ public class TidyViewModelTests
         var folders = new TidyFolders(
             [Path.Join(t.Root, "Downloads"), Path.Join(t.Root, "Desktop")],
             Path.Join(t.Root, "Documents"), Path.Join(t.Root, "Pictures"), Path.Join(t.Root, "Videos"), Path.Join(t.Root, "Music"), []);
-        return new TidyViewModel(folders, new ProtectedPaths([Path.Join(t.Root, "AppData")], []), new FakeShell(), settings ?? Settings(t), new Later());
+        return new TidyViewModel(folders, new ProtectedPaths([Path.Join(t.Root, "AppData")], []), new TidyJournal(Path.Join(t.Root, "journal")), new PlainMover(), new NoBin(), new FakeShell(), settings ?? Settings(t), new Later());
     }
 
     private static void Invoices(TempTree t)
@@ -115,6 +126,37 @@ public class TidyViewModelTests
         await vm.ChooseDestinationCommand.ExecuteAsync(null);
 
         Assert.Null(settings.Current.TidyDestinations);
+    }
+
+    [Fact]
+    public async Task Moves_only_after_confirmation_then_puts_everything_back()
+    {
+        using var t = new TempTree();
+        Invoices(t);
+        var vm = Create(t);
+        await vm.ShowAsync();
+        await vm.TidyCommand.ExecuteAsync(null); // Nobody to ask: nothing moves.
+        TidyQuestion? asked = null;
+        vm.ConfirmAsync = q =>
+        {
+            asked = q;
+            return Task.FromResult(false);
+        };
+        await vm.TidyCommand.ExecuteAsync(null);
+        Assert.Contains("2 folders will be created.", asked!.Text, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Join(t.Root, "Documents")));
+        Assert.False(vm.HasResult);
+
+        vm.ConfirmAsync = _ => Task.FromResult(true);
+        await vm.TidyCommand.ExecuteAsync(null);
+        Assert.Equal("3 files tidied up.", vm.ResultMessage);
+        Assert.True(File.Exists(Path.Join(t.Root, "Documents", "Invoices", "EDF", "2025", "facture EDF 2025-02.pdf")));
+        Assert.Empty(vm.Rows);
+
+        await vm.UndoCommand.ExecuteAsync(null);
+        Assert.Equal("3 files put back.", vm.ResultMessage);
+        Assert.False(vm.CanUndo);
+        Assert.True(File.Exists(Path.Join(t.Root, "Desktop", "facture EDF 2025-02.pdf")));
     }
 
     [Fact]

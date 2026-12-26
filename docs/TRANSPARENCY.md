@@ -29,6 +29,7 @@ use them from Windows Settings or a terminal. HubWarden adds nothing to their re
 | Files are never deleted directly: they go to the Recycle Bin | Storage tab |
 | The Recycle Bin is emptied only if you ask for it and confirm each time | Clean-up in the Storage tab, [`CleanupViewModel.cs`](../src/HubWarden.Presentation/Disk/CleanupViewModel.cs) |
 | The clean-up only touches a closed list of folders, never browser data | [`CleanupCatalog.cs`](../src/HubWarden.Modules.Disk/Cleanup/CleanupCatalog.cs) |
+| Tidy-up never replaces a file, never copies to another drive, and writes each move to the disk before doing it, so it can be undone | [`TidyRunner.cs`](../src/HubWarden.Modules.Disk/Tidy/TidyRunner.cs), list of moves in `%LOCALAPPDATA%\HubWarden\tidy` |
 | Full uninstall | Windows Settings > Apps > HubWarden > Uninstall. Your data stays in `%LOCALAPPDATA%\HubWarden` until you delete that folder |
 
 ## 3. Least privilege
