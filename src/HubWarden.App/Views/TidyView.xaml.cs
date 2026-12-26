@@ -62,6 +62,8 @@ public sealed partial class TidyView : UserControl
         }
     }
 
+    private void OnTickAllClick(object sender, RoutedEventArgs e) => ViewModel.SelectedRow?.TickAll();
+
     private async void OnHistoryOpening(object? sender, object e) => await ViewModel.LoadHistoryAsync();
 
     private void OnUndoRunClick(object sender, RoutedEventArgs e)

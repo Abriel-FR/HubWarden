@@ -131,6 +131,8 @@ public class DiskRecycleTests
     {
         public List<string> Recycled { get; } = [];
 
+        public void OpenDocument(string path) => throw new NotSupportedException();
+
         public void Reveal(string path)
         {
         }

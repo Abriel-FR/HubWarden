@@ -44,6 +44,8 @@ public class CleanupViewModelTests
     {
         public string? Revealed { get; private set; }
 
+        public void OpenDocument(string path) => throw new NotSupportedException();
+
         public void Reveal(string path) => Revealed = path;
 
         public RecycleResult MoveToRecycleBin(string path) => throw new NotSupportedException();

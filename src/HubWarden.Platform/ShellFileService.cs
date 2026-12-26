@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using HubWarden.Core.Documents;
 using HubWarden.Core.Files;
 using HubWarden.Core.Logging;
 using Microsoft.VisualBasic.FileIO;
@@ -19,6 +20,17 @@ public sealed class ShellFileService : IShellFileService
         // Full path to explorer.exe: never resolved from PATH or the current folder.
         var explorer = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         using var process = Process.Start(new ProcessStartInfo(explorer, $"/select,\"{path}\"") { UseShellExecute = false });
+    }
+
+    public void OpenDocument(string path)
+    {
+        // Same types as the document reader: never a program or a script.
+        if (!Path.IsPathFullyQualified(path) || DocumentFormats.Of(path) is null)
+        {
+            throw new ArgumentException("Not a document.", nameof(path));
+        }
+
+        using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
     public RecycleResult MoveToRecycleBin(string path)
