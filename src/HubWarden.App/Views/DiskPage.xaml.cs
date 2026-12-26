@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage.Pickers;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -178,19 +179,19 @@ public sealed partial class DiskPage : Page
         var protection = ViewModel.ProtectionReason(row);
         var menu = new MenuFlyout();
 
-        var reveal = new MenuFlyoutItem { Text = "Open in File Explorer", Icon = new FontIcon { Glyph = "\uE838" }, IsEnabled = !row.Node.IsVirtual };
+        var reveal = new MenuFlyoutItem { Text = T("Open in File Explorer"), Icon = new FontIcon { Glyph = "\uE838" }, IsEnabled = !row.Node.IsVirtual };
         reveal.Click += (_, _) => ViewModel.RevealCommand.Execute(row);
         menu.Items.Add(reveal);
 
         if (row.CanAnalyze)
         {
-            var analyze = new MenuFlyoutItem { Text = "Analyze this folder", Icon = new FontIcon { Glyph = "\uE721" }, IsEnabled = ViewModel.IsIdle };
+            var analyze = new MenuFlyoutItem { Text = T("Analyze this folder"), Icon = new FontIcon { Glyph = "\uE721" }, IsEnabled = ViewModel.IsIdle };
             analyze.Click += (_, _) => OnAnalyzeFolder(analyze, new RoutedEventArgs());
             analyze.Tag = row;
             menu.Items.Add(analyze);
         }
 
-        var copy = new MenuFlyoutItem { Text = "Copy path", Icon = new FontIcon { Glyph = "\uE8C8" }, IsEnabled = !row.Node.IsVirtual };
+        var copy = new MenuFlyoutItem { Text = T("Copy path"), Icon = new FontIcon { Glyph = "\uE8C8" }, IsEnabled = !row.Node.IsVirtual };
         copy.Click += (_, _) =>
         {
             var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
@@ -202,7 +203,7 @@ public sealed partial class DiskPage : Page
         menu.Items.Add(new MenuFlyoutSeparator());
         var recycle = new MenuFlyoutItem
         {
-            Text = protection is null ? "Move to Recycle Bin" : $"Protected: {protection}",
+            Text = protection is null ? T("Move to Recycle Bin") : T("Protected: {0}", protection),
             Icon = new FontIcon { Glyph = protection is null ? "\uE74D" : "\uE72E" },
             IsEnabled = protection is null,
         };
@@ -224,10 +225,10 @@ public sealed partial class DiskPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Move to Recycle Bin?",
-            Content = $"{row.FullPath}\n{row.SizeText}{(row.IsDirectory ? $", {row.FilesText} files" : string.Empty)}\n\nYou can restore it from the Recycle Bin.",
-            PrimaryButtonText = "Move to Recycle Bin",
-            CloseButtonText = "Cancel",
+            Title = T("Move to Recycle Bin?"),
+            Content = $"{row.FullPath}\n{(row.IsDirectory ? T("{0}, {1} files", row.SizeText, row.FilesText) : row.SizeText)}\n\n{T("You can restore it from the Recycle Bin.")}",
+            PrimaryButtonText = T("Move to Recycle Bin"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -310,10 +311,10 @@ public sealed partial class DiskPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Move ticked copies to Recycle Bin?",
-            Content = $"{count} file(s), {ByteSize.Format(bytes)}.\nOne copy of each file is kept. You can restore them from the Recycle Bin.",
-            PrimaryButtonText = "Move to Recycle Bin",
-            CloseButtonText = "Cancel",
+            Title = T("Move ticked copies to Recycle Bin?"),
+            Content = T("{0} file(s), {1}.\nOne copy of each file is kept. You can restore them from the Recycle Bin.", count, ByteSize.Format(bytes)),
+            PrimaryButtonText = T("Move to Recycle Bin"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -359,7 +360,7 @@ public sealed partial class DiskPage : Page
         TreemapLegend.ItemWidth = breakdown.Count > 0 ? 190 : 120;
         if (breakdown.Count == 0)
         {
-            TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));
+            TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), T("Folder")));
             foreach (var family in LegendOrder)
             {
                 TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[family]), DiskViewModel.FamilyLabel(family)));
@@ -373,7 +374,7 @@ public sealed partial class DiskPage : Page
             var brush = new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[share.Family]);
             var label = DiskViewModel.FamilyLabel(share.Family);
             var percent = share.Share.ToString("P0", System.Globalization.CultureInfo.CurrentCulture);
-            var detail = $"{label}: {ByteSize.Format(share.Bytes)}, {share.Files:N0} file(s), {percent}";
+            var detail = T("{0}: {1}, {2:N0} file(s), {3}", label, ByteSize.Format(share.Bytes), share.Files, percent);
 
             TypeBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(share.Share, 0.002), GridUnitType.Star) });
             var segment = new Microsoft.UI.Xaml.Shapes.Rectangle { Fill = brush };
@@ -457,7 +458,7 @@ public sealed partial class DiskPage : Page
     private void OnTreemapPointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         _hoveredNode = null;
-        TreemapInfo.Text = "Hover the map to see a path, click to find it in the list.";
+        TreemapInfo.Text = T("Hover the map to see a path, click to find it in the list.");
     }
 
     private DiskNode? _hoveredNode;

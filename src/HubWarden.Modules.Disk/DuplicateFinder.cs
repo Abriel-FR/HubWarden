@@ -1,6 +1,7 @@
 using System.IO.Enumeration;
 using System.Security.Cryptography;
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Disk;
 
@@ -28,7 +29,7 @@ public static class DuplicateFinder
         var fullRoot = Path.GetFullPath(root);
         if (!Directory.Exists(fullRoot))
         {
-            throw new DirectoryNotFoundException($"Folder not found: {fullRoot}");
+            throw new DirectoryNotFoundException(T("Folder not found: {0}", fullRoot));
         }
 
         return Task.Run<IReadOnlyList<DuplicateGroup>>(() => Find(fullRoot, Math.Max(1, minSize), progress, cancellationToken), cancellationToken);
@@ -37,7 +38,7 @@ public static class DuplicateFinder
     private static List<DuplicateGroup> Find(string root, long minSize, IProgress<ScanProgress>? progress, CancellationToken ct)
     {
         // 1) List files by size. Cloud-only (OneDrive) files are skipped: reading them would download them.
-        progress?.Report(new ScanProgress(-1, "Listing files..."));
+        progress?.Report(new ScanProgress(-1, T("Listing files...")));
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 };
         var files = new FileSystemEnumerable<DuplicateFile>(root, static (ref FileSystemEntry e) => new DuplicateFile(e.ToFullPath(), e.LastWriteTimeUtc.UtcDateTime), options)
         {
@@ -84,7 +85,7 @@ public static class DuplicateFinder
             }
 
             doneBytes += size * sameSize.Count;
-            progress?.Report(new ScanProgress(totalBytes > 0 ? 100.0 * doneBytes / totalBytes : 100, $"Comparing files... {groups.Count} duplicate group(s) so far."));
+            progress?.Report(new ScanProgress(totalBytes > 0 ? 100.0 * doneBytes / totalBytes : 100, T("Comparing files... {0} duplicate group(s) so far.", groups.Count)));
         }
 
         return groups.OrderByDescending(g => g.WastedBytes).ToList();

@@ -9,6 +9,7 @@ using HubWarden.Core.Modules;
 using HubWarden.Core.Settings;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Disk.Cleanup;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -25,8 +26,8 @@ public sealed class CleanupViewModel : ObservableObject
     public const string RecycleBinId = "recycle-bin";
 
     // No folder: the clean-up engine refuses any item of this type, only Windows empties the bin.
-    private static readonly CleanupCategory RecycleBinCategory = new(
-        RecycleBinId, "Your deleted files", "Recycle Bin", "All drives. Emptied for good: check inside first.", [], TimeSpan.Zero, false);
+    private readonly CleanupCategory _recycleBinCategory = new(
+        RecycleBinId, T("Your deleted files"), T("Recycle Bin"), T("All drives. Emptied for good: check inside first."), [], TimeSpan.Zero, false);
 
     private readonly IReadOnlyList<CleanupCategory> _categories;
     private readonly IRecycleBinService _recycleBin;
@@ -36,7 +37,7 @@ public sealed class CleanupViewModel : ObservableObject
     private CleanupRowViewModel? _selectedRow;
     private bool _isBusy;
     private double _progress;
-    private string _status = "Old temporary files, by type.";
+    private string _status = T("Old temporary files, by type.");
     private string? _resultMessage;
     private bool _wasAnalyzed;
 
@@ -151,9 +152,9 @@ public sealed class CleanupViewModel : ObservableObject
 
     public long SelectedBytes => Rows.Where(r => r.IsSelected).Sum(r => r.Size);
 
-    public string SelectedText => $"{ByteSize.Format(SelectedBytes)} selected";
+    public string SelectedText => T("{0} selected", ByteSize.Format(SelectedBytes));
 
-    public string CleanLabel => SelectedBytes > 0 ? $"Clean up {ByteSize.Format(SelectedBytes)}..." : "Clean up";
+    public string CleanLabel => SelectedBytes > 0 ? T("Clean up {0}...", ByteSize.Format(SelectedBytes)) : T("Clean up");
 
     /// <summary>First visit of the tab: analyzes on its own, as it is quick and read-only.</summary>
     public Task ShowAsync() => _wasAnalyzed || IsBusy ? Task.CompletedTask : AnalyzeCommand.ExecuteAsync(null);
@@ -161,7 +162,7 @@ public sealed class CleanupViewModel : ObservableObject
     private async Task AnalyzeAsync(CancellationToken cancellationToken)
     {
         ResultMessage = null;
-        await RunAsync("Analysis", ct => ReadAsync(ct), cancellationToken);
+        await RunAsync(T("Analysis stopped."), T("Analysis failed: {0}"), ct => ReadAsync(ct), cancellationToken);
     }
 
     private async Task CleanAsync(CancellationToken cancellationToken)
@@ -174,7 +175,8 @@ public sealed class CleanupViewModel : ObservableObject
         }
 
         await RunAsync(
-            "Clean-up",
+            T("Clean-up stopped."),
+            T("Clean-up failed: {0}"),
             async ct =>
             {
                 ResultMessage = null;
@@ -189,7 +191,7 @@ public sealed class CleanupViewModel : ObservableObject
                 var results = selected.Where(r => !r.IsRecycleBin).Select(r => r.Result).ToList();
                 if (results.Count > 0)
                 {
-                    Status = "Moving to the Recycle Bin...";
+                    Status = T("Moving to the Recycle Bin...");
                     message += Describe(await CleanupRunner.RunAsync(results, _recycleBin, Now, Reporter(), ct));
                 }
 
@@ -208,7 +210,8 @@ public sealed class CleanupViewModel : ObservableObject
         }
 
         await RunAsync(
-            "Emptying the Recycle Bin",
+            T("Emptying the Recycle Bin stopped."),
+            T("Emptying the Recycle Bin failed: {0}"),
             async _ =>
             {
                 ResultMessage = await EmptyAsync();
@@ -219,30 +222,30 @@ public sealed class CleanupViewModel : ObservableObject
 
     private async Task<string> EmptyAsync()
     {
-        Status = "Emptying the Recycle Bin...";
+        Status = T("Emptying the Recycle Bin...");
         var (before, emptied) = await OwnThread.RunAsync(() => (_recycleBin.Read(), _recycleBin.Empty()), CancellationToken.None);
         SpaceFreed?.Invoke(this, EventArgs.Empty);
-        return emptied ? $"Recycle Bin emptied, {ByteSize.Format(before?.Size ?? 0)} freed." : "Windows could not empty the whole Recycle Bin.";
+        return emptied ? T("Recycle Bin emptied, {0} freed.", ByteSize.Format(before?.Size ?? 0)) : T("Windows could not empty the whole Recycle Bin.");
     }
 
     private async Task ReadAsync(CancellationToken cancellationToken)
     {
-        Status = "Looking for old temporary files...";
+        Status = T("Looking for old temporary files...");
         var now = Now;
         var results = await CleanupScanner.ScanAsync(_categories, now, Reporter(), cancellationToken);
         var bin = await OwnThread.RunAsync(_recycleBin.Read, cancellationToken);
         if (bin is not null)
         {
             // One pseudo item, only to show the size and the count.
-            CleanupItem[] items = bin.Items == 0 ? [] : [new("Recycle Bin", true, bin.Size, bin.Items, now)];
-            results = [.. results, new CleanupResult(RecycleBinCategory, items, 0)];
+            CleanupItem[] items = bin.Items == 0 ? [] : [new(T("Recycle Bin"), true, bin.Size, bin.Items, now)];
+            results = [.. results, new CleanupResult(_recycleBinCategory, items, 0)];
         }
 
         _wasAnalyzed = true;
         ShowResults(results, now);
     }
 
-    private async Task RunAsync(string name, Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    private async Task RunAsync(string stopped, string failed, Func<CancellationToken, Task> action, CancellationToken cancellationToken)
     {
         IsBusy = true;
         Progress = 0;
@@ -252,13 +255,13 @@ public sealed class CleanupViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Status = $"{name} stopped.";
+            Status = stopped;
         }
 #pragma warning disable CA1031 // Shown to the user.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Status = $"{name} failed: {ex.Message}";
+            Status = string.Format(CultureInfo.CurrentCulture, failed, ex.Message);
             AppLog.Current.Error("disk", "clean-up failed", ex);
         }
         finally
@@ -293,8 +296,8 @@ public sealed class CleanupViewModel : ObservableObject
         SelectedRow = Rows.FirstOrDefault(r => r.Result.Category.Id == previous) ?? Rows.FirstOrDefault();
         var total = Rows.Sum(r => r.Size);
         Status = total == 0
-            ? "Nothing to clean: your PC is already tidy."
-            : $"{ByteSize.Format(total)} can be cleaned. Tick the types you accept.";
+            ? T("Nothing to clean: your PC is already tidy.")
+            : T("{0} can be cleaned. Tick the types you accept.", ByteSize.Format(total));
         RefreshSelection();
     }
 
@@ -327,7 +330,7 @@ public sealed class CleanupViewModel : ObservableObject
 
         if (SelectedRow?.Result.Category.Folders.FirstOrDefault(Directory.Exists) is not { } folder)
         {
-            Status = "This folder does not exist on this PC.";
+            Status = T("This folder does not exist on this PC.");
             return;
         }
 
@@ -342,7 +345,7 @@ public sealed class CleanupViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
-            Status = $"Could not open File Explorer: {ex.Message}";
+            Status = T("Could not open File Explorer: {0}", ex.Message);
         }
     }
 
@@ -353,34 +356,34 @@ public sealed class CleanupViewModel : ObservableObject
         var parts = new List<string>();
         if (bin is not null)
         {
-            parts.Add($"Recycle Bin: {bin.CleanText}, {bin.FilesText}. Deleted for good, on all drives.");
+            parts.Add(T("Recycle Bin: {0}, {1}. Deleted for good, on all drives.", bin.CleanText, bin.FilesText));
         }
 
         if (moved.Count > 0)
         {
-            parts.Add(string.Join("\n", moved.Select(r => $"{r.Title}: {r.CleanText}, {r.FilesText}")));
-            parts.Add("You can still restore these files. The space is freed when you empty the Recycle Bin.\nFiles in use are skipped.");
+            parts.Add(string.Join("\n", moved.Select(r => T("{0}: {1}, {2}", r.Title, r.CleanText, r.FilesText))));
+            parts.Add(T("You can still restore these files. The space is freed when you empty the Recycle Bin.\nFiles in use are skipped."));
         }
 
         var text = string.Join("\n\n", parts);
         return (bin, moved.Count) switch
         {
-            (null, _) => new CleanupQuestion("Move these files to the Recycle Bin?", text, "Move to Recycle Bin"),
-            (_, 0) => new CleanupQuestion("Empty the Recycle Bin?", text, "Empty for good"),
-            _ => new CleanupQuestion("Empty the Recycle Bin, then clean up?", text, "Empty and clean up"),
+            (null, _) => new CleanupQuestion(T("Move these files to the Recycle Bin?"), text, T("Move to Recycle Bin")),
+            (_, 0) => new CleanupQuestion(T("Empty the Recycle Bin?"), text, T("Empty for good")),
+            _ => new CleanupQuestion(T("Empty the Recycle Bin, then clean up?"), text, T("Empty and clean up")),
         };
     }
 
     private static string Describe(CleanupOutcome o)
     {
         var text = o.MovedFiles == 0
-            ? "Nothing was moved."
-            : $"{ByteSize.Format(o.MovedBytes)} moved to the Recycle Bin. Empty it to free the space.";
+            ? T("Nothing was moved.")
+            : T("{0} moved to the Recycle Bin. Empty it to free the space.", ByteSize.Format(o.MovedBytes));
         if (o.SkippedFiles > 0)
         {
-            text += string.Create(CultureInfo.InvariantCulture, $" {o.SkippedFiles:N0} file(s) skipped, in use or changed since the analysis.");
+            text += " " + T("{0} file(s) skipped, in use or changed since the analysis.", o.SkippedFiles.ToString("N0", Numbers));
         }
 
-        return o.Cancelled ? text + " Stopped before the end." : text;
+        return o.Cancelled ? text + " " + T("Stopped before the end.") : text;
     }
 }

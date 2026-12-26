@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.System;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Controls;
 
@@ -36,8 +37,8 @@ public sealed partial class SplitterBar : UserControl
         ManipulationMode = ManipulationModes.TranslateX;
         RenderTransform = _preview;
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeWestEast);
-        AutomationProperties.SetName(this, "Resize the tree and the map");
-        ToolTipService.SetToolTip(this, "Drag to resize (or Left / Right arrows)");
+        AutomationProperties.SetName(this, T("Resize the tree and the map"));
+        ToolTipService.SetToolTip(this, T("Drag to resize (or Left / Right arrows)"));
 
         ManipulationStarted += (_, _) =>
         {

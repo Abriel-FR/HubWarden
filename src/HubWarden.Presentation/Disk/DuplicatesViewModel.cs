@@ -7,6 +7,7 @@ using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -18,7 +19,7 @@ public sealed class DuplicateFileViewModel(DuplicateFile file, string? protectio
 
     public DateTime LastWriteUtc => file.LastWriteUtc;
 
-    public string ModifiedText => file.LastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    public string ModifiedText => FileDate(file.LastWriteUtc.ToLocalTime());
 
     /// <summary>Why this copy cannot be removed, or null.</summary>
     public string? Protection { get; } = protection;
@@ -39,7 +40,7 @@ public sealed class DuplicateGroupViewModel(DuplicateGroup group, IEnumerable<Du
 
     public ObservableCollection<DuplicateFileViewModel> Files { get; } = new(files);
 
-    public string Header => $"{Files.Count} copies of {ByteSize.Format(Size)} - {ByteSize.Format(Size * (Files.Count - 1))} to free";
+    public string Header => T("{0} copies of {1} - {2} to free", Files.Count, ByteSize.Format(Size), ByteSize.Format(Size * (Files.Count - 1)));
 }
 
 /// <summary>Duplicate files in a folder (story D-08). Copies go to the Recycle Bin only, one copy is always kept.</summary>
@@ -53,7 +54,7 @@ public sealed class DuplicatesViewModel : ObservableObject
     private double _progress;
     private bool _isIndeterminate;
     private bool _isBusy;
-    private string _status = "Choose a folder, then search.";
+    private string _status = T("Choose a folder, then search.");
 
     public DuplicatesViewModel(
         Func<string, long, IProgress<ScanProgress>?, CancellationToken, Task<IReadOnlyList<DuplicateGroup>>> find,
@@ -162,7 +163,7 @@ public sealed class DuplicatesViewModel : ObservableObject
         IsIndeterminate = true;
         Progress = 0;
         Groups.Clear();
-        Status = $"Searching {Folder}...";
+        Status = T("Searching {0}...", Folder);
         var progress = new Progress<ScanProgress>(p =>
         {
             IsIndeterminate = p.Percent < 0;
@@ -184,18 +185,18 @@ public sealed class DuplicatesViewModel : ObservableObject
             }
 
             Status = Groups.Count == 0
-                ? "No duplicates found."
-                : $"{Groups.Count} group(s) of duplicates, {ByteSize.Format(groups.Sum(g => g.WastedBytes))} could be freed. Select the copies to remove.";
+                ? T("No duplicates found.")
+                : T("{0} group(s) of duplicates, {1} could be freed. Select the copies to remove.", Groups.Count, ByteSize.Format(groups.Sum(g => g.WastedBytes)));
         }
         catch (OperationCanceledException)
         {
-            Status = "Search cancelled.";
+            Status = T("Search cancelled.");
         }
 #pragma warning disable CA1031 // Shown to the user.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            Status = $"Search failed: {ex.Message}";
+            Status = T("Search failed: {0}", ex.Message);
             AppLog.Current.Error("disk", "duplicate search failed", ex);
         }
         finally
@@ -218,7 +219,7 @@ public sealed class DuplicatesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
-            Status = $"Could not open File Explorer: {ex.Message}";
+            Status = T("Could not open File Explorer: {0}", ex.Message);
         }
     }
 
@@ -243,14 +244,14 @@ public sealed class DuplicatesViewModel : ObservableObject
 
         if (Groups.Any(g => g.Files.All(f => f.IsMarked)))
         {
-            Status = "Keep at least one copy in each group: unselect one file where all are selected.";
+            Status = T("Keep at least one copy in each group: unselect one file where all are selected.");
             return;
         }
 
         var marked = Groups.SelectMany(g => g.Files.Where(f => f.IsMarked).Select(f => (Group: g, File: f))).ToList();
         if (marked.Count == 0)
         {
-            Status = "Nothing selected.";
+            Status = T("Nothing selected.");
             return;
         }
 
@@ -297,6 +298,6 @@ public sealed class DuplicatesViewModel : ObservableObject
             Groups.Remove(g);
         }
 
-        Status = $"{moved} file(s) moved to the Recycle Bin ({ByteSize.Format(freed)})." + (failed > 0 ? $" {failed} not moved." : string.Empty);
+        Status = T("{0} file(s) moved to the Recycle Bin ({1}).", moved, ByteSize.Format(freed)) + (failed > 0 ? " " + T("{0} not moved.", failed) : string.Empty);
     }
 }

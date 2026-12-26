@@ -28,7 +28,7 @@ public sealed class DiskModule(TimeProvider clock) : IFeatureModule
         var findings = root.Children
             .Where(c => c.IsDirectory)
             .Take(10)
-            .Select(c => new ScanFinding(c.FullPath, $"{ByteSize.Format(c.Size)} - {c.FileCount:N0} files", Severity.Info))
+            .Select(c => new ScanFinding(c.FullPath, T("{0} - {1:N0} files", ByteSize.Format(c.Size), c.FileCount), Severity.Info))
             .ToList();
         return new ScanResult(Id, clock.GetUtcNow(), findings);
     }

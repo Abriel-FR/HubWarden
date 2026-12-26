@@ -1,6 +1,7 @@
 using System.Globalization;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -35,13 +36,13 @@ public sealed class DiskRowViewModel(DiskNode node, int depth, DiskColumns? colu
     /// <summary>Share of the parent folder, 0 to 100.</summary>
     public double Percent => Node.ShareOfParent * 100;
 
-    public string PercentText => Percent.ToString("0.0", CultureInfo.InvariantCulture) + " %";
+    public string PercentText => Percent.ToString("0.0", Numbers) + " %";
 
-    public string FilesText => Node.IsDirectory ? Node.FileCount.ToString("N0", CultureInfo.InvariantCulture) : string.Empty;
+    public string FilesText => Node.IsDirectory ? Node.FileCount.ToString("N0", Numbers) : string.Empty;
 
     public string ModifiedText => Node.IsVirtual || Node.LastWriteUtc == default
         ? string.Empty
-        : Node.LastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        : FileDate(Node.LastWriteUtc.ToLocalTime());
 
     public bool CanExpand => Node.HasChildren;
 

@@ -1,3 +1,5 @@
+using static HubWarden.Core.Localization.L10n;
+
 namespace HubWarden.Modules.Disk;
 
 public sealed record DriveSummary(string RootPath, string Label, string Format, long TotalBytes, long FreeBytes, bool IsFixed)
@@ -19,13 +21,13 @@ public sealed record DriveSummary(string RootPath, string Label, string Format, 
     public string UsedPercentText => $"{Math.Floor(UsedPercent).ToString("0", System.Globalization.CultureInfo.CurrentCulture)} %";
 
     /// <summary>Right side of the drive card, e.g. "82 % full" or "Removable · 19 % full".</summary>
-    public string StatusText => IsFixed ? $"{UsedPercentText} full" : $"Removable · {UsedPercentText} full";
+    public string StatusText => IsFixed ? T("{0} full", UsedPercentText) : T("Removable · {0} full", UsedPercentText);
 
     /// <summary>e.g. "356 GB / 476 GB".</summary>
     public string UsedText => $"{ByteSize.Format(UsedBytes)} / {ByteSize.Format(TotalBytes)}";
 
     /// <summary>e.g. "120 GB free of 476 GB".</summary>
-    public string FreeText => $"{ByteSize.Format(FreeBytes)} free of {ByteSize.Format(TotalBytes)}";
+    public string FreeText => T("{0} free of {1}", ByteSize.Format(FreeBytes), ByteSize.Format(TotalBytes));
 
     /// <summary>
     /// Fill thresholds agreed with the client: green below 75 %, yellow from 75 to 90 %,
@@ -40,7 +42,7 @@ public sealed record DriveSummary(string RootPath, string Label, string Format, 
 
     /// <summary>e.g. "C:\ System - 120 GB free of 476 GB".</summary>
     public string DisplayText =>
-        $"{RootPath} {Label} - {ByteSize.Format(FreeBytes)} free of {ByteSize.Format(TotalBytes)}".Replace("  ", " ", StringComparison.Ordinal);
+        T("{0} {1} - {2} free of {3}", RootPath, Label, ByteSize.Format(FreeBytes), ByteSize.Format(TotalBytes)).Replace("  ", " ", StringComparison.Ordinal);
 }
 
 public static class DriveCatalog

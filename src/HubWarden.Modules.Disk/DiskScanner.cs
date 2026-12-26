@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Enumeration;
 using HubWarden.Core.Modules;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Disk;
 
@@ -26,7 +27,7 @@ public static class DiskScanner
     };
 
     /// <summary>Label of the synthetic entry for space the scan could not see.</summary>
-    public const string UnreadableLabel = "Unreadable without admin rights or reserved by Windows";
+    public static string UnreadableLabel => T("Unreadable without admin rights or reserved by Windows");
 
     /// <summary>Scans <paramref name="root"/> on a background thread and returns its size tree.</summary>
     /// <param name="root">Drive root (e.g. "C:\") or folder to scan.</param>
@@ -37,7 +38,7 @@ public static class DiskScanner
         var fullRoot = Path.GetFullPath(root);
         if (!Directory.Exists(fullRoot))
         {
-            throw new DirectoryNotFoundException($"Folder not found: {fullRoot}");
+            throw new DirectoryNotFoundException(T("Folder not found: {0}", fullRoot));
         }
 
         return Task.Run(() => Scan(fullRoot, expectedBytes, progress, cancellationToken), cancellationToken);
@@ -54,7 +55,7 @@ public static class DiskScanner
             AddUnreadable(rootNode, expected - rootNode.Size);
         }
 
-        progress?.Report(new ScanProgress(100, $"{state.Files:N0} files, {ByteSize.Format(rootNode.Size)}."));
+        progress?.Report(new ScanProgress(100, T("{0:N0} files, {1}.", state.Files, ByteSize.Format(rootNode.Size))));
         return rootNode;
     }
 
@@ -163,7 +164,7 @@ public static class DiskScanner
             }
 
             var percent = expectedBytes is > 0 ? Math.Min(99, 100.0 * bytes / expectedBytes.Value) : -1;
-            progress.Report(new ScanProgress(percent, $"{files:N0} files, {ByteSize.Format(bytes)} - {folder}"));
+            progress.Report(new ScanProgress(percent, T("{0:N0} files, {1} - {2}", files, ByteSize.Format(bytes), folder)));
         }
     }
 }

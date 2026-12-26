@@ -1,3 +1,5 @@
+using static HubWarden.Core.Localization.L10n;
+
 namespace HubWarden.Modules.Disk;
 
 /// <summary>
@@ -54,31 +56,31 @@ public sealed class ProtectedPaths
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return "Unknown item.";
+            return T("Unknown item.");
         }
 
         var p = Normalize(path);
         var segments = p.Split('\\');
         if (segments.Length <= 1)
         {
-            return "A whole drive cannot be deleted.";
+            return T("A whole drive cannot be deleted.");
         }
 
         if (segments.Length == 2 && RootFiles.Contains(segments[1]))
         {
-            return "Windows system file.";
+            return T("Windows system file.");
         }
 
         if (RootFolders.Contains(segments[1]))
         {
-            return "Windows or program folder: protected.";
+            return T("Windows or program folder: protected.");
         }
 
         foreach (var tree in _protectedTrees)
         {
             if (p.Equals(tree, StringComparison.OrdinalIgnoreCase) || p.StartsWith(tree + "\\", StringComparison.OrdinalIgnoreCase))
             {
-                return "Windows or program folder: protected.";
+                return T("Windows or program folder: protected.");
             }
         }
 
@@ -86,7 +88,7 @@ public sealed class ProtectedPaths
         {
             if (p.Equals(exact, StringComparison.OrdinalIgnoreCase))
             {
-                return "Your user folder or a parent of it: protected.";
+                return T("Your user folder or a parent of it: protected.");
             }
         }
 

@@ -8,6 +8,7 @@ using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -22,7 +23,7 @@ public sealed class DiskViewModel : ObservableObject
     private IReadOnlyList<FileTypeShare> _typeBreakdown = [];
     private double _progress;
     private bool _isIndeterminate;
-    private string _status = "Choose a drive or a folder, then scan.";
+    private string _status = T("Choose a drive or a folder, then scan.");
     private bool _hasError;
     private bool _isScanning;
     private DiskSortColumn _sortColumn = DiskSortColumn.Size;
@@ -76,7 +77,7 @@ public sealed class DiskViewModel : ObservableObject
         RefreshDrives();
     }
 
-    public string Title { get; } = "Disk usage";
+    public string Title { get; } = T("Disk usage");
 
     public string Description { get; } = string.Empty;
 
@@ -160,7 +161,7 @@ public sealed class DiskViewModel : ObservableObject
     public string? ProtectionReason(DiskRowViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return row.Node.IsVirtual ? "This line is not a real file." : _protected.Reason(row.FullPath);
+        return row.Node.IsVirtual ? T("This line is not a real file.") : _protected.Reason(row.FullPath);
     }
 
     public DiskRowViewModel? SelectedRow
@@ -217,8 +218,8 @@ public sealed class DiskViewModel : ObservableObject
     public string ScanLabel =>
         Root is { } root && ScanTarget is { } target
         && string.Equals(Path.TrimEndingDirectorySeparator(root.FullPath), Path.TrimEndingDirectorySeparator(target), StringComparison.OrdinalIgnoreCase)
-            ? "Rescan"
-            : "Scan";
+            ? T("Rescan")
+            : T("Scan");
 
     public double Progress
     {
@@ -324,12 +325,12 @@ public sealed class DiskViewModel : ObservableObject
             var culture = CultureInfo.CurrentCulture;
             var lines = await DiskCsvExport.WriteAsync(root, writer, culture.TextInfo.ListSeparator, culture, cancellationToken).ConfigureAwait(true);
             HasError = false;
-            Status = $"Exported {lines.ToString("N0", culture)} lines to {path}";
+            Status = T("Exported {0} lines to {1}", lines.ToString("N0", culture), path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             HasError = true;
-            Status = $"Could not save the CSV file: {ex.Message}";
+            Status = T("Could not save the CSV file: {0}", ex.Message);
         }
     }
 
@@ -338,9 +339,15 @@ public sealed class DiskViewModel : ObservableObject
     /// <summary>Label of a file family, shared by the treemap legend and the type breakdown.</summary>
     public static string FamilyLabel(FileFamily family) => family switch
     {
-        FileFamily.DiskImage => "Disk image",
-        FileFamily.System => "App/game data",
-        _ => family.ToString(),
+        FileFamily.DiskImage => T("Disk image"),
+        FileFamily.System => T("App/game data"),
+        FileFamily.Video => T("Video"),
+        FileFamily.Image => T("Image"),
+        FileFamily.Audio => T("Audio"),
+        FileFamily.Archive => T("Archive"),
+        FileFamily.Document => T("Document"),
+        FileFamily.Program => T("Program"),
+        _ => T("Other"),
     };
 
     private void RefreshDrives()
@@ -399,7 +406,7 @@ public sealed class DiskViewModel : ObservableObject
         HasError = false;
         IsIndeterminate = expected is null;
         Progress = 0;
-        Status = $"Scanning {target}...";
+        Status = T("Scanning {0}...", target);
         Root = null;
         _expanded.Clear();
         Rows.Clear();
@@ -426,11 +433,11 @@ public sealed class DiskViewModel : ObservableObject
             }
 
             timing.Details = string.Create(CultureInfo.InvariantCulture, $"files={Root.FileCount} bytes={Root.Size}");
-            Status = $"{target}: {ByteSize.Format(Root.Size)} in {Root.FileCount:N0} files, scanned in {(DateTime.UtcNow - started).TotalSeconds:0} s.";
+            Status = T("{0}: {1} in {2:N0} files, scanned in {3:0} s.", target, ByteSize.Format(Root.Size), Root.FileCount, (DateTime.UtcNow - started).TotalSeconds);
         }
         catch (OperationCanceledException)
         {
-            Status = "Scan cancelled.";
+            Status = T("Scan cancelled.");
             timing.Details = "cancelled";
         }
 #pragma warning disable CA1031 // Shown to the user instead of crashing the app.
@@ -438,7 +445,7 @@ public sealed class DiskViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             HasError = true;
-            Status = $"Scan failed: {ex.Message}";
+            Status = T("Scan failed: {0}", ex.Message);
             timing.Failed = true;
             AppLog.Current.Error("disk", "scan failed", ex);
         }
@@ -563,7 +570,7 @@ public sealed class DiskViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
-            Status = $"Could not open File Explorer: {ex.Message}";
+            Status = T("Could not open File Explorer: {0}", ex.Message);
         }
     }
 

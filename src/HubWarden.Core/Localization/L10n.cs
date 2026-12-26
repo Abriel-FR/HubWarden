@@ -15,6 +15,12 @@ public static class L10n
     /// <summary>Two-letter code of the language in use ("en" or "fr").</summary>
     public static string Language { get; private set; } = "en";
 
+    /// <summary>Format of sizes and percentages: "1.5 GB" in English, the Windows format in French ("1,5 Go").</summary>
+    public static CultureInfo Numbers => Language == "en" ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture;
+
+    /// <summary>A file date: "2026-12-26 18:05", or the usual order of the language.</summary>
+    public static string FileDate(DateTime local) => T("{0:yyyy-MM-dd HH:mm}", local);
+
     /// <summary>Sets the language of every text read from now on.</summary>
     public static void Use(string language, IReadOnlyDictionary<string, string> texts)
     {

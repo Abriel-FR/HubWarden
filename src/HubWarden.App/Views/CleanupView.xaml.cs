@@ -1,5 +1,6 @@
 using HubWarden.Presentation.Disk;
 using Microsoft.UI.Xaml.Controls;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -45,7 +46,7 @@ public sealed partial class CleanupView : UserControl
             Title = question.Title,
             Content = question.Text,
             PrimaryButtonText = question.Yes,
-            CloseButtonText = "Cancel",
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using HubWarden.Core.Health;
 using HubWarden.Modules.Disk;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -30,9 +31,9 @@ public sealed class DriveCardViewModel(DriveSummary drive) : ObservableObject
     public string HealthLine => Health is { } h ? DriveHealthText.Line(h) : string.Empty;
 
     /// <summary>Read by screen readers on the health button.</summary>
-    public string HealthName => $"Health of {Drive.Name}: {HealthLine}. Show details";
+    public string HealthName => T("Health of {0}: {1}. Show details", Drive.Name, HealthLine);
 
-    public string HealthTitle => $"Drive health · {Drive.RootPath.TrimEnd('\\')}";
+    public string HealthTitle => T("Drive health · {0}", Drive.RootPath.TrimEnd('\\'));
 
     public string HealthLabel => Health is { } h ? DriveHealthText.Label(h.State) : string.Empty;
 

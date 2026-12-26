@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Disk.Cleanup;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Disk;
 
@@ -26,10 +27,10 @@ public sealed class CleanupRowViewModel : ObservableObject
         _isSelected = isSelected;
         _changed = changed;
         Size = result.Size;
-        SizeText = Size == 0 ? "Nothing" : ByteSize.Format(Size);
+        SizeText = Size == 0 ? T("Nothing") : ByteSize.Format(Size);
         CleanText = ByteSize.Format(Size);
         KeptText = ByteSize.Format(result.KeptBytes);
-        FilesText = string.Create(CultureInfo.InvariantCulture, $"{result.FileCount:N0} {(IsRecycleBin ? "item(s)" : "file(s)")}");
+        FilesText = IsRecycleBin ? T("{0} item(s)", Count(result.FileCount)) : T("{0} file(s)", Count(result.FileCount));
         FoldersText = string.Join(Environment.NewLine, result.Category.Folders);
         Largest = [.. result.Items.Take(LargestCount).Select(i => new CleanupItemRow(Path.GetFileName(i.Path), Age(nowUtc - i.LastChangedUtc), ByteSize.Format(i.Size)))];
     }
@@ -76,10 +77,12 @@ public sealed class CleanupRowViewModel : ObservableObject
         }
     }
 
+    private static string Count(long files) => files.ToString("N0", Numbers);
+
     private static string Age(TimeSpan age) => age.TotalDays switch
     {
-        < 1 => "today",
-        < 2 => "1 day",
-        _ => string.Create(CultureInfo.InvariantCulture, $"{(int)age.TotalDays} days"),
+        < 1 => T("today"),
+        < 2 => T("1 day"),
+        _ => T("{0} days", (int)age.TotalDays),
     };
 }
