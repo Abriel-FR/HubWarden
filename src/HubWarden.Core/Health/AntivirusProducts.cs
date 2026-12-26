@@ -1,3 +1,5 @@
+using static HubWarden.Core.Localization.L10n;
+
 namespace HubWarden.Core.Health;
 
 /// <summary>Antivirus state from Windows Security Center's product list (WMI root\\SecurityCenter2, AntiVirusProduct).</summary>
@@ -22,20 +24,20 @@ public static class AntivirusProducts
         {
             var current = on.FirstOrDefault(p => !Outdated(p.State));
             return current.Name is not null
-                ? new SecurityCheck("antivirus", "Antivirus", SecurityState.Good, current.Name)
-                : new SecurityCheck("antivirus", "Antivirus", SecurityState.Warning, $"{on[0].Name}: definitions out of date");
+                ? new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Good, current.Name)
+                : new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Warning, T("{0}: definitions out of date", on[0].Name));
         }
 
         var snoozed = products.FirstOrDefault(p => RealTime(p.State) == 2);
         if (snoozed.Name is not null)
         {
-            return new SecurityCheck("antivirus", "Antivirus", SecurityState.Warning, $"{snoozed.Name}: paused");
+            return new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Warning, T("{0}: paused", snoozed.Name));
         }
 
         var name = products[0].Name;
         return RealTime(products[0].State) == 3
-            ? new SecurityCheck("antivirus", "Antivirus", SecurityState.Off, $"{name}: subscription expired")
-            : new SecurityCheck("antivirus", "Antivirus", SecurityState.Off, $"{name}: real-time protection is off");
+            ? new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Off, T("{0}: subscription expired", name))
+            : new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Off, T("{0}: real-time protection is off", name));
     }
 
 }

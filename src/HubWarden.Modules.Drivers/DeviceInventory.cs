@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Drivers;
 
@@ -40,7 +41,7 @@ internal static unsafe partial class DeviceInventory
         var set = SetupDiGetClassDevsW(null, null, 0, DigcfPresent | DigcfAllClasses);
         if (set == -1)
         {
-            throw new InvalidOperationException($"Windows could not list the devices (error {Marshal.GetLastPInvokeError()}).");
+            throw new InvalidOperationException(T("Windows could not list the devices (error {0}).", Marshal.GetLastPInvokeError()));
         }
 
         try
@@ -83,7 +84,7 @@ internal static unsafe partial class DeviceInventory
 
         return new InstalledDriver(
             InstanceId: String(set, data, InstanceId),
-            DeviceName: name.Length > 0 ? name : "Unknown device",
+            DeviceName: name.Length > 0 ? name : T("Unknown device"),
             Category: string.Empty,
             Provider: String(set, data, DriverProvider),
             Manufacturer: String(set, data, Manufacturer),
@@ -146,7 +147,7 @@ internal static unsafe partial class DeviceInventory
         uint required = 0;
         name = SetupDiGetClassDescriptionW(&classGuid, buffer, 256, &required)
             ? new string(buffer).Trim()
-            : "Other devices";
+            : T("Other devices");
         cache[classGuid] = name;
         return name;
     }

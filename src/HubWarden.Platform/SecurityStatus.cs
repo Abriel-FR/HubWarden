@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using HubWarden.Core.Health;
 using Microsoft.Win32;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Platform;
 
@@ -21,9 +22,9 @@ internal static partial class SecurityStatus
 
     public static IReadOnlyList<SecurityCheck> Read() =>
     [
-        FromProductList() ?? WithDefenderFallback(FromCenter("antivirus", "Antivirus", Antivirus, "On", "Off or out of date", "Snoozed")),
-        FromCenter("firewall", "Firewall", Firewall, "On", "Off", "Snoozed"),
-        FromCenter("updates", "Automatic updates", AutoUpdate, "On", "Turned off", "Paused"),
+        FromProductList() ?? WithDefenderFallback(FromCenter("antivirus", T("Antivirus"), Antivirus, T("On"), T("Off or out of date"), T("Snoozed"))),
+        FromCenter("firewall", T("Firewall"), Firewall, T("On"), T("Off"), T("Snoozed")),
+        FromCenter("updates", T("Automatic updates"), AutoUpdate, T("On"), T("Turned off"), T("Paused")),
         SecureBoot(),
         Uac(),
     ];
@@ -34,7 +35,7 @@ internal static partial class SecurityStatus
         {
             if (WscGetSecurityProviderHealth(provider, out var health) != 0)
             {
-                return new SecurityCheck(id, name, SecurityState.Unknown, "Not reported by Windows");
+                return new SecurityCheck(id, name, SecurityState.Unknown, T("Not reported by Windows"));
             }
 
             return health switch
@@ -42,13 +43,13 @@ internal static partial class SecurityStatus
                 HealthGood => new SecurityCheck(id, name, SecurityState.Good, good),
                 HealthPoor => new SecurityCheck(id, name, SecurityState.Off, poor),
                 HealthSnooze => new SecurityCheck(id, name, SecurityState.Warning, snoozed),
-                HealthNotMonitored => new SecurityCheck(id, name, SecurityState.Unknown, "Not monitored"),
-                _ => new SecurityCheck(id, name, SecurityState.Unknown, "Not reported by Windows"),
+                HealthNotMonitored => new SecurityCheck(id, name, SecurityState.Unknown, T("Not monitored")),
+                _ => new SecurityCheck(id, name, SecurityState.Unknown, T("Not reported by Windows")),
             };
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
-            return new SecurityCheck(id, name, SecurityState.Unknown, "Not reported by Windows");
+            return new SecurityCheck(id, name, SecurityState.Unknown, T("Not reported by Windows"));
         }
     }
 
@@ -104,7 +105,7 @@ internal static partial class SecurityStatus
         }
 
         return realTimeOff
-            ? new SecurityCheck(check.Id, check.Name, SecurityState.Off, "Microsoft Defender real-time protection is off")
+            ? new SecurityCheck(check.Id, check.Name, SecurityState.Off, T("Microsoft Defender real-time protection is off"))
             : new SecurityCheck(check.Id, check.Name, SecurityState.Good, "Microsoft Defender");
     }
 
@@ -125,9 +126,9 @@ internal static partial class SecurityStatus
     private static SecurityCheck SecureBoot() =>
         ReadDword(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled") switch
         {
-            1 => new SecurityCheck("secureboot", "Secure Boot", SecurityState.Good, "On"),
-            0 => new SecurityCheck("secureboot", "Secure Boot", SecurityState.Warning, "Off: can be turned on in the PC's UEFI settings"),
-            _ => new SecurityCheck("secureboot", "Secure Boot", SecurityState.Unknown, "Not supported or not reported"),
+            1 => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Good, T("On")),
+            0 => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Warning, T("Off: can be turned on in the PC's UEFI settings")),
+            _ => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Unknown, T("Not supported or not reported")),
         };
 
     private static SecurityCheck Uac()
@@ -135,10 +136,10 @@ internal static partial class SecurityStatus
         const string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         return (ReadDword(key, "EnableLUA"), ReadDword(key, "ConsentPromptBehaviorAdmin")) switch
         {
-            (0, _) => new SecurityCheck("uac", "User Account Control", SecurityState.Off, "Off: every program runs with full rights"),
-            (_, 0) => new SecurityCheck("uac", "User Account Control", SecurityState.Warning, "Never asks: admin rights are given silently"),
-            (1, _) => new SecurityCheck("uac", "User Account Control", SecurityState.Good, "On"),
-            _ => new SecurityCheck("uac", "User Account Control", SecurityState.Unknown, "Not reported"),
+            (0, _) => new SecurityCheck("uac", T("User Account Control"), SecurityState.Off, T("Off: every program runs with full rights")),
+            (_, 0) => new SecurityCheck("uac", T("User Account Control"), SecurityState.Warning, T("Never asks: admin rights are given silently")),
+            (1, _) => new SecurityCheck("uac", T("User Account Control"), SecurityState.Good, T("On")),
+            _ => new SecurityCheck("uac", T("User Account Control"), SecurityState.Unknown, T("Not reported")),
         };
     }
 

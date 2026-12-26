@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Modules.Drivers;
 
@@ -113,11 +114,11 @@ public static partial class WindowsUpdateClient
         return error.HResult switch
         {
             unchecked((int)0x8024402C) or unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x80072EE2) or unchecked((int)0x8024401B)
-                => "Windows Update could not be reached. Check the internet connection, then try again.",
-            unchecked((int)0x8024001E) => "Windows is shutting down or restarting the update service. Try again in a minute.",
-            unchecked((int)0x80240032) => "Internal error: the search request was rejected by Windows Update.",
-            unchecked((int)0x80070422) => "The Windows Update service is turned off on this PC.",
-            _ => $"Windows Update did not answer (code 0x{error.HResult:X8}).",
+                => T("Windows Update could not be reached. Check the internet connection, then try again."),
+            unchecked((int)0x8024001E) => T("Windows is shutting down or restarting the update service. Try again in a minute."),
+            unchecked((int)0x80240032) => T("Internal error: the search request was rejected by Windows Update."),
+            unchecked((int)0x80070422) => T("The Windows Update service is turned off on this PC."),
+            _ => T("Windows Update did not answer (code 0x{0:X8}).", error.HResult),
         };
     }
 

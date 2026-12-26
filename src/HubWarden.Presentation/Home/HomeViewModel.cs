@@ -5,6 +5,7 @@ using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Home;
 
@@ -83,9 +84,9 @@ public sealed class HomeViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(actions);
         return actions.Count == 0
             ? string.Empty
-            : $"HubWarden was stopped during: {string.Join(", ", actions)}. "
-              + "If it closed suddenly or HubWarden.exe disappeared, your antivirus may have quarantined it by mistake: "
-              + "restore it from the antivirus quarantine and add an exception. Check that the action finished, and see Settings > Logs for details.";
+            : T(
+                "HubWarden was stopped during: {0}. If it closed suddenly or HubWarden.exe disappeared, your antivirus may have quarantined it by mistake: restore it from the antivirus quarantine and add an exception. Check that the action finished, and see Settings > Logs for details.",
+                string.Join(", ", actions));
     }
 
     /// <summary>Runs every local check again (about a minute because of the disk).</summary>
@@ -137,7 +138,7 @@ public sealed class HomeViewModel : ObservableObject
                 parts.Add(_machine.OperatingSystem);
             }
 
-            parts.Add(LastCheck is { } last ? $"Last check {Ago(last)}" : "Not checked yet");
+            parts.Add(LastCheck is { } last ? T("Last check {0}", Ago(last)) : T("Not checked yet"));
             return string.Join(" · ", parts);
         }
     }
@@ -153,7 +154,7 @@ public sealed class HomeViewModel : ObservableObject
             var parts = new List<string>();
             if (_load.CpuPercent is { } cpu)
             {
-                parts.Add($"Load {cpu:0} %");
+                parts.Add(T("Load {0:0} %", cpu));
             }
 
             if (_machine is { CpuMhz: > 0 } m)
@@ -174,7 +175,7 @@ public sealed class HomeViewModel : ObservableObject
 
     public double GpuPercent => _load.GpuPercent ?? 0;
 
-    public string GraphicsMemory => _machine is { GraphicsMemoryBytes: > 0 } m ? $"{Math.Round(m.GraphicsMemoryBytes / 1073741824.0):0} GB" : string.Empty;
+    public string GraphicsMemory => _machine is { GraphicsMemoryBytes: > 0 } m ? T("{0:0} GB", Math.Round(m.GraphicsMemoryBytes / 1073741824.0)) : string.Empty;
 
     /// <summary>Called every few seconds while the home page is visible (never in the background).</summary>
     public LiveLoad ReadLoad() => _system.ReadLoad();
@@ -199,35 +200,35 @@ public sealed class HomeViewModel : ObservableObject
             var parts = new List<string>();
             if (_load.GpuPercent is { } gpu)
             {
-                parts.Add($"Load {gpu:0} %");
+                parts.Add(T("Load {0:0} %", gpu));
             }
 
             if (GraphicsMemory.Length > 0)
             {
-                parts.Add($"{GraphicsMemory} VRAM");
+                parts.Add(T("{0} VRAM", GraphicsMemory));
             }
 
             if (parts.Count == 0 && _machine?.GraphicsDriver is { Length: > 0 } driver)
             {
-                parts.Add($"Driver {driver}");
+                parts.Add(T("Driver {0}", driver));
             }
 
             return string.Join(" · ", parts);
         }
     }
 
-    public string GraphicsTooltip => _machine?.GraphicsDriver is { Length: > 0 } driver ? $"{GraphicsFull} · driver {driver}" : GraphicsFull;
+    public string GraphicsTooltip => _machine?.GraphicsDriver is { Length: > 0 } driver ? T("{0} · driver {1}", GraphicsFull, driver) : GraphicsFull;
 
-    public string Memory => _machine is null ? "…" : $"{Math.Round(_machine.MemoryBytes / 1073741824.0):0} GB";
+    public string Memory => _machine is null ? "…" : T("{0:0} GB", Math.Round(_machine.MemoryBytes / 1073741824.0));
 
     public double MemoryPercent => _machine is { MemoryBytes: > 0, MemoryInUseBytes: > 0 } m ? 100.0 * m.MemoryInUseBytes / m.MemoryBytes : 0;
 
-    public string MemoryDetail => _machine is { MemoryInUseBytes: > 0 } m ? $"{m.MemoryInUseBytes / 1073741824.0:0.0} GB in use" : string.Empty;
+    public string MemoryDetail => _machine is { MemoryInUseBytes: > 0 } m ? T("{0:0.0} GB in use", m.MemoryInUseBytes / 1073741824.0) : string.Empty;
 
     public string DisksTitle => _machine is null ? "…"
-        : $"{_machine.Disks.Count} {(_machine.Disks.Count == 1 ? "drive" : "drives")} · {ByteSize.Format(_machine.Disks.Sum(d => d.TotalBytes))}";
+        : N(_machine.Disks.Count, "{0} drive · {1}", "{0} drives · {1}", ByteSize.Format(_machine.Disks.Sum(d => d.TotalBytes)));
 
-    public string DisksDetail => SystemDisk is { } d ? $"{d.Root.TrimEnd('\\')} {d.UsedRatio:P0} full" : string.Empty;
+    public string DisksDetail => SystemDisk is { } d ? T("{0} {1:P0} full", d.Root.TrimEnd('\\'), d.UsedRatio) : string.Empty;
 
     public double SystemDiskPercent => SystemDisk is { } d ? d.UsedRatio * 100 : 0;
 
@@ -301,13 +302,13 @@ public sealed class HomeViewModel : ObservableObject
 
     public string DiskRoot => Snapshot.Disk?.Root.TrimEnd('\\') ?? "C:";
 
-    public string DiskUsedLabel => $"{DiskRoot} used";
+    public string DiskUsedLabel => T("{0} used", DiskRoot);
 
     /// <summary>A drive in trouble comes first, then a full one.</summary>
-    public string DiskState => DrivesWorst == DriveHealthState.Critical ? "Back up now"
-        : Snapshot.Disk?.UsedRatio >= 0.9 ? "Almost full"
-        : DrivesWorst == DriveHealthState.Watch ? "Worth watching"
-        : Snapshot.Disk is null ? "Not checked yet"
+    public string DiskState => DrivesWorst == DriveHealthState.Critical ? T("Back up now")
+        : Snapshot.Disk?.UsedRatio >= 0.9 ? T("Almost full")
+        : DrivesWorst == DriveHealthState.Watch ? T("Worth watching")
+        : Snapshot.Disk is null ? T("Not checked yet")
         : "OK";
 
     public string DiskKind => DrivesWorst == DriveHealthState.Critical ? "Critical"
@@ -315,14 +316,14 @@ public sealed class HomeViewModel : ObservableObject
         : Snapshot.Disk is null ? "Neutral"
         : "Good";
 
-    /// <summary>"Healthy" when every drive that answers is fine; otherwise the letter and state of the worst one.</summary>
+    /// <summary>T("Healthy") when every drive that answers is fine; otherwise the letter and state of the worst one.</summary>
     public string DriveHealthValue => Snapshot.Drives?.Drives.MaxBy(d => d.State) switch
     {
         null => "–",
-        { State: DriveHealthState.NotReported } => "Not reported",
-        { State: DriveHealthState.Healthy } => "Healthy",
-        { State: DriveHealthState.Critical } d => $"{d.Root.TrimEnd('\\')} serious problem",
-        { } d => $"{d.Root.TrimEnd('\\')} worth watching",
+        { State: DriveHealthState.NotReported } => T("Not reported"),
+        { State: DriveHealthState.Healthy } => T("Healthy"),
+        { State: DriveHealthState.Critical } d => T("{0} serious problem", d.Root.TrimEnd('\\')),
+        { } d => T("{0} worth watching", d.Root.TrimEnd('\\')),
     };
 
     /// <summary>One line per drive, e.g. "C: Healthy · 41 °C".</summary>
@@ -349,7 +350,7 @@ public sealed class HomeViewModel : ObservableObject
 
     public string DriverOld => Snapshot.Drivers?.Old.ToString(CultureInfo.CurrentCulture) ?? "–";
 
-    public string DriverState => Snapshot.Drivers is null ? "Not checked yet" : Snapshot.Drivers.Problems > 0 ? "Device problem" : "OK";
+    public string DriverState => Snapshot.Drivers is null ? T("Not checked yet") : Snapshot.Drivers.Problems > 0 ? T("Device problem") : "OK";
 
     public string DriverKind => Snapshot.Drivers is null ? "Neutral" : Snapshot.Drivers.Problems > 0 ? "Warning" : "Good";
 
@@ -365,11 +366,11 @@ public sealed class HomeViewModel : ObservableObject
 
     public string VulnerabilityState => Snapshot.Vulnerabilities switch
     {
-        null => "Not checked yet",
-        { DatabaseDate: null } => "Database not downloaded",
-        { Exploited: > 0 } => "Actively exploited flaw",
-        { Programs: > 0 } => "Updates needed",
-        _ => "No known flaw",
+        null => T("Not checked yet"),
+        { DatabaseDate: null } => T("Database not downloaded"),
+        { Exploited: > 0 } => T("Actively exploited flaw"),
+        { Programs: > 0 } => T("Updates needed"),
+        _ => T("No known flaw"),
     };
 
     public string VulnerabilityKind => Snapshot.Vulnerabilities switch
@@ -386,14 +387,14 @@ public sealed class HomeViewModel : ObservableObject
 
     public string FlawsEmptyText => Snapshot.Vulnerabilities switch
     {
-        null => "Refresh to compare your programs with the vulnerability database.",
-        { DatabaseDate: null } => "Download the vulnerability database once from the Vulnerabilities tab: only public data is downloaded.",
-        _ => "No known flaw in your programs. Well done.",
+        null => T("Refresh to compare your programs with the vulnerability database."),
+        { DatabaseDate: null } => T("Download the vulnerability database once from the Vulnerabilities tab: only public data is downloaded."),
+        _ => T("No known flaw in your programs. Well done."),
     };
 
     public string FlawsSource => Snapshot.Vulnerabilities?.DatabaseDate is { } date
-        ? $"NVD and CISA KEV · database of {date.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)}"
-        : "NVD and CISA KEV";
+        ? T("NVD and CISA KEV · database of {0:d}", date.ToLocalTime())
+        : T("NVD and CISA KEV");
 
     // ---- Registry card ----
 
@@ -403,10 +404,10 @@ public sealed class HomeViewModel : ObservableObject
 
     public string RegistryState => Snapshot.Registry switch
     {
-        null => "Not checked yet",
-        { Hijackable: > 0 } or { ToCheck: > 0 } => "To review",
-        { Safe: > 0 } => "Leftovers to clean",
-        _ => "Clean",
+        null => T("Not checked yet"),
+        { Hijackable: > 0 } or { ToCheck: > 0 } => T("To review"),
+        { Safe: > 0 } => T("Leftovers to clean"),
+        _ => T("Clean"),
     };
 
     public string RegistryKind => Snapshot.Registry switch
@@ -430,7 +431,7 @@ public sealed class HomeViewModel : ObservableObject
 
     public string ScoreText => HasScore ? Health.Score.ToString(CultureInfo.CurrentCulture) : "–";
 
-    public string ScoreLabel => HasScore ? Health.Label : "Not checked yet";
+    public string ScoreLabel => HasScore ? Health.Label : T("Not checked yet");
 
     public string ScoreKind => HasScore ? Health.Kind : "Neutral";
 
@@ -448,15 +449,15 @@ public sealed class HomeViewModel : ObservableObject
         {
             if (!HasScore)
             {
-                return "Refresh to get your score.";
+                return T("Refresh to get your score.");
             }
 
             var top = TopActions;
             var text = top.Count == 0
-                ? "Nothing to fix right now."
-                : $"{(top.Count == 1 ? "1 action" : $"{top.Count} actions")} would bring you to {Math.Min(100, Health.Score + top.Sum(a => a.Points))}.";
+                ? T("Nothing to fix right now.")
+                : N(top.Count, "{0} action would bring you to {1}.", "{0} actions would bring you to {1}.", Math.Min(100, Health.Score + top.Sum(a => a.Points)));
             return Health.Stale.Count > 0
-                ? $"{text} Some results are over {HealthScore.StaleAfter.TotalDays:0} days old: refresh to count them."
+                ? text + " " + T("Some results are over {0:0} days old: refresh to count them.", HealthScore.StaleAfter.TotalDays)
                 : text;
         }
     }
@@ -521,32 +522,32 @@ public sealed class HomeViewModel : ObservableObject
         var snapshot = Snapshot;
         try
         {
-            Status = "Checking Windows protections...";
+            Status = T("Checking Windows protections...");
             snapshot = snapshot with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? snapshot.Security };
             Snapshot = snapshot;
 
-            Status = "Asking the drives for their health...";
+            Status = T("Asking the drives for their health...");
             snapshot = snapshot with { Drives = await ReadDrivesAsync().ConfigureAwait(true) ?? snapshot.Drives };
             Snapshot = snapshot;
 
-            Status = "Checking drivers...";
+            Status = T("Checking drivers...");
             snapshot = snapshot with { Drivers = await Try("drivers", () => _checks.Drivers(cancellationToken), snapshot.Drivers).ConfigureAwait(true) };
             Snapshot = snapshot;
 
-            Status = "Checking the registry...";
+            Status = T("Checking the registry...");
             snapshot = snapshot with { Registry = await Try("registry", () => _checks.Registry(cancellationToken), snapshot.Registry).ConfigureAwait(true) };
             Snapshot = snapshot;
 
-            Status = "Comparing your programs with the vulnerability database...";
+            Status = T("Comparing your programs with the vulnerability database...");
             snapshot = snapshot with { Vulnerabilities = await Try("cve", () => _checks.Vulnerabilities(cancellationToken), snapshot.Vulnerabilities).ConfigureAwait(true) };
             Snapshot = snapshot;
 
-            Status = "Measuring the largest folders (about a minute)...";
+            Status = T("Measuring the largest folders (about a minute)...");
             var progress = new Progress<ScanProgress>(p =>
             {
                 if (IsRefreshing)
                 {
-                    Status = $"Measuring the largest folders: {p.Percent:0}%";
+                    Status = T("Measuring the largest folders: {0:0}%", p.Percent);
                 }
             });
             snapshot = snapshot with { Disk = await Try("disk", () => _checks.Disk(progress, cancellationToken), snapshot.Disk).ConfigureAwait(true) };
@@ -644,11 +645,11 @@ public sealed class HomeViewModel : ObservableObject
     private string Ago(DateTimeOffset when)
     {
         var span = _clock.GetUtcNow() - when;
-        return span.TotalMinutes < 1 ? "just now"
-            : span.TotalHours < 1 ? $"{(int)span.TotalMinutes} min ago"
-            : span.TotalDays < 1 ? $"today {when.ToLocalTime():HH:mm}"
-            : span.TotalDays < 2 ? "yesterday"
-            : $"{(int)span.TotalDays} days ago";
+        return span.TotalMinutes < 1 ? T("just now")
+            : span.TotalHours < 1 ? T("{0} min ago", (int)span.TotalMinutes)
+            : span.TotalDays < 1 ? T("today {0:HH:mm}", when.ToLocalTime())
+            : span.TotalDays < 2 ? T("yesterday")
+            : T("{0} days ago", (int)span.TotalDays);
     }
 }
 
@@ -674,7 +675,7 @@ public sealed record FlawRow(FlawItem Flaw)
 
     public string Summary => Flaw.Summary;
 
-    public string Severity => Flaw.Exploited ? "Exploited" : Flaw.Severity.Length == 0 ? "Unknown" : char.ToUpperInvariant(Flaw.Severity[0]) + Flaw.Severity[1..].ToLowerInvariant();
+    public string Severity => Flaw.Exploited ? T("Exploited") : SeverityText.Of(Flaw.Severity);
 
     /// <summary>Pill colour (docs/design.md): exploited or critical red, high amber, the rest neutral.</summary>
     public string Kind => Flaw.Exploited || Flaw.Severity.Equals("CRITICAL", StringComparison.OrdinalIgnoreCase) ? "Critical"
@@ -699,9 +700,9 @@ public sealed record SecurityRow(SecurityCheck Check)
 
     public string StateText => Check.State switch
     {
-        SecurityState.Good => "On",
-        SecurityState.Warning => "Check",
-        SecurityState.Off => "Off",
-        _ => "Unknown",
+        SecurityState.Good => T("On"),
+        SecurityState.Warning => T("Check"),
+        SecurityState.Off => T("Off"),
+        _ => T("Unknown"),
     };
 }

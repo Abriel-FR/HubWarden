@@ -1,4 +1,5 @@
 using HubWarden.Core.Health;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Home;
 
@@ -11,7 +12,7 @@ public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions
     /// <summary>docs/design.md score rings: 0-69 critical, 70-84 warning, 85-100 good.</summary>
     public string Kind => Score >= 85 ? "Good" : Score >= 70 ? "Warning" : "Critical";
 
-    public string Label => Score >= 85 ? "Good shape" : Score >= 70 ? "Needs attention" : "At risk";
+    public string Label => Score >= 85 ? T("Good shape") : Score >= 70 ? T("Needs attention") : T("At risk");
 
     /// <summary>
     /// Score of one area for its card ring: 100 minus twice the points it costs, or null when the area has
@@ -65,8 +66,8 @@ public static class HealthScore
         {
             var exploited = Math.Min(30, cve.Exploited * 15);
             var other = Math.Min(20, (cve.Programs - cve.Exploited) * 5);
-            Add(actions, "cve", cve.Exploited == 1 ? "Update the program with an actively exploited flaw" : $"Update the {cve.Exploited} programs with actively exploited flaws", exploited);
-            Add(actions, "cve", cve.Programs - cve.Exploited == 1 ? "Update 1 program with known flaws" : $"Update {cve.Programs - cve.Exploited} programs with known flaws", other);
+            Add(actions, "cve", cve.Exploited == 1 ? T("Update the program with an actively exploited flaw") : T("Update the {0} programs with actively exploited flaws", cve.Exploited), exploited);
+            Add(actions, "cve", N(cve.Programs - cve.Exploited, "Update {0} program with known flaws", "Update {0} programs with known flaws"), other);
             kinds["cve"] = cve.Exploited > 0 ? "Critical" : cve.Programs > 0 ? "Warning" : "Good";
         }
         else if (snapshot.Vulnerabilities is { DatabaseDate: null })
@@ -80,7 +81,7 @@ public static class HealthScore
 
         if (snapshot.Drivers is { } drivers && Fresh("drivers", drivers.CheckedAt))
         {
-            Add(actions, "drivers", drivers.Problems == 1 ? "Fix 1 device with a driver problem" : $"Fix {drivers.Problems} devices with a driver problem", Math.Min(10, drivers.Problems * 5));
+            Add(actions, "drivers", N(drivers.Problems, "Fix {0} device with a driver problem", "Fix {0} devices with a driver problem"), Math.Min(10, drivers.Problems * 5));
             kinds["drivers"] = drivers.Problems > 0 ? "Warning" : "Good";
         }
         else if (snapshot.Drivers is null)
@@ -90,9 +91,9 @@ public static class HealthScore
 
         if (snapshot.Registry is { } registry && Fresh("registry", registry.CheckedAt))
         {
-            Add(actions, "registry", registry.Hijackable == 1 ? "Remove 1 entry that malware could use" : $"Remove {registry.Hijackable} entries that malware could use", Math.Min(10, registry.Hijackable * 5));
+            Add(actions, "registry", N(registry.Hijackable, "Remove {0} entry that malware could use", "Remove {0} entries that malware could use"), Math.Min(10, registry.Hijackable * 5));
             var leftovers = registry.Safe - registry.Hijackable;
-            Add(actions, "registry", $"Clean {leftovers} registry leftovers", Math.Min(5, (leftovers + 9) / 10));
+            Add(actions, "registry", T("Clean {0} registry leftovers", leftovers), Math.Min(5, (leftovers + 9) / 10));
             kinds["registry"] = registry.Hijackable > 0 ? "Warning" : "Good";
         }
         else if (snapshot.Registry is null)
@@ -103,7 +104,7 @@ public static class HealthScore
         if (snapshot.Disk is { } disk && Fresh("disk", disk.CheckedAt))
         {
             var points = disk.UsedRatio >= 0.95 ? 10 : disk.UsedRatio >= 0.9 ? 5 : 0;
-            Add(actions, "disk", $"Free up space on {disk.Root.TrimEnd('\\')} ({disk.UsedRatio:P0} full)", points);
+            Add(actions, "disk", T("Free up space on {0} ({1:P0} full)", disk.Root.TrimEnd('\\'), disk.UsedRatio), points);
             kinds["disk"] = points >= 10 ? "Critical" : points > 0 ? "Warning" : "Good";
         }
         else if (snapshot.Disk is null)
@@ -118,12 +119,12 @@ public static class HealthScore
             var names = string.Join(", ", drives.Drives.Where(d => d.State == worst).Select(d => d.Root.TrimEnd('\\')));
             if (worst == DriveHealthState.Critical)
             {
-                Add(actions, "disk", $"Back up your files on {names} now: the drive has a serious problem", 25);
+                Add(actions, "disk", T("Back up your files on {0} now: the drive has a serious problem", names), 25);
                 kinds["disk"] = "Critical";
             }
             else if (worst == DriveHealthState.Watch)
             {
-                Add(actions, "disk", $"Keep an eye on the health of {names}", 5);
+                Add(actions, "disk", T("Keep an eye on the health of {0}", names), 5);
                 kinds["disk"] = kinds["disk"] == "Critical" ? "Critical" : "Warning";
             }
         }
@@ -147,7 +148,7 @@ public static class HealthScore
                     SecurityState.Warning => full / 2,
                     _ => 0,
                 };
-                Add(actions, WindowsSecurity, $"Turn on {check.Name}", points);
+                Add(actions, WindowsSecurity, T("Turn on {0}", check.Name), points);
             }
 
             kinds["security"] = security.Checks.Any(c => c.State == SecurityState.Off) ? "Critical"

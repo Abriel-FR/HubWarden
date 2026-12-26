@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.App.Views;
 
@@ -46,16 +47,14 @@ public sealed partial class DriversPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Roll back this driver?",
+            Title = T("Roll back this driver?"),
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = $"{deviceName} goes back to the driver it used before its last update, if Windows kept it.\n\n"
-                    + "HubWarden first creates a System Restore point. If that fails, nothing is changed. "
-                    + "Windows will ask for administrator permission. The device may flicker or disconnect for a moment.",
+                Text = T("{0} goes back to the driver it used before its last update, if Windows kept it.\n\nHubWarden first creates a System Restore point. If that fails, nothing is changed. Windows will ask for administrator permission. The device may flicker or disconnect for a moment.", deviceName),
             },
-            PrimaryButtonText = "Roll back",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = T("Roll back"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -66,16 +65,14 @@ public sealed partial class DriversPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = count == 1 ? "Install 1 driver update?" : $"Install {count} driver updates?",
+            Title = N(count, "Install {0} driver update?", "Install {0} driver updates?"),
             Content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = "HubWarden first creates a System Restore point. If that fails, nothing is installed. "
-                    + "Then Windows downloads the drivers from Windows Update (signed by Microsoft) and installs them.\n\n"
-                    + "Windows will ask for administrator permission. Some devices may flicker or disconnect for a moment.",
+                Text = T("HubWarden first creates a System Restore point. If that fails, nothing is installed. Then Windows downloads the drivers from Windows Update (signed by Microsoft) and installs them.\n\nWindows will ask for administrator permission. Some devices may flicker or disconnect for a moment."),
             },
-            PrimaryButtonText = "Install",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = T("Install"),
+            CloseButtonText = T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;

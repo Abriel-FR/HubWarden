@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
 using HubWarden.Modules.Drivers;
+using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Drivers;
 
@@ -46,7 +47,7 @@ public sealed class DriversViewModel : ObservableObject
     private DriverFilter _filter = DriverFilter.All;
     private string _searchText = string.Empty;
     private DriverRowViewModel? _selectedRow;
-    private string _summary = "Reading drivers...";
+    private string _summary = T("Reading drivers...");
     private string _error = string.Empty;
     private bool _isBusy;
     private bool _isLoaded;
@@ -96,7 +97,7 @@ public sealed class DriversViewModel : ObservableObject
         });
     }
 
-    public string Title { get; } = "Drivers";
+    public string Title { get; } = T("Drivers");
 
     /// <summary>Lines shown with the current filter and search.</summary>
     public ObservableCollection<DriverRowViewModel> Rows { get; } = [];
@@ -153,7 +154,7 @@ public sealed class DriversViewModel : ObservableObject
 
     public int CheckedCount => _all.Count(r => r.IsChecked);
 
-    public string InstallLabel => CheckedCount == 1 ? "Install 1 update" : $"Install {CheckedCount} updates";
+    public string InstallLabel => N(CheckedCount, "Install {0} update", "Install {0} updates");
 
     public bool HasUpdates => UpdateCount > 0;
 
@@ -327,7 +328,7 @@ public sealed class DriversViewModel : ObservableObject
         UpdateError = string.Empty;
         try
         {
-            Summary = "Reading drivers...";
+            Summary = T("Reading drivers...");
             IReadOnlyList<InstalledDriver> drivers;
             using (var timing = AppLog.Current.Time("drivers", "read"))
             {
@@ -374,14 +375,14 @@ public sealed class DriversViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Summary = "Cancelled.";
+            Summary = T("Cancelled.");
         }
 #pragma warning disable CA1031 // Shown to the user instead of crashing the app.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             Error = ex.Message;
-            Summary = "The drivers could not be read.";
+            Summary = T("The drivers could not be read.");
             AppLog.Current.Error("drivers", "read failed", ex);
         }
         finally
@@ -395,7 +396,7 @@ public sealed class DriversViewModel : ObservableObject
     private async Task CheckUpdatesAsync(CancellationToken cancellationToken)
     {
         IsCheckingUpdates = true;
-        Summary = $"{DriverCount} drivers · checking Windows Update (this can take a minute)...";
+        Summary = T("{0} drivers · checking Windows Update (this can take a minute)...", DriverCount);
         using var timing = AppLog.Current.Time("drivers", "windows update check");
         try
         {
@@ -437,7 +438,7 @@ public sealed class DriversViewModel : ObservableObject
 
         if (ids.Count > DriverUpdateArguments.MaxUpdates)
         {
-            ShowResult(InstallResultKind.Warning, $"Select at most {DriverUpdateArguments.MaxUpdates} updates at a time.");
+            ShowResult(InstallResultKind.Warning, T("Select at most {0} updates at a time.", DriverUpdateArguments.MaxUpdates));
             return;
         }
 
@@ -449,7 +450,7 @@ public sealed class DriversViewModel : ObservableObject
         IsBusy = true;
         IsInstalling = true;
         InstallResult = InstallResultKind.None;
-        Summary = "Creating a restore point, then installing from Windows Update (this can take several minutes)...";
+        Summary = T("Creating a restore point, then installing from Windows Update (this can take several minutes)...");
         ElevationResult result;
         try
         {
@@ -463,11 +464,11 @@ public sealed class DriversViewModel : ObservableObject
 
         var (kind, text) = result.Code switch
         {
-            ElevationExitCode.Success => (InstallResultKind.Success, ids.Count == 1 ? "The update is installed." : $"{ids.Count} updates are installed."),
+            ElevationExitCode.Success => (InstallResultKind.Success, ids.Count == 1 ? T("The update is installed.") : T("{0} updates are installed.", ids.Count)),
             ElevationExitCode.RebootRequired or ElevationExitCode.PartiallyInstalled or ElevationExitCode.NothingToInstall or ElevationExitCode.UserCancelled
                 => (InstallResultKind.Warning, ElevationMessages.Describe(result.Code)),
             ElevationExitCode.RestoreDisabled
-                => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " Nothing was installed."),
+                => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " " + T("Nothing was installed.")),
             _ => (InstallResultKind.Error, ElevationMessages.Describe(result.Code)),
         };
         ShowResult(kind, text);
@@ -492,7 +493,7 @@ public sealed class DriversViewModel : ObservableObject
         IsBusy = true;
         IsInstalling = true;
         InstallResult = InstallResultKind.None;
-        Summary = "Creating a restore point, then putting back the previous driver...";
+        Summary = T("Creating a restore point, then putting back the previous driver...");
         ElevationResult result;
         try
         {
@@ -506,10 +507,10 @@ public sealed class DriversViewModel : ObservableObject
 
         var (kind, text) = result.Code switch
         {
-            ElevationExitCode.Success => (InstallResultKind.Success, $"The previous driver of {row.Driver.DeviceName} is back."),
-            ElevationExitCode.RebootRequired => (InstallResultKind.Warning, $"The previous driver of {row.Driver.DeviceName} is back. Restart the PC to finish."),
+            ElevationExitCode.Success => (InstallResultKind.Success, T("The previous driver of {0} is back.", row.Driver.DeviceName)),
+            ElevationExitCode.RebootRequired => (InstallResultKind.Warning, T("The previous driver of {0} is back. Restart the PC to finish.", row.Driver.DeviceName)),
             ElevationExitCode.NoPreviousDriver or ElevationExitCode.UserCancelled => (InstallResultKind.Warning, ElevationMessages.Describe(result.Code)),
-            ElevationExitCode.RestoreDisabled => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " Nothing was changed."),
+            ElevationExitCode.RestoreDisabled => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " " + T("Nothing was changed.")),
             _ => (InstallResultKind.Error, ElevationMessages.Describe(result.Code)),
         };
         ShowResult(kind, text);
@@ -547,10 +548,9 @@ public sealed class DriversViewModel : ObservableObject
 
     private string BuildSummary()
     {
-        var check = _checkedAt is { } at
-            ? $"checked with Windows Update at {at:HH:mm}"
-            : $"read at {_readAt:HH:mm} · click Check for updates to ask Windows Update";
-        return $"{DriverCount} drivers · {check} · HubWarden sends nothing about your PC";
+        return _checkedAt is { } at
+            ? T("{0} drivers · checked with Windows Update at {1:HH:mm} · HubWarden sends nothing about your PC", DriverCount, at)
+            : T("{0} drivers · read at {1:HH:mm} · click Check for updates to ask Windows Update · HubWarden sends nothing about your PC", DriverCount, _readAt);
     }
 
     private void ApplyFilter()
