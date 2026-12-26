@@ -13,8 +13,9 @@ internal sealed record SandboxResult(int? ExitCode, byte[] Output);
 /// </summary>
 internal static partial class SandboxedProcess
 {
-    // Only used to compute the identity of the container: nothing is created on the PC.
+    // Windows keeps an empty folder of this name for the container, in %LOCALAPPDATA%\Packages.
     private const string ContainerName = "HubWarden.Reader";
+    private const int AlreadyExists = unchecked((int)0x800700B7);
 
     private const nuint MaxMemory = 512u * 1024 * 1024;
     private const int SecurityCapabilities = 0x20009;
@@ -112,7 +113,7 @@ internal static unsafe partial class SandboxedProcess
         {
             (childInput, toProcess) = NewPipe(childReads: true);
             (fromProcess, childOutput) = NewPipe(childReads: false);
-            Marshal.ThrowExceptionForHR(DeriveAppContainerSidFromAppContainerName(ContainerName, &container));
+            container = GetContainer();
 
             nuint size = 0;
             _ = InitializeProcThreadAttributeList(null, 2, 0, &size);
@@ -174,6 +175,19 @@ internal static unsafe partial class SandboxedProcess
                 FreeSid(container);
             }
         }
+    }
+
+    /// <summary>Identity of the container. Windows refuses to start a program in a container that was never registered.</summary>
+    private static void* GetContainer()
+    {
+        void* container;
+        var result = CreateAppContainerProfile(ContainerName, "HubWarden document reader", "Reads documents without any access to the PC", null, 0, &container);
+        if (result == AlreadyExists)
+        {
+            result = DeriveAppContainerSidFromAppContainerName(ContainerName, &container);
+        }
+
+        return result >= 0 ? container : throw new Win32Exception(result);
     }
 
     private static SafeFileHandle CreateLimitedJob()
@@ -270,6 +284,10 @@ internal static unsafe partial class SandboxedProcess
         public nuint PeakProcessMemory;
         public nuint PeakJobMemory;
     }
+
+    [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial int CreateAppContainerProfile(string name, string displayName, string description, void* capabilities, uint count, void** sid);
 
     [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
