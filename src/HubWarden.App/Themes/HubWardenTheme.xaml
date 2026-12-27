@@ -41,7 +41,7 @@
       <SolidColorBrush x:Key="HwIconMutedBrush" Color="#6F839F" />
       <SolidColorBrush x:Key="HwBrandBrush" Color="#52A9D6" />
       <SolidColorBrush x:Key="HwLogoEyeBrush" Color="#F2F6FB" />
-      <SolidColorBrush x:Key="HwStatusGoodBrush" Color="#52A9D6" />
+      <SolidColorBrush x:Key="HwStatusGoodBrush" Color="#3DDC97" />
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#F5C451" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#FF5C6C" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#FF8A95" />
@@ -91,7 +91,7 @@
       <SolidColorBrush x:Key="HwIconMutedBrush" Color="#747D8B" />
       <SolidColorBrush x:Key="HwBrandBrush" Color="#1F6592" />
       <SolidColorBrush x:Key="HwLogoEyeBrush" Color="#30343C" />
-      <SolidColorBrush x:Key="HwStatusGoodBrush" Color="#1F6592" />
+      <SolidColorBrush x:Key="HwStatusGoodBrush" Color="#0E7750" />
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#8F5A06" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#C92F42" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#C92F42" />
@@ -108,7 +108,7 @@
       <SolidColorBrush x:Key="HwTraceBrush" Color="#A9C0D3" />
       <SolidColorBrush x:Key="HwTickBrush" Color="#8FA5BA" />
       <SolidColorBrush x:Key="HwPulseBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="HwArcWarningBrush" Color="#B97A0A" />
+      <SolidColorBrush x:Key="HwArcWarningBrush" Color="#D69500" />
       <!-- Lists: selected line = inset fill (WinUI adds the Azur bar on its left). -->
       <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
       <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="HwCardInsetBrush" />

@@ -185,7 +185,7 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <TextBlock Text="{x:Bind Drive.Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwTextPrimaryBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
               <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
               <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Critical')}" />
             </Grid>
@@ -199,7 +199,7 @@
                 Grid.Row="1"
                 Value="{x:Bind Drive.UsedPercent}"
                 Background="{ThemeResource HwGaugeTrackBrush}"
-                Fill="{ThemeResource HwStatusWarningBrush}"
+                Fill="{ThemeResource HwArcWarningBrush}"
                 Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
             <controls:GaugeBar
                 Grid.Row="1"
@@ -242,10 +242,10 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Good'), Mode=OneWay}">
                       <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusGoodBrush}" />
-                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusGoodBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Warning'), Mode=OneWay}">
-                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusWarningBrush}" />
+                      <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwArcWarningBrush}" />
                       <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusWarningBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Critical'), Mode=OneWay}">
@@ -323,7 +323,7 @@
                                   Margin="0,6,0,2"
                                   Value="{x:Bind Gauge}"
                                   Background="{ThemeResource HwGaugeTrackBrush}"
-                                  Fill="{ThemeResource HwStatusWarningBrush}"
+                                  Fill="{ThemeResource HwArcWarningBrush}"
                                   Visibility="{x:Bind controls:StatusPill.Show(GaugeKind, 'Warning')}" />
                             </StackPanel>
                           </DataTemplate>

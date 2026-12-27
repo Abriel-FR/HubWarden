@@ -100,7 +100,7 @@ public class DriversViewModelTests
         var row = vm.Rows.Single(r => r.Name == "Audio");
         Assert.Equal(DriverStatus.UpdateAvailable, row.Status);
         Assert.Equal("6.0.9733.1 · 2025-10-03", row.OfferedText);
-        Assert.Equal("Warning", row.StatusKind);
+        Assert.Equal("Critical", row.StatusKind);
         Assert.Contains("checked with Windows Update", vm.Summary, StringComparison.Ordinal);
 
         vm.Filter = DriverFilter.Updates;

@@ -149,7 +149,7 @@ internal static class HelpContent
                 T("Startup entries, services, drivers, Explorer extensions, COM objects and persistence points that point to a missing file."),
                 T("\"Safe to remove\": the file is gone, removing the entry has no effect. Ticked by default."),
                 T("\"To check before removing\": services, drivers and persistence. Never ticked for you."),
-                T("\"In a folder malware could use\": the missing file is in a folder anyone can write to. Another program could drop a file there and Windows would run it. Handle these first."),
+                T("\"In a folder malware could use\" (\"Exposed\", in red): the missing file is in a folder anyone can write to. Another program could drop a file there and Windows would run it. Handle these first."),
                 T("Entries Windows protects are never shown, since they cannot be removed.")),
             Steps(T("Clean up"),
                 T("Select an entry to read Why it matters, its registry location and value."),

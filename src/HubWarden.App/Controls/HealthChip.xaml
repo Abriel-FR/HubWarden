@@ -21,7 +21,7 @@
   <Viewbox Stretch="Uniform">
     <Canvas Width="420" Height="420">
       <!-- Colour sources: shapes painted in code bind to them, so they follow the theme. -->
-      <Rectangle x:Name="GoodSource" Opacity="0" Fill="{ThemeResource HwBrandBrush}" />
+      <Rectangle x:Name="GoodSource" Opacity="0" Fill="{ThemeResource HwStatusGoodBrush}" />
       <Rectangle x:Name="WarningSource" Opacity="0" Fill="{ThemeResource HwArcWarningBrush}" />
       <Rectangle x:Name="CriticalSource" Opacity="0" Fill="{ThemeResource HwStatusCriticalBrush}" />
       <Rectangle x:Name="NeutralSource" Opacity="0" Fill="{ThemeResource HwTraceBrush}" />
@@ -85,7 +85,7 @@
                 LineStackingStrategy="BlockLineHeight"
                 Foreground="{ThemeResource HwTextPrimaryBrush}" />
             <Grid HorizontalAlignment="Center">
-              <TextBlock Text="{x:Bind State, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource HwBrandBrush}" Visibility="{x:Bind local:StatusPill.Show(Kind, 'Good'), Mode=OneWay}" />
+              <TextBlock Text="{x:Bind State, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind local:StatusPill.Show(Kind, 'Good'), Mode=OneWay}" />
               <TextBlock Text="{x:Bind State, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind local:StatusPill.Show(Kind, 'Warning'), Mode=OneWay}" />
               <TextBlock Text="{x:Bind State, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind local:StatusPill.Show(Kind, 'Critical'), Mode=OneWay}" />
               <TextBlock Text="{x:Bind State, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" Visibility="{x:Bind local:StatusPill.Show(Kind, 'Neutral'), Mode=OneWay}" />

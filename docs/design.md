@@ -6,8 +6,8 @@ chosen by the client on 2026-12-27). XAML tokens: `src/HubWarden.App/Themes/HubW
 
 ## Principles
 - Windows 11 first: Fluent controls, keyboard and high contrast work everywhere.
-- "Pro with punch": night blue surfaces, one brand colour (Azur). Azur also means "all is well":
-  amber and red appear only where something needs attention.
+- "Pro with punch": night blue surfaces, one brand colour (Azur) for actions, links and selection.
+- Health always uses traffic light colours, never Azur: green = fine, yellow = to watch, red = act, grey = nothing to do or unknown.
 - Medium-high density: cards with real data, no empty dashboards.
 - Theme follows Windows (Settings can force Light or Dark).
 - Text contrast at least 4.5:1 in both themes (checked for every token below).
@@ -23,9 +23,10 @@ chosen by the client on 2026-12-27). XAML tokens: `src/HubWarden.App/Themes/HubW
 | Text primary | `#F2F6FB` | `#12202E` | |
 | Text secondary | `#9DB0C8` | `#4C5D70` | Labels, metadata |
 | Icon muted | `#6F839F` | `#6F839F` | Icons and disabled only, never body text |
-| Brand (Azur), status good | `#52A9D6` | `#1F6592` | Primary buttons, links, selection, "Up to date", "Clean" |
-| Status warning | `#F5C451` | `#8F5A06` | "Needs attention", "Update available", "Orphan" |
-| Status critical | `#FF5C6C` (text `#FF8A95`) | `#C92F42` | "At risk", "Critical", "Exploited", "Hijackable" |
+| Brand (Azur) | `#52A9D6` | `#1F6592` | Primary buttons, links, selection |
+| Status good | `#3DDC97` | `#0E7750` | "Up to date", "Healthy", "No known flaw", "Safe to remove", "Clean" |
+| Status warning | `#F5C451` | `#8F5A06` | "Needs attention", "Known flaws", "To check" (registry), drive from 75 % full. Bars, dots and arcs use `HwArcWarning` (`#D69500` in light): brighter, never for text |
+| Status critical | `#FF5C6C` (text `#FF8A95`) | `#C92F42` | "At risk", "Update available" and "Device problem" (drivers), "Exploited", "Exposed" (registry), drive above 90 % full |
 
 Primary button: Azur background with dark text `#0B1A22` (dark theme) or white text (light theme).
 Signal Orange `#F39A43` is kept in the palette but unused for now (it reads as a warning next to status colours).
@@ -72,7 +73,7 @@ One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palet
 ## Storage page (called "Disk" before 1.5)
 Reference: "Disk" board of the design canvas (client feedback 22/12). List and map get all the height left.
 - Header: title + scan status on the left; Choose folder, Scan / Rescan (accent) and a "..." menu (Refresh drives, Export CSV) on the right.
-- Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), used share in large Rajdhani figures (amber from 75 %, red above 90 %); selected = inset fill + 3 px Azur bar under the card.
+- Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), used share in large Rajdhani figures (green, amber from 75 %, red above 90 %); selected = inset fill + 3 px Azur bar under the card.
 - Tabs (`SelectorBar`) under the cards. The list and the map (with its legend) each sit in their own card.
 - Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
 - Line under the map: always one line (a second line would resize the map under the pointer); long paths become `J:\...\folder\file` (`PathShortener`).

@@ -8,7 +8,7 @@
   <!-- The home ring in small, in the header of a tab: the sector of this tab is lit and its score is in the middle. -->
   <Grid Width="64" Height="64">
     <Path StrokeThickness="4" Stroke="{ThemeResource HwGaugeTrackBrush}" Data="M34.35,5.10 A27,27 0 0 1 56.85,21.45 M58.30,25.92 A27,27 0 0 1 49.71,52.37 M45.91,55.13 A27,27 0 0 1 18.09,55.13 M14.29,52.37 A27,27 0 0 1 5.70,25.92 M7.15,21.45 A27,27 0 0 1 29.65,5.10" />
-    <Path x:Name="GoodArc" StrokeThickness="7" Stroke="{ThemeResource HwBrandBrush}" />
+    <Path x:Name="GoodArc" StrokeThickness="7" Stroke="{ThemeResource HwStatusGoodBrush}" />
     <Path x:Name="WarningArc" StrokeThickness="7" Stroke="{ThemeResource HwArcWarningBrush}" />
     <Path x:Name="CriticalArc" StrokeThickness="7" Stroke="{ThemeResource HwStatusCriticalBrush}" />
     <Path x:Name="NeutralArc" StrokeThickness="7" Stroke="{ThemeResource HwTraceBrush}" />

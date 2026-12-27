@@ -111,7 +111,7 @@
       </ToggleButton>
       <ToggleButton x:Name="SafeFilter" Grid.Column="1" Tag="SafeToRemove" Margin="14,0,0,0" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='safe to remove (file gone)'}">
-        <controls:KpiContent Value="{x:Bind ViewModel.SafeCount, Mode=OneWay}" Kind="Neutral" Label="{app:T Text='safe to remove (file gone)'}" />
+        <controls:KpiContent Value="{x:Bind ViewModel.SafeCount, Mode=OneWay}" Kind="Good" Label="{app:T Text='safe to remove (file gone)'}" />
       </ToggleButton>
       <ToggleButton x:Name="ToCheckFilter" Grid.Column="2" Tag="ToCheck" Margin="14,0,0,0" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='to check before removing'}">

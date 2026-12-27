@@ -90,6 +90,7 @@
   "No backup yet. HubWarden saves one automatically before each clean-up.": "Aucune sauvegarde pour l’instant. HubWarden en crée une automatiquement avant chaque nettoyage.",
   "Restore": "Restaurer",
   "Close": "Fermer",
+  "Exposed": "Exposée",
   "Put these entries back?": "Remettre ces entrées ?",
   "{0}\n\nHubWarden first creates a System Restore point, then imports the backup. Windows will ask for administrator permission.": "{0}\n\nHubWarden crée d’abord un point de restauration du système, puis importe la sauvegarde. Windows demandera l’autorisation de l’administrateur.",
   "The entries of this backup were put back. A restore point was made first.": "Les entrées de cette sauvegarde ont été remises. Un point de restauration a été créé avant.",

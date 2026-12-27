@@ -66,7 +66,17 @@ public sealed class RegistryViewModelTests
     }
 
     [Fact]
-    public void To_check_is_amber_never_red()
+    public void Safe_is_green_and_an_entry_malware_could_use_is_red()
+    {
+        var safe = Issue("x", RegistryCategory.Startup, RegistryRisk.SafeToRemove);
+        var row = new RegistryRowViewModel(safe with { InUserWritableFolder = false });
+        Assert.Equal(("Good", "Safe to remove"), (row.StatusKind, row.StatusText));
+        row = new RegistryRowViewModel(safe with { InUserWritableFolder = true });
+        Assert.Equal(("Critical", "Exposed"), (row.StatusKind, row.StatusText));
+    }
+
+    [Fact]
+    public void To_check_is_amber()
     {
         var row = new RegistryRowViewModel(Issue("x", RegistryCategory.Persistence, RegistryRisk.ToCheck));
         Assert.Equal("Warning", row.StatusKind);

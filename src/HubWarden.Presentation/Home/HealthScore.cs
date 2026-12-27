@@ -87,7 +87,7 @@ public static class HealthScore
         if (snapshot.Drivers is { } drivers && Fresh("drivers", drivers.CheckedAt))
         {
             Add(actions, "drivers", N(drivers.Problems, "Fix {0} device with a driver problem", "Fix {0} devices with a driver problem"), Math.Min(10, drivers.Problems * 5));
-            kinds["drivers"] = drivers.Problems > 0 ? "Warning" : "Good";
+            kinds["drivers"] = drivers.Problems > 0 ? "Critical" : "Good";
         }
         else if (snapshot.Drivers is null)
         {
@@ -99,7 +99,7 @@ public static class HealthScore
             Add(actions, "registry", N(registry.Hijackable, "Remove {0} entry that malware could use", "Remove {0} entries that malware could use"), Math.Min(10, registry.Hijackable * 5));
             var leftovers = registry.Safe - registry.Hijackable;
             Add(actions, "registry", T("Clean {0} registry leftovers", leftovers), Math.Min(5, (leftovers + 9) / 10));
-            kinds["registry"] = registry.Hijackable > 0 ? "Warning" : "Good";
+            kinds["registry"] = registry.Hijackable > 0 ? "Critical" : "Good";
         }
         else if (snapshot.Registry is null)
         {
