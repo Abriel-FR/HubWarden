@@ -437,7 +437,7 @@ public sealed class TidyViewModel : ObservableObject
 
             var now = _clock.GetLocalNow().DateTime;
             var content = text.Status == DocumentStatus.Read
-                ? await OwnThread.RunAsync(() => TidyTextRules.Recognize(text.Text, suppliers, now), cancellationToken)
+                ? await OwnThread.RunAsync(() => TidyTextRules.Recognize(text.Text, suppliers, now, text.IsOcr), cancellationToken)
                 : null;
 
             // A scan stays a scan when Windows has no text recognition: it can be tried again once added.
@@ -672,7 +672,7 @@ public sealed class TidyViewModel : ObservableObject
         List<TidyKept> unknown =
         [
             .. plan.Kept.Where(k => k.Reason is TidyKeepReason.Unknown or TidyKeepReason.NoText),
-            .. plan.Moves.Where(m => m is { Kind: TidyKind.Scan, Content: null }).Select(m => new TidyKept(m.Path, m.Size, m.ChangedUtc, TidyKeepReason.Unknown)),
+            .. plan.Moves.Where(m => m is { Kind: TidyKind.Scan or TidyKind.Picture, Content: null }).Select(m => new TidyKept(m.Path, m.Size, m.ChangedUtc, TidyKeepReason.Unknown)),
         ];
         _toRead = [.. unknown.Where(f => DocumentFormats.Of(f.Path) is not (null or DocumentFormat.Picture) && ReadingOf(f) is null)];
         _toRecognize =

@@ -8,6 +8,19 @@ public enum TidyKind
     Tax,
     Benefits,
     HealthInsurance,
+    Identity,
+    Health,
+    Vehicle,
+    Travel,
+    Resume,
+    Employment,
+    Retirement,
+    School,
+    Business,
+    Quote,
+    Association,
+    Manual,
+    Recipe,
     Payslip,
     Contract,
     Property,
@@ -20,6 +33,10 @@ public enum TidyKind
     Music,
     Presentation,
     Scan,
+
+    /// <summary>Any other picture: saved from the web, drawn, edited... or a paper with a name that says nothing.</summary>
+    Picture,
+    Book,
     Installer,
     Archive,
 }
@@ -47,6 +64,9 @@ public enum TidyKeepReason
 
     /// <summary>Damaged or abnormal: the reader gave up.</summary>
     Damaged,
+
+    /// <summary>Part of a program, a game or a web site: moving it could break something.</summary>
+    ProgramFile,
 }
 
 /// <summary>What a move means for a folder synchronised with OneDrive.</summary>
@@ -76,7 +96,7 @@ public sealed record TidyMove(
     public bool ToRecycleBin => Folder is null;
 
     /// <summary>Never ticked in advance: a deletion, a move that changes what is stored online, or a file known by its type or its text only.</summary>
-    public bool SelectedByDefault => Content is null && !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan);
+    public bool SelectedByDefault => Content is null && !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan or TidyKind.Picture);
 }
 
 /// <summary>A file left in place, and why.</summary>
