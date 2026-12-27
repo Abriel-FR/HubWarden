@@ -59,6 +59,14 @@
       <SolidColorBrush x:Key="HwTickBrush" Color="#3B5575" />
       <SolidColorBrush x:Key="HwPulseBrush" Color="#EAF7FF" />
       <SolidColorBrush x:Key="HwArcWarningBrush" Color="#F5C451" />
+      <!-- Lists: selected line = inset fill (WinUI adds the Azur bar on its left). -->
+      <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="InfoBarInformationalSeverityBackgroundBrush" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="InfoBarBorderBrush" ResourceKey="HwCardStrokeBrush" />
       <!-- Fluent surfaces that float above a page, on the HubWarden colours instead of Windows' greys. -->
       <StaticResource x:Key="ContentDialogBackground" ResourceKey="HwCardBrush" />
       <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="HwCardBrush" />
@@ -101,6 +109,14 @@
       <SolidColorBrush x:Key="HwTickBrush" Color="#8FA5BA" />
       <SolidColorBrush x:Key="HwPulseBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="HwArcWarningBrush" Color="#B97A0A" />
+      <!-- Lists: selected line = inset fill (WinUI adds the Azur bar on its left). -->
+      <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="InfoBarInformationalSeverityBackgroundBrush" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="InfoBarBorderBrush" ResourceKey="HwCardStrokeBrush" />
       <!-- Fluent surfaces that float above a page, on the HubWarden colours instead of Windows' greys. -->
       <StaticResource x:Key="ContentDialogBackground" ResourceKey="HwCardBrush" />
       <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="HwCardBrush" />

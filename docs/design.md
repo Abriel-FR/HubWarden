@@ -44,7 +44,7 @@ the legend and the hover text name each family.
 ## Shapes and layout
 - Cards: corner radius 12, padding 16 to 20, gap 16 between cards.
 - Pills (status, filters): fully rounded, 12 px semibold text on the status colour at about 15% opacity.
-- KPI cards can be filters (Drivers): the active card gets a 2 px Azur outline, clicking it again goes back to "All". A card for an error state (e.g. Problems) only shows when its count is above zero.
+- Counters that filter (`KpiCardStyle` + `Controls/KpiContent`): 40 px figure and its label; the active one gets the inset fill + 3 px Azur bar of the drive cards, clicking it again goes back to "All". A zero is always grey: amber or red means there is something to look at. A card for an error state (e.g. Problems) only shows when its count is above zero.
 - Header of a tab: the home ring in small (`Controls/AreaRing`, 64 px) with the sector of the tab lit and its score, then title and status, actions on the right.
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Scores: 0-69 critical, 70-84 warning, 85-100 good.
