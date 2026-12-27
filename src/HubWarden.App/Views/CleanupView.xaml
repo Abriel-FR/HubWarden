@@ -103,7 +103,7 @@
               Style="{StaticResource CaptionTextBlockStyle}"
               VerticalAlignment="Center"
               Foreground="{ThemeResource HwTextSecondaryBrush}" />
-          <HyperlinkButton Content="{app:T Text='Open storage settings'}" FontSize="12" Padding="4,2" NavigateUri="ms-settings:storagesense" />
+          <HyperlinkButton Content="{app:T Text='Open storage settings'}" FontSize="12" Padding="4,2" Click="OnOpenStorageSettings" />
         </StackPanel>
 
         <Border Grid.Row="4" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="16,12">

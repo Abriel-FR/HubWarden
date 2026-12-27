@@ -255,7 +255,7 @@
               <HyperlinkButton
                   Padding="0,4"
                   Content="{app:T Text='Open installed apps in Windows'}"
-                  NavigateUri="ms-settings:appsfeatures"
+                  Click="OnOpenInstalledApps"
                   Visibility="{x:Bind ViewModel.SelectedRow.ShouldUninstall, Mode=OneWay}" />
               <Button
                   HorizontalAlignment="Stretch"

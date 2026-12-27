@@ -38,6 +38,9 @@ public sealed partial class CleanupView : UserControl
         }
     }
 
+    private async void OnOpenStorageSettings(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) =>
+        await WindowsSettings.OpenAsync("ms-settings:storagesense", XamlRoot);
+
     private async Task<bool> ConfirmAsync(CleanupQuestion question)
     {
         var dialog = new ContentDialog
