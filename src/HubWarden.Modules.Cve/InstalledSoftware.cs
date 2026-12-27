@@ -13,7 +13,12 @@ public sealed record InstalledSoftware(
     string Publisher,
     string Version,
     DateOnly? InstallDate,
-    InstallScope Scope);
+    InstallScope Scope,
+    Uri? Website = null)
+{
+    /// <summary>Old copy left next to its replacement and renamed by its publisher, e.g. "WhatsApp (Outdated)": to uninstall, not to update.</summary>
+    public bool IsOutdatedCopy => Name.EndsWith("(Outdated)", StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>One raw "Uninstall" registry entry, before filtering and merging.</summary>
 public sealed record UninstallEntry(
@@ -24,4 +29,7 @@ public sealed record UninstallEntry(
     bool SystemComponent,
     string? ParentKeyName,
     string? ReleaseType,
-    InstallScope Scope);
+    InstallScope Scope,
+    string? UpdateUrl = null,
+    string? AboutUrl = null,
+    string? HelpUrl = null);

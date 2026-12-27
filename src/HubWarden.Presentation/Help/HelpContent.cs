@@ -139,6 +139,7 @@ internal static class HelpContent
                 T("Each flaw links to its public NVD page. Its description comes from there, in English: translating it would need an online service.")),
             Bullets(T("Act"),
                 T("Update with winget: a restore point first, then winget installs the latest version from its official catalogue."),
+                T("Publisher's website: when winget has nothing newer, this link opens the official site in your browser. The address is stored on this PC, nothing is searched online."),
                 T("Not relevant for me hides the current flaws of this program, on this PC only. A new flaw shows again. Show them again undoes it."),
                 T("Refresh reads the installed programs again without downloading anything.")),
         ], []),

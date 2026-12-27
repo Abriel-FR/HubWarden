@@ -83,8 +83,23 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
         _ => string.Empty,
     };
 
+    /// <summary>winget cannot update an old copy that its publisher replaced: the advice is to uninstall it.</summary>
+    public bool CanUpdate => IsVulnerable && !Software.IsOutdatedCopy;
+
+    public bool ShouldUninstall => IsVulnerable && Software.IsOutdatedCopy;
+
+    /// <summary>Publisher's website, opened only when the user clicks it. Null when none is known.</summary>
+    public Uri? PublisherUrl { get; } = PublisherSite.Of(software);
+
+    public bool HasPublisherUrl => PublisherUrl is not null;
+
+    /// <summary>Shows where the link goes before the click.</summary>
+    public string PublisherLinkText => PublisherUrl is { } url ? T("Publisher's website ({0})", PublisherSite.DisplayHost(url)) : string.Empty;
+
     /// <summary>Recommended action (C-04).</summary>
-    public string FixText => Match?.FixedVersion is { } fixedIn
+    public string FixText => Software.IsOutdatedCopy
+        ? T("Old copy, replaced by a newer app. If you no longer use it, uninstall it.")
+        : Match?.FixedVersion is { } fixedIn
         ? T("Update to version {0} or later.", fixedIn)
         : T("Update to the latest version. If none fixes these flaws yet, check the publisher's advice.");
 

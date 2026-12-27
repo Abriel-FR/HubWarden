@@ -47,7 +47,10 @@ internal static class SoftwareRegistryReader
                     key.GetValue("SystemComponent") is int system && system == 1,
                     key.GetValue("ParentKeyName") as string,
                     key.GetValue("ReleaseType") as string,
-                    scope));
+                    scope,
+                    key.GetValue("URLUpdateInfo") as string,
+                    key.GetValue("URLInfoAbout") as string,
+                    key.GetValue("HelpLink") as string));
             }
             catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException)
             {

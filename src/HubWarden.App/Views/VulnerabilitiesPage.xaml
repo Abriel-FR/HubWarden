@@ -101,7 +101,15 @@
         Title="{app:T Text='Update'}"
         Severity="{x:Bind local:VulnerabilitiesPage.ToSeverity(ViewModel.UpdateSucceeded), Mode=OneWay}"
         Message="{x:Bind ViewModel.UpdateMessage, Mode=OneWay}"
-        IsOpen="{x:Bind ViewModel.HasUpdateMessage, Mode=OneWay}" />
+        IsOpen="{x:Bind ViewModel.HasUpdateMessage, Mode=OneWay}">
+      <InfoBar.ActionButton>
+        <HyperlinkButton
+            Content="{x:Bind ViewModel.ManualUpdateRow.PublisherLinkText, Mode=OneWay}"
+            NavigateUri="{x:Bind ViewModel.ManualUpdateRow.PublisherUrl, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.HasManualUpdateLink, Mode=OneWay}"
+            ToolTipService.ToolTip="{app:T Text='Opens the publisher’s website in your browser. Nothing about your PC is added to the link.'}" />
+      </InfoBar.ActionButton>
+    </InfoBar>
 
     <!-- KPI cards = filters. -->
     <Grid Grid.Row="2">
@@ -223,6 +231,12 @@
               <TextBlock Grid.Row="3" Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Installed for'}" />
               <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource DetailValueStyle}" Text="{x:Bind ViewModel.SelectedRow.ScopeText, Mode=OneWay}" />
             </Grid>
+            <HyperlinkButton
+                Padding="0,4"
+                Content="{x:Bind ViewModel.SelectedRow.PublisherLinkText, Mode=OneWay}"
+                NavigateUri="{x:Bind ViewModel.SelectedRow.PublisherUrl, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.SelectedRow.HasPublisherUrl, Mode=OneWay}"
+                ToolTipService.ToolTip="{app:T Text='Opens the publisher’s website in your browser. Nothing about your PC is added to the link.'}" />
             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.SelectedRow.IsVulnerable, Mode=OneWay}">
               <TextBlock Style="{StaticResource DetailLabelStyle}" Text="{app:T Text='Match confidence'}" />
               <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="13" Text="{x:Bind ViewModel.SelectedRow.ConfidenceText, Mode=OneWay}" />
@@ -236,7 +250,13 @@
                   Style="{StaticResource AccentButtonStyle}"
                   Content="{app:T Text='Update with winget'}"
                   Command="{x:Bind ViewModel.UpdateSelectedCommand}"
+                  Visibility="{x:Bind ViewModel.SelectedRow.CanUpdate, Mode=OneWay}"
                   ToolTipService.ToolTip="{app:T Text='Restore point first, then winget installs the latest version from its official catalogue.'}" />
+              <HyperlinkButton
+                  Padding="0,4"
+                  Content="{app:T Text='Open installed apps in Windows'}"
+                  NavigateUri="ms-settings:appsfeatures"
+                  Visibility="{x:Bind ViewModel.SelectedRow.ShouldUninstall, Mode=OneWay}" />
               <Button
                   HorizontalAlignment="Stretch"
                   Content="{app:T Text='Not relevant for me'}"
