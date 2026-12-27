@@ -171,7 +171,8 @@ Twelve Windows protections in one place, in plain words: what each one is, why i
 
 Coming next (subject to change):
 
-- WinGet and Scoop packages.
+- WinGet package. (No Scoop package: Scoop installs into the user profile, where a program without administrator rights could
+  replace the elevated helper.)
 - **Scheduled analysis** and an *Ignored items* list shared by all tabs.
 - Being studied: French security news (CERT-FR).
 - Later: code signing (new SignPath Foundation application once the project is better known).
