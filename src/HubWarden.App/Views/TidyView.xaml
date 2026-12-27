@@ -101,7 +101,7 @@
       <Button Grid.Column="4" Content="{app:T Text='Stop'}" Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
     </Grid>
 
-    <Border Grid.Row="2" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="12">
+    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12">
       <Grid RowSpacing="8">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -204,7 +204,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontWeight="SemiBold" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" />
               <TextBlock
                   Text="{x:Bind ViewModel.Hint, Mode=OneWay}"
                   Style="{StaticResource CaptionTextBlockStyle}"
@@ -222,7 +222,7 @@
       </Grid>
     </Border>
 
-    <Border Grid.Row="2" Grid.Column="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="18,16">
+    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18,16">
       <Grid RowSpacing="12" Visibility="{x:Bind ViewModel.HasSelectedRow, Mode=OneWay}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />

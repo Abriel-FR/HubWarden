@@ -294,6 +294,8 @@ public sealed partial class DiskPage : Page
         }
     }
 
+    public static Visibility HiddenIf(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
+
     internal static async Task<string?> PickFolderAsync()
     {
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
@@ -414,6 +416,7 @@ public sealed partial class DiskPage : Page
             : [];
 
         var folderStroke = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(90, 0, 0, 0));
+        var ink = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x0A, 0x10, 0x19)); // on the map colours, same in both themes
         var brushes = FamilyColors.ToDictionary(kv => kv.Key, kv => new Microsoft.UI.Xaml.Media.SolidColorBrush(kv.Value));
         foreach (var tile in _tiles)
         {
@@ -425,11 +428,31 @@ public sealed partial class DiskPage : Page
                 Fill = isFolder ? new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(tile.Depth)) : brushes[tile.Family],
                 Stroke = folderStroke,
                 StrokeThickness = isFolder ? 1 : 0.5,
+                RadiusX = 3,
+                RadiusY = 3,
                 IsHitTestVisible = false,
             };
             Canvas.SetLeft(rect, tile.X);
             Canvas.SetTop(rect, tile.Y);
             TreemapCanvas.Children.Add(rect);
+
+            // Large files carry their name; the others show it on hover.
+            if (!isFolder && tile.Width >= 72 && tile.Height >= 26)
+            {
+                var name = new TextBlock
+                {
+                    Text = tile.Node.Name,
+                    Width = tile.Width - 14,
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = ink,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    IsHitTestVisible = false,
+                };
+                Canvas.SetLeft(name, tile.X + 7);
+                Canvas.SetTop(name, tile.Y + 5);
+                TreemapCanvas.Children.Add(name);
+            }
         }
 
         UpdateHighlight();

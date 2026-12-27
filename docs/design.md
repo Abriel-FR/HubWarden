@@ -45,6 +45,7 @@ the legend and the hover text name each family.
 - Cards: corner radius 12, padding 16 to 20, gap 16 between cards.
 - Pills (status, filters): fully rounded, 12 px semibold text on the status colour at about 15% opacity.
 - KPI cards can be filters (Drivers): the active card gets a 2 px Azur outline, clicking it again goes back to "All". A card for an error state (e.g. Problems) only shows when its count is above zero.
+- Header of a tab: the home ring in small (`Controls/AreaRing`, 64 px) with the sector of the tab lit and its score, then title and status, actions on the right.
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Scores: 0-69 critical, 70-84 warning, 85-100 good.
 - Home (`Controls/HealthChip`): a ring of five sectors (Storage, Drivers, Vulnerabilities, Registry, Windows security, clockwise from
@@ -71,7 +72,7 @@ One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palet
 ## Storage page (called "Disk" before 1.5)
 Reference: "Disk" board of the design canvas (client feedback 22/12). List and map get all the height left.
 - Header: title + scan status on the left; Choose folder, Scan / Rescan (accent) and a "..." menu (Refresh drives, Export CSV) on the right.
-- Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), no shared background; selected = 2 px Azur outline.
+- Drive cards: independent `HwCard` blocks of equal width (`DriveCardLayout`), used share in large Rajdhani figures (amber from 75 %, red above 90 %); selected = inset fill + 3 px Azur bar under the card.
 - Tabs (`SelectorBar`) under the cards. The list and the map (with its legend) each sit in their own card.
 - Narrow list: columns are hidden in this order: modified date, gauge, share %, files (`DiskColumns`). Name and size always stay.
 - Line under the map: always one line (a second line would resize the map under the pointer); long paths become `J:\...\folder\file` (`PathShortener`).
@@ -80,6 +81,8 @@ Reference: "Disk" board of the design canvas (client feedback 22/12). List and m
   Kinds recognised by the content of the files come last under their own header, with a "Read in the text" pill, never ticked in advance.
   Earlier tidy-ups are in the History flyout; the user's own suppliers are typed in a small dialog, one per line.
 - Gauges: `GaugeBar`, 6 px, track `HwGaugeTrackBrush`.
+
+- Map: files large enough carry their name in dark ink; the selected one gets a 3 px outline in the text colour (Azur would blend into the map).
 
 ## Settings pages
 Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2" board of the design canvas.
