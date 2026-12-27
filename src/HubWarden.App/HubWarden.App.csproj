@@ -33,6 +33,7 @@
     <ProjectReference Include="..\HubWarden.Presentation\HubWarden.Presentation.csproj" />
     <ProjectReference Include="..\HubWarden.Platform\HubWarden.Platform.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Registry\HubWarden.Modules.Registry.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Security\HubWarden.Modules.Security.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Cve\HubWarden.Modules.Cve.csproj" />

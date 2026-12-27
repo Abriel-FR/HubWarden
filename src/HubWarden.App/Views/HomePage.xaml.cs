@@ -48,7 +48,7 @@ public sealed partial class HomePage : Page, INotifyPropertyChanged
     {
         if (sender is FrameworkElement { Tag: HomeArea area })
         {
-            Open(area.Id == "security" ? HealthScore.WindowsSecurity : area.Id);
+            ViewModel.OpenTabCommand.Execute(area.Id);
         }
     }
 
@@ -107,24 +107,9 @@ public sealed partial class HomePage : Page, INotifyPropertyChanged
     {
         if (sender is FrameworkElement { Tag: string tab })
         {
-            Open(tab);
+            ViewModel.OpenTabCommand.Execute(tab);
         }
     }
-
-    private void Open(string tab)
-    {
-        if (tab == HealthScore.WindowsSecurity)
-        {
-            OnOpenWindowsSecurity(this, new RoutedEventArgs());
-            return;
-        }
-
-        ViewModel.OpenTabCommand.Execute(tab);
-    }
-
-    // Opens Windows' own Security app (built-in URI scheme, nothing to download).
-    private async void OnOpenWindowsSecurity(object sender, RoutedEventArgs e) =>
-        await Windows.System.Launcher.LaunchUriAsync(new Uri("windowsdefender:"));
 
     // Wide = areas, ring and actions side by side, Medium = actions under, Narrow = one column (widths in page pixels).
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) =>

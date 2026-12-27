@@ -206,7 +206,7 @@ public static class HealthReport
         if (home.SecurityChecks.Count > 0)
         {
             // The detail of the antivirus is its name: one more thing an attacker would like to know.
-            AddTable(page, T("Windows security"), T("as reported by Windows on this PC"), [T("Protection"), T("Status"), T("Details")],
+            AddTable(page, T("Security"), T("as reported by Windows on this PC"), [T("Protection"), T("Status"), T("Details")],
                 home.SecurityChecks.Select(c => new[]
                 {
                     Text(c.Name),

@@ -50,6 +50,26 @@ public sealed class HomeViewModelTests : IDisposable
         });
 
     [Fact]
+    public async Task A_reading_of_the_security_tab_updates_home_and_shows_the_points_to_improve_first()
+    {
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
+        await vm.EnsureLoadedAsync();
+        var before = vm.Areas[4].Score;
+
+        vm.ApplySecurity([.. SecurityRules.Order.Select(id => new SecurityCheck(id, id, id switch
+        {
+            SecurityRules.Smb1Id => SecurityState.Warning,
+            SecurityRules.AccountId or SecurityRules.RansomwareId => SecurityState.Optional,
+            _ => SecurityState.Good,
+        }, string.Empty))]);
+
+        Assert.Equal((12, 6), (vm.SecurityChecks.Count, vm.SecurityTiles.Count));
+        Assert.Equal(SecurityRules.Smb1Id, vm.SecurityTiles[0].Check.Id);
+        Assert.Equal("1 point to improve · 9 in place", vm.Areas[4].Note);
+        Assert.Equal((100, 90), (before, vm.Areas[4].Score));
+    }
+
+    [Fact]
     public async Task The_ring_has_one_sector_per_area_with_its_score_colour_and_reason()
     {
         var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
@@ -62,7 +82,7 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal(100, vm.Areas[1].Score);
         Assert.Equal(("Critical", "2 programs to update · 1 exploited"), (vm.Areas[2].Kind, vm.Areas[2].Note));
         Assert.Equal("12 safe to remove · 1 to check", vm.Areas[3].Note);
-        Assert.Equal("1 of 2 protections on", vm.Areas[4].Note);
+        Assert.Equal("1 in place", vm.Areas[4].Note);
     }
 
     [Fact]

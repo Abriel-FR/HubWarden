@@ -51,6 +51,8 @@ use them from Windows Settings or a terminal. HubWarden adds nothing to their re
 - **Not an "optimizer" that promises speed.** No fake alerts, no scare counters, no paid "full version". The Registry tab
   focuses on leftovers that matter for security (startup entries, services, drivers pointing to missing files), and
   alerts are filtered to avoid false positives.
+- **Not a tool that changes your security settings for you.** The Security tab reads the state of the Windows protections
+  without administrator rights, explains them and opens the right Windows screen. You make the change yourself.
 - **No ads, no bundled software, no data sale.** HubWarden is free software under the GPL-3.0 licence.
 
 ## 5. How the releases are built

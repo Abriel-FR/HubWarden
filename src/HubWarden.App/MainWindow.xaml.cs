@@ -7,6 +7,7 @@ using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
 using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Registry;
+using HubWarden.Presentation.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
@@ -28,10 +29,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly DriversViewModel _drivers;
     private readonly VulnerabilitiesViewModel _vulnerabilities;
     private readonly RegistryViewModel _registry;
+    private readonly SecurityViewModel _security;
     private readonly HomeViewModel _home;
     private readonly SettingsViewModel _settings;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home, SettingsViewModel settings, AppSettingsStore appSettings)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, SecurityViewModel security, HomeViewModel home, SettingsViewModel settings, AppSettingsStore appSettings)
     {
         _settings = settings;
         _home = home;
@@ -44,6 +46,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             }
         };
         _registry = registry;
+        _security = security;
         _vulnerabilities = vulnerabilities;
         _shell = shell;
         _disk = disk;
@@ -52,6 +55,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         // What a tab finds shows on Home at once, without another refresh.
         _drivers.DriversRead = _home.ApplyDrivers;
         _registry.Analysed = _home.ApplyRegistry;
+        _security.Checked = _home.ApplySecurity;
         _vulnerabilities.Compared = _home.ApplyVulnerabilities;
         InitializeComponent();
 
@@ -214,6 +218,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             "drivers" => (typeof(DriversPage), _drivers),
             "cve" => (typeof(VulnerabilitiesPage), _vulnerabilities),
             "registry" => (typeof(RegistryPage), _registry),
+            "security" => (typeof(SecurityPage), _security),
             "help" => (typeof(HelpPage), null),
             "settings" => (typeof(SettingsPage), null),
             _ => (typeof(ModulePage), _shell.Find(entry.Id)),
