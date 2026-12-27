@@ -45,11 +45,20 @@
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#F5C451" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#FF5C6C" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#FF8A95" />
-      <!-- Home score card: Azur glow fading into Graphite (mockup). -->
-      <LinearGradientBrush x:Key="HwScoreCardBrush" StartPoint="0,0" EndPoint="1,1">
+      <!-- Home: glow behind the health ring, chip, traces and graduation. -->
+      <RadialGradientBrush x:Key="HwGlowBrush">
         <GradientStop Color="#1B4264" Offset="0" />
-        <GradientStop Color="#111A27" Offset="0.75" />
+        <GradientStop Color="#10233A" Offset="0.5" />
+        <GradientStop Color="#000A1019" Offset="1" />
+      </RadialGradientBrush>
+      <LinearGradientBrush x:Key="HwChipBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#24516F" Offset="0" />
+        <GradientStop Color="#122231" Offset="0.62" />
       </LinearGradientBrush>
+      <SolidColorBrush x:Key="HwTraceBrush" Color="#2C4766" />
+      <SolidColorBrush x:Key="HwTickBrush" Color="#3B5575" />
+      <SolidColorBrush x:Key="HwPulseBrush" Color="#EAF7FF" />
+      <SolidColorBrush x:Key="HwArcWarningBrush" Color="#F5C451" />
       <!-- Fluent surfaces that float above a page, on the HubWarden colours instead of Windows' greys. -->
       <StaticResource x:Key="ContentDialogBackground" ResourceKey="HwCardBrush" />
       <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="HwCardBrush" />
@@ -78,10 +87,20 @@
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#8F5A06" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#C92F42" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#C92F42" />
-      <LinearGradientBrush x:Key="HwScoreCardBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#DCECF6" Offset="0" />
-        <GradientStop Color="#FFFFFF" Offset="0.75" />
+      <!-- Home: glow behind the health ring, chip, traces and graduation. -->
+      <RadialGradientBrush x:Key="HwGlowBrush">
+        <GradientStop Color="#C3DEEF" Offset="0" />
+        <GradientStop Color="#DCEAF4" Offset="0.5" />
+        <GradientStop Color="#00F1F5F9" Offset="1" />
+      </RadialGradientBrush>
+      <LinearGradientBrush x:Key="HwChipBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#24516F" Offset="0" />
+        <GradientStop Color="#122231" Offset="0.62" />
       </LinearGradientBrush>
+      <SolidColorBrush x:Key="HwTraceBrush" Color="#A9C0D3" />
+      <SolidColorBrush x:Key="HwTickBrush" Color="#8FA5BA" />
+      <SolidColorBrush x:Key="HwPulseBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="HwArcWarningBrush" Color="#B97A0A" />
       <!-- Fluent surfaces that float above a page, on the HubWarden colours instead of Windows' greys. -->
       <StaticResource x:Key="ContentDialogBackground" ResourceKey="HwCardBrush" />
       <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="HwCardBrush" />
@@ -110,7 +129,12 @@
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="{ThemeResource SystemColorHighlightColor}" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-      <SolidColorBrush x:Key="HwScoreCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+      <SolidColorBrush x:Key="HwGlowBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="HwChipBrush" Color="{ThemeResource SystemColorWindowColor}" />
+      <SolidColorBrush x:Key="HwTraceBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+      <SolidColorBrush x:Key="HwTickBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+      <SolidColorBrush x:Key="HwPulseBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="HwArcWarningBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
