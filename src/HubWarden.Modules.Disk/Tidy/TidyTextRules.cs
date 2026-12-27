@@ -144,6 +144,7 @@ public static partial class TidyTextRules
     [GeneratedRegex(@"\b(nee?(?:\(e\))? le|naissance|birth|echeance|avant le|au plus tard le|prelevee? le|valable jusqu.au|due(?: date)?)[ :]*$", RegexOptions.CultureInvariant)]
     private static partial Regex OtherDate();
 
+    /// <summary>What the document is, or null when the text does not say enough.</summary>
     /// <param name="isOcr">The text comes from a picture: a few wrong letters are accepted in long names.</param>
     public static TidyContent? Recognize(string text, IReadOnlyList<TidyParty> extraParties, DateTime now, bool isOcr = false)
     {

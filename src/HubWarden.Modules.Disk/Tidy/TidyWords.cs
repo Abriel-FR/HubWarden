@@ -15,6 +15,7 @@ public sealed class TidyWords
     private readonly string[] _words;
     private readonly bool _acceptsMistakes;
 
+    /// <summary>Splits a name or a text into words.</summary>
     /// <param name="acceptsMistakes">For a text read in a picture, where a letter is often taken for another.</param>
     public TidyWords(string name, bool acceptsMistakes = false)
     {
