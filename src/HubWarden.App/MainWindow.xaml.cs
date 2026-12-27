@@ -1,3 +1,4 @@
+using HubWarden.App.Controls;
 using HubWarden.App.Views;
 using HubWarden.Core.Settings;
 using HubWarden.Presentation;
@@ -29,7 +30,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly RegistryViewModel _registry;
     private readonly HomeViewModel _home;
     private readonly SettingsViewModel _settings;
-    private bool _updateWatchStarted;
 
     public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home, SettingsViewModel settings, AppSettingsStore appSettings)
     {
@@ -65,7 +65,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             {
                 UpdateAppIcon(sender.ActualTheme);
                 UpdateCaptionButtons(sender.ActualTheme);
-                ColourNavIcons(sender);
             };
             appSettings.Changed += (_, s) => ApplyTheme(root, s.Theme);
         }
@@ -77,67 +76,25 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
 
         // Home ("PC health") comes first and opens at launch.
-        Nav.MenuItems.Add(new NavigationViewItem
-        {
-            Content = T("Home"),
-            Tag = "home",
-            Icon = new FontIcon { Glyph = "\uE80F" },
-        });
-
+        Nav.Items.Add(new NavEntry("home", T("Home"), "\uE80F"));
         foreach (var module in _shell.Modules)
         {
-            Nav.MenuItems.Add(new NavigationViewItem
-            {
-                Content = module.Title,
-                Tag = module.Id,
-                Icon = new FontIcon { Glyph = module.IconGlyph },
-            });
+            Nav.Items.Add(new NavEntry(module.Id, module.Title, module.IconGlyph));
         }
 
-        // ST-04: Help sits just above Settings, as on the mockup.
-        Nav.FooterMenuItems.Add(new NavigationViewItem
-        {
-            Content = T("Help"),
-            Tag = "help",
-            Icon = new FontIcon { Glyph = "\uE897" },
-        });
+        Nav.FooterItems.Add(new NavEntry("help", T("Help"), "\uE897"));
+        Nav.FooterItems.Add(new NavEntry("settings", T("Settings"), "\uE713"));
 
-        if (Content is FrameworkElement themed)
-        {
-            ColourNavIcons(themed);
-        }
+        // S-07: a dot on Settings when "Check now" finds a new HubWarden version (no automatic check: client rule).
+        _settings.UpdateFound += (_, _) => Nav.Find("settings")?.DotKind = "Brand";
 
         SetUpZoom();
-        Nav.SelectedItem = Nav.MenuItems[0];
+        Nav.Select("home");
         _drivers.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DriversViewModel.UpdateCount))
             {
                 UpdateBadge("drivers", _drivers.UpdateCount);
-            }
-        };
-    }
-
-    // The default Settings label follows Windows, not the language chosen in HubWarden.
-    private void OnNavLoaded(object sender, RoutedEventArgs e)
-    {
-        if (Nav.SettingsItem is NavigationViewItem settings)
-        {
-            settings.Content = T("Settings");
-        }
-
-        // S-07: a dot on Settings when "Check now" finds a new HubWarden version (no automatic check: client rule).
-        if (_updateWatchStarted)
-        {
-            return;
-        }
-
-        _updateWatchStarted = true;
-        _settings.UpdateFound += (_, _) =>
-        {
-            if (Nav.SettingsItem is NavigationViewItem item)
-            {
-                item.InfoBadge = new InfoBadge();
             }
         };
     }
@@ -233,119 +190,37 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         return timer;
     }
 
-    // Menu icons in the brand Azur and a bit larger, as asked after the first test on a real PC.
-    private void ColourNavIcons(FrameworkElement root)
-    {
-        var key = root.ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        var brush = Application.Current.Resources.MergedDictionaries
-            .Prepend(Application.Current.Resources)
-            .Select(d => d.ThemeDictionaries.TryGetValue(key, out var theme) && theme is ResourceDictionary t && t.TryGetValue("HwBrandBrush", out var value)
-                ? value as Microsoft.UI.Xaml.Media.Brush
-                : null)
-            .FirstOrDefault(b => b is not null);
-        foreach (var item in Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>())
-        {
-            if (item.Icon is FontIcon icon)
-            {
-                icon.FontSize = 18;
-                if (brush is not null)
-                {
-                    icon.Foreground = brush;
-                }
-            }
-        }
-    }
-
     // Counter next to a tab (e.g. driver updates found). Nothing shown at zero.
-    private void UpdateBadge(string moduleId, int count)
+    private void UpdateBadge(string moduleId, int count) => Nav.Find(moduleId)?.Count = count;
+
+    // Tabs with their own page; the others use the generic ModulePage.
+    private void OnSelectionChanged(object? sender, NavEntry entry)
     {
-        var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => i.Tag is string id && id == moduleId);
-        if (item is not null)
+        (Type Page, object? Parameter) target = entry.Id switch
         {
-            item.InfoBadge = count > 0 ? new InfoBadge { Value = count } : null;
-        }
-    }
-
-    private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        var transition = new EntranceNavigationTransitionInfo();
-        if (args.IsSettingsSelected)
-        {
-            ContentFrame.Navigate(typeof(SettingsPage), null, transition);
-            return;
-        }
-
-        // Tabs with their own page; the others use the generic ModulePage.
-        if (args.SelectedItemContainer?.Tag is "home")
-        {
-            ContentFrame.Navigate(typeof(HomePage), _home, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is "help")
-        {
-            ContentFrame.Navigate(typeof(HelpPage), null, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is "disk")
-        {
-            ContentFrame.Navigate(typeof(DiskPage), _disk, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is "drivers")
-        {
-            ContentFrame.Navigate(typeof(DriversPage), _drivers, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is "cve")
-        {
-            ContentFrame.Navigate(typeof(VulnerabilitiesPage), _vulnerabilities, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is "registry")
-        {
-            ContentFrame.Navigate(typeof(RegistryPage), _registry, transition);
-            return;
-        }
-
-        if (args.SelectedItemContainer?.Tag is string id && _shell.Find(id) is { } module)
-        {
-            ContentFrame.Navigate(typeof(ModulePage), module, transition);
-        }
+            "home" => (typeof(HomePage), _home),
+            "disk" => (typeof(DiskPage), _disk),
+            "drivers" => (typeof(DriversPage), _drivers),
+            "cve" => (typeof(VulnerabilitiesPage), _vulnerabilities),
+            "registry" => (typeof(RegistryPage), _registry),
+            "help" => (typeof(HelpPage), null),
+            "settings" => (typeof(SettingsPage), null),
+            _ => (typeof(ModulePage), _shell.Find(entry.Id)),
+        };
+        ContentFrame.Navigate(target.Page, target.Parameter, new EntranceNavigationTransitionInfo());
     }
 
     // Health dot next to each tab (docs/design.md), from the home page score. A counter badge wins over the dot.
     private void UpdateHealthDots()
     {
-        foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
+        foreach (var entry in Nav.Items)
         {
-            if (item.Tag is not string id || (item.InfoBadge is { Value: > 0 }))
-            {
-                continue;
-            }
-
-            item.InfoBadge = _home.TabKinds.TryGetValue(id, out var kind) && kind is "Warning" or "Critical"
-                ? new InfoBadge
-                {
-                    Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[kind == "Critical" ? "HwStatusCriticalBrush" : "HwStatusWarningBrush"],
-                }
-                : null;
+            entry.DotKind = _home.TabKinds.TryGetValue(entry.Id, out var kind) && kind is "Warning" or "Critical" ? kind : string.Empty;
         }
     }
 
     /// <summary>Selects a tab from a link (home page cards).</summary>
-    private void SelectTab(string id)
-    {
-        var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => i.Tag is string tag && tag == id);
-        if (item is not null)
-        {
-            Nav.SelectedItem = item;
-        }
-    }
+    private void SelectTab(string id) => Nav.Select(id);
 
     // ST-01: "System" follows Windows; Light or Dark force the whole window.
     private static void ApplyTheme(FrameworkElement root, AppTheme theme) => root.RequestedTheme = theme switch

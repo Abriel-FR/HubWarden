@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="HubWarden.App.Controls.NavRail"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:app="using:HubWarden.App"
+    xmlns:local="using:HubWarden.App.Controls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <UserControl.Resources>
+    <Style x:Key="RailItem" TargetType="ListViewItem">
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="62" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="UseSystemFocusVisuals" Value="True" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListViewItem">
+            <Grid Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+              <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                  <VisualState x:Name="Normal" />
+                  <VisualState x:Name="PointerOver">
+                    <VisualState.Setters>
+                      <Setter Target="Fill.Opacity" Value="0.5" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                      <Setter Target="Fill.Opacity" Value="0.8" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="Selected">
+                    <VisualState.Setters>
+                      <Setter Target="Fill.Opacity" Value="1" />
+                      <Setter Target="Bar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="PointerOverSelected">
+                    <VisualState.Setters>
+                      <Setter Target="Fill.Opacity" Value="1" />
+                      <Setter Target="Bar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                  </VisualState>
+                  <VisualState x:Name="PressedSelected">
+                    <VisualState.Setters>
+                      <Setter Target="Fill.Opacity" Value="1" />
+                      <Setter Target="Bar.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                  </VisualState>
+                </VisualStateGroup>
+              </VisualStateManager.VisualStateGroups>
+              <Border x:Name="Fill" Background="{ThemeResource HwCardInsetBrush}" Opacity="0" />
+              <!-- Not colour alone: the selected entry also has a bar (seen in high contrast too). -->
+              <Border x:Name="Bar" Width="3" Height="28" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{ThemeResource HwBrandBrush}" Visibility="Collapsed" />
+              <ContentPresenter
+                  Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                  HorizontalContentAlignment="Stretch"
+                  VerticalContentAlignment="Stretch" />
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <DataTemplate x:Key="RailEntry" x:DataType="local:NavEntry">
+      <Grid Background="Transparent" ToolTipService.ToolTip="{x:Bind Label}">
+        <StackPanel Spacing="6" VerticalAlignment="Center">
+          <Grid Width="44" HorizontalAlignment="Center">
+            <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" HorizontalAlignment="Center" Foreground="{ThemeResource HwBrandBrush}" />
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwBrandBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Brand'), Mode=OneWay}" />
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Warning'), Mode=OneWay}" />
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Critical'), Mode=OneWay}" />
+            <InfoBadge HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-4,0" Value="{x:Bind Count, Mode=OneWay}" Visibility="{x:Bind HasCount, Mode=OneWay}" />
+          </Grid>
+          <TextBlock Text="{x:Bind Label}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Padding="8,8,8,8">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ListView
+        x:Name="MainList"
+        AutomationProperties.Name="{app:T Text='Tabs'}"
+        ItemsSource="{x:Bind Items}"
+        ItemTemplate="{StaticResource RailEntry}"
+        ItemContainerStyle="{StaticResource RailItem}"
+        SelectionMode="Single"
+        SelectionChanged="OnListSelectionChanged" />
+    <ListView
+        x:Name="FooterList"
+        Grid.Row="1"
+        AutomationProperties.Name="{app:T Text='Help and settings'}"
+        ItemsSource="{x:Bind FooterItems}"
+        ItemTemplate="{StaticResource RailEntry}"
+        ItemContainerStyle="{StaticResource RailItem}"
+        SelectionMode="Single"
+        SelectionChanged="OnListSelectionChanged" />
+  </Grid>
+</UserControl>

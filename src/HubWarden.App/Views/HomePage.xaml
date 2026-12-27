@@ -153,7 +153,7 @@
             <Grid Width="124" Height="124" VerticalAlignment="Center">
               <controls:ScoreRing Thickness="12" Kind="Brand" Value="{x:Bind ViewModel.ScoreValue, Mode=OneWay}" />
               <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{x:Bind ViewModel.ScoreText, Mode=OneWay}" HorizontalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="38" />
+                <TextBlock Text="{x:Bind ViewModel.ScoreText, Mode=OneWay}" HorizontalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="50" />
                 <TextBlock Text="/ 100" HorizontalAlignment="Center" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
               </StackPanel>
             </Grid>
@@ -275,7 +275,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Width="52" Height="52">
                   <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.DiskRing, Mode=OneWay}" Kind="{x:Bind ViewModel.DiskKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.DiskScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="16" />
+                  <TextBlock Text="{x:Bind ViewModel.DiskScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
                 </Grid>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                   <TextBlock Text="{app:T Text='Storage'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -296,7 +296,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Width="52" Height="52">
                   <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.DriverRing, Mode=OneWay}" Kind="{x:Bind ViewModel.DriverKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.DriverScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="16" />
+                  <TextBlock Text="{x:Bind ViewModel.DriverScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
                 </Grid>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                   <TextBlock Text="{app:T Text='Drivers'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -324,7 +324,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Width="52" Height="52">
                   <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.VulnerabilityRing, Mode=OneWay}" Kind="{x:Bind ViewModel.VulnerabilityKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.VulnerabilityScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="16" />
+                  <TextBlock Text="{x:Bind ViewModel.VulnerabilityScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
                 </Grid>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                   <TextBlock Text="{app:T Text='Vulnerabilities'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -346,7 +346,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid Width="52" Height="52">
                   <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.RegistryRing, Mode=OneWay}" Kind="{x:Bind ViewModel.RegistryKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.RegistryScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="16" />
+                  <TextBlock Text="{x:Bind ViewModel.RegistryScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
                 </Grid>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                   <TextBlock Text="{app:T Text='Registry'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
