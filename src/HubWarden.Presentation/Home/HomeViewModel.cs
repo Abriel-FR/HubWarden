@@ -315,42 +315,52 @@ public sealed class HomeViewModel : ObservableObject
         return first;
     }
 
-    // ---- Area rings (one per card) ----
+    // ---- Areas: the five sectors of the health ring, clockwise from 12 o'clock ----
 
-    public int? DiskScore => Health.AreaScore("disk");
+    public IReadOnlyList<HomeArea> Areas
+    {
+        get
+        {
+            var health = Health;
+            HomeArea Area(string id, string name, string kind, string note) => new(id, name, health.AreaScore(id), kind, note);
+            return
+            [
+                Area("disk", T("Storage"), DiskKind, DiskNote) with { Tip = DriveHealthDetail is { Length: > 0 } drives ? drives : null },
+                Area("drivers", T("Drivers"), DriverKind, DriverNote),
+                Area("cve", T("Vulnerabilities"), VulnerabilityKind, VulnerabilityNote),
+                Area("registry", T("Registry"), RegistryKind, RegistryNote),
+                Area("security", T("Windows security"), health.TabKinds.GetValueOrDefault("security", "Neutral"), SecurityNote),
+            ];
+        }
+    }
 
-    public double DiskRing => DiskScore ?? 0;
+    private string DiskNote => string.Join(" · ", new[]
+    {
+        DisksDetail,
+        DrivesWorst is DriveHealthState.Watch or DriveHealthState.Critical ? DriveHealthValue : string.Empty,
+    }.Where(t => t.Length > 0)) is { Length: > 0 } text ? text : T("Not checked yet");
 
-    public string DiskScoreText => DiskScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
+    private string DriverNote => Snapshot.Drivers is not { } d ? T("Not checked yet")
+        : d.Problems > 0 ? $"{N(d.Total, "{0} driver", "{0} drivers")} · {T("{0} with a problem", d.Problems)}"
+        : N(d.Total, "{0} driver", "{0} drivers");
 
-    public int? DriverScore => Health.AreaScore("drivers");
+    private string VulnerabilityNote => Snapshot.Vulnerabilities is not { DatabaseDate: not null, Programs: > 0 } v ? VulnerabilityState
+        : N(v.Programs, "{0} program to update", "{0} programs to update") + (v.Exploited > 0 ? " · " + T("{0} exploited", v.Exploited) : string.Empty);
 
-    public double DriverRing => DriverScore ?? 0;
+    private string RegistryNote => Snapshot.Registry switch
+    {
+        null => T("Not checked yet"),
+        { Safe: 0, ToCheck: 0 } => T("Clean"),
+        { ToCheck: 0 } r => T("{0} safe to remove", r.Safe),
+        { } r => $"{T("{0} safe to remove", r.Safe)} · {T("{0} to check", r.ToCheck)}",
+    };
 
-    public string DriverScoreText => DriverScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
-
-    public int? VulnerabilityScore => Health.AreaScore("cve");
-
-    public double VulnerabilityRing => VulnerabilityScore ?? 0;
-
-    public string VulnerabilityScoreText => VulnerabilityScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
-
-    public int? RegistryScore => Health.AreaScore("registry");
-
-    public double RegistryRing => RegistryScore ?? 0;
-
-    public string RegistryScoreText => RegistryScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
-
+    private string SecurityNote => Snapshot.Security is not { Checks.Count: > 0 } s ? T("Not checked yet")
+        : T("{0} of {1} protections on", s.Checks.Count(c => c.State == SecurityState.Good), s.Checks.Count);
 
     // ---- Disk card ----
 
     public bool HasDisk => Snapshot.Disk is not null;
-
-    public string DiskUsed => Snapshot.Disk is { } d ? $"{ByteSize.Format(d.UsedBytes)} / {ByteSize.Format(d.TotalBytes)}" : "–";
-
-    public string DiskRoot => Snapshot.Disk?.Root.TrimEnd('\\') ?? "C:";
-
-    public string DiskUsedLabel => T("{0} used", DiskRoot);
 
     /// <summary>A drive in trouble comes first, then a full one.</summary>
     public string DiskState => DrivesWorst == DriveHealthState.Critical ? T("Back up now")
@@ -392,12 +402,6 @@ public sealed class HomeViewModel : ObservableObject
 
     // ---- Drivers card ----
 
-    public string DriverCount => Snapshot.Drivers?.Total.ToString(CultureInfo.CurrentCulture) ?? "–";
-
-    public string DriverProblems => Snapshot.Drivers?.Problems.ToString(CultureInfo.CurrentCulture) ?? "–";
-
-    public string DriverOld => Snapshot.Drivers?.Old.ToString(CultureInfo.CurrentCulture) ?? "–";
-
     public string DriverState => Snapshot.Drivers is null ? T("Not checked yet") : Snapshot.Drivers.Problems > 0 ? T("Device problem") : "OK";
 
     public string DriverKind => Snapshot.Drivers is null ? "Neutral" : Snapshot.Drivers.Problems > 0 ? "Warning" : "Good";
@@ -405,12 +409,6 @@ public sealed class HomeViewModel : ObservableObject
     // ---- Vulnerabilities card ----
 
     public bool HasVulnerabilityDatabase => Snapshot.Vulnerabilities?.DatabaseDate is not null;
-
-    public string VulnerablePrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.Programs.ToString(CultureInfo.CurrentCulture) : "–";
-
-    public string ExploitedPrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.Exploited.ToString(CultureInfo.CurrentCulture) : "–";
-
-    public string ToCheckPrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.ToCheck.ToString(CultureInfo.CurrentCulture) : "–";
 
     public string VulnerabilityState => Snapshot.Vulnerabilities switch
     {
@@ -446,10 +444,6 @@ public sealed class HomeViewModel : ObservableObject
 
     // ---- Registry card ----
 
-    public string RegistrySafe => Snapshot.Registry?.Safe.ToString(CultureInfo.CurrentCulture) ?? "–";
-
-    public string RegistryToCheck => Snapshot.Registry?.ToCheck.ToString(CultureInfo.CurrentCulture) ?? "–";
-
     public string RegistryState => Snapshot.Registry switch
     {
         null => T("Not checked yet"),
@@ -483,11 +477,8 @@ public sealed class HomeViewModel : ObservableObject
 
     public string ScoreKind => HasScore ? Health.Kind : "Neutral";
 
-    public bool IsScoreGood => HasScore && Health.Kind == "Good";
-
-    public bool IsScoreWarning => HasScore && Health.Kind == "Warning";
-
-    public bool IsScoreCritical => HasScore && Health.Kind == "Critical";
+    /// <summary>The ring in words, for screen readers.</summary>
+    public string ScoreSpoken => $"{T("Overall score")}, {ScoreText} / 100, {ScoreLabel}";
 
     public IReadOnlyList<HealthAction> TopActions => Health.Actions.Take(3).ToList();
 
@@ -788,6 +779,26 @@ public sealed record FolderRow(string Path, string Size, double Percent)
         : string.Empty;
 
     public bool HasDrive => Drive.Length > 0;
+}
+
+/// <summary>One sector of the health ring and its row beside it. Kind gives the colour, the note says why in a few words.</summary>
+public sealed record HomeArea(string Id, string Name, int? Score, string Kind, string Note)
+{
+    /// <summary>Longer detail shown when pointing at the row; null = none.</summary>
+    public string? Tip { get; init; }
+
+    public string ScoreText => Score?.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string State => Kind switch
+    {
+        "Good" => T("Good shape"),
+        "Warning" => T("Needs attention"),
+        "Critical" => T("At risk"),
+        _ => T("Not checked yet"),
+    };
+
+    /// <summary>Read as one sentence by screen readers.</summary>
+    public string Spoken => $"{Name}, {ScoreText} / 100, {State}, {Note}";
 }
 
 public sealed record FlawRow(FlawItem Flaw)

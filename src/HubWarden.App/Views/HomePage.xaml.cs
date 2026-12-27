@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using HubWarden.Core.Logging;
 using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Report;
@@ -13,7 +14,7 @@ using static HubWarden.Core.Localization.L10n;
 namespace HubWarden.App.Views;
 
 /// <summary>Home page ("PC health"). Logic lives in HomeViewModel.</summary>
-public sealed partial class HomePage : Page
+public sealed partial class HomePage : Page, INotifyPropertyChanged
 {
     private DispatcherQueueTimer? _loadTimer;
     private bool _reading;
@@ -25,6 +26,39 @@ public sealed partial class HomePage : Page
     }
 
     public HomeViewModel ViewModel { get; private set; } = null!;
+
+    /// <summary>Area whose row is under the pointer or has the focus: the ring brings it out. Null = the whole PC.</summary>
+    public HomeArea? Highlighted
+    {
+        get;
+        private set
+        {
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Highlighted)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public static string ChipScore(string score, HomeArea? area) => area?.ScoreText ?? score;
+
+    public static string ChipState(string state, HomeArea? area) => area?.State ?? state;
+
+    public static string ChipKind(string kind, HomeArea? area) => area?.Kind ?? kind;
+
+    public static string ChipCaption(HomeArea? area) => area?.Name ?? T("out of 100");
+
+    private void OnAreaEntered(object sender, RoutedEventArgs e) => Highlighted = (sender as FrameworkElement)?.Tag as HomeArea;
+
+    private void OnAreaLeft(object sender, RoutedEventArgs e) => Highlighted = null;
+
+    private void OnAreaClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: HomeArea area })
+        {
+            Open(area.Id == "security" ? HealthScore.WindowsSecurity : area.Id);
+        }
+    }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -81,27 +115,32 @@ public sealed partial class HomePage : Page
     {
         if (sender is FrameworkElement { Tag: string tab })
         {
-            if (tab == HealthScore.WindowsSecurity)
-            {
-                OnOpenWindowsSecurity(sender, e);
-                return;
-            }
-
-            ViewModel.OpenTabCommand.Execute(tab);
+            Open(tab);
         }
+    }
+
+    private void Open(string tab)
+    {
+        if (tab == HealthScore.WindowsSecurity)
+        {
+            OnOpenWindowsSecurity(this, new RoutedEventArgs());
+            return;
+        }
+
+        ViewModel.OpenTabCommand.Execute(tab);
     }
 
     // Opens Windows' own Security app (built-in URI scheme, nothing to download).
     private async void OnOpenWindowsSecurity(object sender, RoutedEventArgs e) =>
         await Windows.System.Launcher.LaunchUriAsync(new Uri("windowsdefender:"));
 
-    // Wide = mockup layout, Medium = score and machine stacked, Narrow = cards 2 x 2 (widths in page pixels).
+    // Wide = areas, ring and actions side by side, Medium = actions under, Narrow = one column (widths in page pixels).
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) =>
         VisualStateManager.GoToState(this, StateFor(e.NewSize.Width), false);
 
     /// <summary>Layout by page width in view pixels (so zooming out to 50 % doubles it).</summary>
     internal static string StateFor(double width) =>
-        width >= 1500 ? "UltraWide" : width >= 1180 ? "Wide" : width >= 840 ? "Medium" : "Narrow";
+        width >= 1500 ? "UltraWide" : width >= 1040 ? "Wide" : width >= 700 ? "Medium" : "Narrow";
 
     // Without this, the next refresh would show the closed message again.
     private void OnExportInfoClosed(InfoBar sender, InfoBarClosedEventArgs args) => ViewModel.ClearExportMessage();

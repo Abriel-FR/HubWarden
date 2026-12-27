@@ -9,9 +9,18 @@
     xmlns:local="using:HubWarden.App.Views"
     Background="Transparent">
 
+  <Page.Resources>
+    <Style x:Key="AreaScoreStyle" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource HwNumberFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="36" />
+      <Setter Property="LineHeight" Value="36" />
+    </Style>
+  </Page.Resources>
+
   <Grid SizeChanged="OnRootSizeChanged">
-    <!-- Layout follows the page width (set in code, so it also follows the zoom): wide = mockup layout, medium = score and machine stacked,
-         narrow = module cards in 2 x 2. Nothing is cut: every row can wrap or stack. -->
+    <!-- Layout follows the page width (set in code, so it also follows the zoom): wide = areas, ring and actions side by side,
+         medium = actions under, narrow = one column. Nothing is cut: every row can wrap or stack. -->
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup>
         <!-- Wide page (1920 px screen at 100 %, larger screens, or zoomed out): flaws and folders move to a side column, stacked,
@@ -29,30 +38,30 @@
             <Setter Target="FoldersCard.(Grid.Column)" Value="0" />
           </VisualState.Setters>
         </VisualState>
-        <VisualState x:Name="Wide">
-        </VisualState>
+        <VisualState x:Name="Wide" />
+        <!-- Ring and areas side by side, actions under them. -->
         <VisualState x:Name="Medium">
           <VisualState.Setters>
-            <Setter Target="TopRow.ColumnSpacing" Value="0" />
-            <Setter Target="MachineColumn.Width" Value="0" />
-            <Setter Target="MachineCard.(Grid.Row)" Value="1" />
-            <Setter Target="MachineCard.(Grid.Column)" Value="0" />
+            <Setter Target="ActionsColumn.Width" Value="0" />
+            <Setter Target="ActionsPanel.(Grid.Row)" Value="1" />
+            <Setter Target="ActionsPanel.(Grid.Column)" Value="0" />
+            <Setter Target="ActionsPanel.(Grid.ColumnSpan)" Value="2" />
             <Setter Target="BottomRow.ColumnSpacing" Value="0" />
             <Setter Target="FoldersColumn.Width" Value="0" />
             <Setter Target="FoldersCard.(Grid.Row)" Value="1" />
             <Setter Target="FoldersCard.(Grid.Column)" Value="0" />
           </VisualState.Setters>
         </VisualState>
+        <!-- One column: ring, areas, actions. -->
         <VisualState x:Name="Narrow">
           <VisualState.Setters>
-            <Setter Target="TopRow.ColumnSpacing" Value="0" />
-            <Setter Target="MachineColumn.Width" Value="0" />
-            <Setter Target="MachineCard.(Grid.Row)" Value="1" />
-            <Setter Target="MachineCard.(Grid.Column)" Value="0" />
-            <Setter Target="ModulesRow.ColumnSpacing" Value="0" />
-            <Setter Target="ModulesRightColumn.Width" Value="0" />
-            <Setter Target="ModulesRight.(Grid.Row)" Value="1" />
-            <Setter Target="ModulesRight.(Grid.Column)" Value="0" />
+            <Setter Target="Hero.ColumnSpacing" Value="0" />
+            <Setter Target="AreasColumn.Width" Value="0" />
+            <Setter Target="ActionsColumn.Width" Value="0" />
+            <Setter Target="AreasPanel.(Grid.Row)" Value="1" />
+            <Setter Target="AreasPanel.(Grid.Column)" Value="1" />
+            <Setter Target="ActionsPanel.(Grid.Row)" Value="2" />
+            <Setter Target="ActionsPanel.(Grid.Column)" Value="1" />
             <Setter Target="BottomRow.ColumnSpacing" Value="0" />
             <Setter Target="FoldersColumn.Width" Value="0" />
             <Setter Target="FoldersCard.(Grid.Row)" Value="1" />
@@ -63,7 +72,7 @@
     </VisualStateManager.VisualStateGroups>
 
   <ScrollViewer>
-    <StackPanel x:Name="PageStack" Padding="32,24,32,32" Spacing="16" MaxWidth="1600">
+    <StackPanel x:Name="PageStack" Padding="36,12,36,32" Spacing="16" MaxWidth="1600">
 
       <!-- The previous session was killed during an action (e.g. antivirus quarantine): say so once. -->
       <InfoBar
@@ -132,234 +141,156 @@
         </Grid.RowDefinitions>
       <StackPanel Spacing="16">
 
-      <!-- Score and machine summary (read locally). -->
-      <Grid x:Name="TopRow" ColumnSpacing="16" RowSpacing="16">
+      <!-- Health: the five areas, the ring with the score on its chip, and the actions that would raise it. -->
+      <Grid x:Name="Hero" ColumnSpacing="28" RowSpacing="16" Margin="0,4">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="2*" />
-          <ColumnDefinition x:Name="MachineColumn" Width="3*" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <!-- Health score: Azur ring (docs/design.md), state, and the actions that would raise it. -->
-        <Border Style="{StaticResource CardStyle}" Background="{ThemeResource HwScoreCardBrush}" Padding="20">
-          <Grid ColumnSpacing="22">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid Width="124" Height="124" VerticalAlignment="Center">
-              <controls:ScoreRing Thickness="12" Kind="Brand" Value="{x:Bind ViewModel.ScoreValue, Mode=OneWay}" />
-              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="{x:Bind ViewModel.ScoreText, Mode=OneWay}" HorizontalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="50" />
-                <TextBlock Text="/ 100" HorizontalAlignment="Center" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </StackPanel>
-            </Grid>
-            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-              <TextBlock Text="{app:T Text='Overall score'}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              <TextBlock Text="{x:Bind ViewModel.ScoreLabel, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{x:Bind ViewModel.ScoreDetail, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.TopActions, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="home:HealthAction">
-                    <HyperlinkButton Padding="0,2" Click="OnActionClick" Tag="{x:Bind TabId}">
-                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
-                    </HyperlinkButton>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <Border x:Name="MachineCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16">
-          <Grid ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <Grid RowSpacing="6">
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{app:T Text='Processor'}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Processor, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.ProcessorFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
-                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.ProcessorDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </Grid>
-            </Border>
-            <Border Grid.Column="1" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <Grid RowSpacing="6">
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{app:T Text='Memory'}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Memory, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
-                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </Grid>
-            </Border>
-            <Border Grid.Column="2" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <Grid RowSpacing="6">
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{app:T Text='Graphics'}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsTooltip, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.GpuPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
-                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.GraphicsDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </Grid>
-            </Border>
-            <Border Grid.Column="3" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <Grid RowSpacing="6">
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" />
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{app:T Text='Disks'}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.DisksTitle, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <Grid Grid.Row="3">
-                  <ProgressBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwStatusGoodBrush}" Background="{ThemeResource HwCardStrokeBrush}"
-                      Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Good'), Mode=OneWay}" />
-                  <ProgressBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwStatusWarningBrush}" Background="{ThemeResource HwCardStrokeBrush}"
-                      Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Warning'), Mode=OneWay}" />
-                </Grid>
-                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.DisksDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </Grid>
-            </Border>
-          </Grid>
-        </Border>
-      </Grid>
-
-      <!-- One card per tab, from the last check (cache). Two pairs, so narrow windows show 2 x 2. -->
-      <Grid x:Name="ModulesRow" ColumnSpacing="16" RowSpacing="16">
-        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="AreasColumn" Width="290" />
           <ColumnDefinition Width="*" />
-          <ColumnDefinition x:Name="ModulesRightColumn" Width="*" />
+          <ColumnDefinition x:Name="ActionsColumn" Width="310" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid ColumnSpacing="16">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Border Style="{StaticResource CardStyle}" Padding="18">
-            <StackPanel Spacing="10">
-              <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid Width="52" Height="52">
-                  <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.DiskRing, Mode=OneWay}" Kind="{x:Bind ViewModel.DiskKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.DiskScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
+
+        <!-- First, so that its glow stays behind the texts. -->
+        <controls:HealthChip
+            x:Name="Chip"
+            Grid.Column="1"
+            MaxWidth="470"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="{x:Bind ViewModel.ScoreSpoken, Mode=OneWay}"
+            Areas="{x:Bind ViewModel.Areas, Mode=OneWay}"
+            Highlight="{x:Bind Highlighted.Id, Mode=OneWay, FallbackValue=''}"
+            ScoreText="{x:Bind local:HomePage.ChipScore(ViewModel.ScoreText, Highlighted), Mode=OneWay}"
+            State="{x:Bind local:HomePage.ChipState(ViewModel.ScoreLabel, Highlighted), Mode=OneWay}"
+            Kind="{x:Bind local:HomePage.ChipKind(ViewModel.ScoreKind, Highlighted), Mode=OneWay}"
+            Caption="{x:Bind local:HomePage.ChipCaption(Highlighted), Mode=OneWay}"
+            IsRunning="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" />
+
+        <!-- A click opens the tab; pointing at a row brings out its sector and shows its score on the chip. -->
+        <ItemsControl x:Name="AreasPanel" VerticalAlignment="Center" ItemsSource="{x:Bind ViewModel.Areas, Mode=OneWay}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="home:HomeArea">
+              <Button
+                  Margin="0,2"
+                  Padding="14,12"
+                  MinHeight="74"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  CornerRadius="10"
+                  AutomationProperties.Name="{x:Bind Spoken}"
+                  ToolTipService.ToolTip="{x:Bind Tip}"
+                  Click="OnAreaClick"
+                  PointerEntered="OnAreaEntered"
+                  PointerExited="OnAreaLeft"
+                  GotFocus="OnAreaEntered"
+                  LostFocus="OnAreaLeft"
+                  Tag="{x:Bind}">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="54" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwBrandBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Good')}" />
+                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Warning')}" />
+                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Critical')}" />
+                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Neutral')}" />
+                  </Grid>
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Bind Note}" FontSize="13" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                  </StackPanel>
                 </Grid>
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="{app:T Text='Storage'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.DiskState, Mode=OneWay}" Kind="{x:Bind ViewModel.DiskKind, Mode=OneWay}" />
-                </StackPanel>
-              </Grid>
-              <controls:KpiRow Label="{x:Bind ViewModel.DiskUsedLabel, Mode=OneWay}" Value="{x:Bind ViewModel.DiskUsed, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='Drive health'}" Value="{x:Bind ViewModel.DriveHealthValue, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.DriveHealthDetail, Mode=OneWay}" />
-              <HyperlinkButton Padding="0,4" Content="{app:T Text='Free up space'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18">
-            <StackPanel Spacing="10">
-              <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid Width="52" Height="52">
-                  <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.DriverRing, Mode=OneWay}" Kind="{x:Bind ViewModel.DriverKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.DriverScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
-                </Grid>
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="{app:T Text='Drivers'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.DriverState, Mode=OneWay}" Kind="{x:Bind ViewModel.DriverKind, Mode=OneWay}" />
-                </StackPanel>
-              </Grid>
-              <controls:KpiRow Label="{app:T Text='Drivers'}" Value="{x:Bind ViewModel.DriverCount, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='With a problem'}" Value="{x:Bind ViewModel.DriverProblems, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='Old, no update'}" Value="{x:Bind ViewModel.DriverOld, Mode=OneWay}" />
-              <HyperlinkButton Padding="0,4" Content="{app:T Text='Review drivers'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="drivers" />
-            </StackPanel>
-          </Border>
-        </Grid>
-        <Grid x:Name="ModulesRight" Grid.Column="1" ColumnSpacing="16">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Border Style="{StaticResource CardStyle}" Padding="18">
-            <StackPanel Spacing="10">
-              <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid Width="52" Height="52">
-                  <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.VulnerabilityRing, Mode=OneWay}" Kind="{x:Bind ViewModel.VulnerabilityKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.VulnerabilityScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
-                </Grid>
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="{app:T Text='Vulnerabilities'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.VulnerabilityState, Mode=OneWay}" Kind="{x:Bind ViewModel.VulnerabilityKind, Mode=OneWay}" />
-                </StackPanel>
-              </Grid>
-              <controls:KpiRow Label="{app:T Text='Programs with known flaws'}" Value="{x:Bind ViewModel.VulnerablePrograms, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='Actively exploited'}" Value="{x:Bind ViewModel.ExploitedPrograms, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='To check'}" Value="{x:Bind ViewModel.ToCheckPrograms, Mode=OneWay}" />
-              <HyperlinkButton Padding="0,4" Content="{app:T Text='See vulnerabilities'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="cve" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18">
-            <StackPanel Spacing="10">
-              <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid Width="52" Height="52">
-                  <controls:ScoreRing Thickness="6" Value="{x:Bind ViewModel.RegistryRing, Mode=OneWay}" Kind="{x:Bind ViewModel.RegistryKind, Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.RegistryScoreText, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource HwNumberFont}" FontWeight="SemiBold" FontSize="21" />
-                </Grid>
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="{app:T Text='Registry'}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.RegistryState, Mode=OneWay}" Kind="{x:Bind ViewModel.RegistryKind, Mode=OneWay}" />
-                </StackPanel>
-              </Grid>
-              <controls:KpiRow Label="{app:T Text='Safe to remove'}" Value="{x:Bind ViewModel.RegistrySafe, Mode=OneWay}" />
-              <controls:KpiRow Label="{app:T Text='To check'}" Value="{x:Bind ViewModel.RegistryToCheck, Mode=OneWay}" />
-              <HyperlinkButton Padding="0,4" Content="{app:T Text='Review entries'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="registry" />
-            </StackPanel>
-          </Border>
-        </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel x:Name="ActionsPanel" Grid.Column="2" VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind ViewModel.ScoreDetail, Mode=OneWay}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Margin="0,6,0,14" Text="{app:T Text='Nothing changes without your agreement.'}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <ItemsControl ItemsSource="{x:Bind ViewModel.TopActions, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:HealthAction">
+                <Button
+                    Padding="0,14"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Background="Transparent"
+                    BorderBrush="{ThemeResource HwCardStrokeBrush}"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0"
+                    AutomationProperties.Name="{x:Bind Text}"
+                    Click="OnActionClick"
+                    Tag="{x:Bind TabId}">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Text}" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Text="{x:Bind PointsText}"
+                        FontFamily="{StaticResource HwNumberFont}"
+                        FontWeight="SemiBold"
+                        FontSize="22"
+                        VerticalAlignment="Center"
+                        ToolTipService.ToolTip="{x:Bind PointsTip}"
+                        Foreground="{ThemeResource HwBrandBrush}" />
+                    <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </Grid>
+
+      <!-- This PC (read locally). -->
+      <Border Style="{StaticResource CardStyle}" Padding="4,18" AutomationProperties.Name="{app:T Text='This PC'}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="7" Padding="20,0">
+              <TextBlock Text="{app:T Text='Processor'}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.Processor, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.ProcessorFull, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <controls:GaugeBar Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwBrandBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.ProcessorDetail, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="7" Padding="20,0" BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="1,0,0,0">
+              <TextBlock Text="{app:T Text='Memory'}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.Memory, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <controls:GaugeBar Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwBrandBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="7" Padding="20,0" BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="1,0,0,0">
+              <TextBlock Text="{app:T Text='Graphics'}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsTooltip, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <controls:GaugeBar Value="{x:Bind ViewModel.GpuPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwBrandBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.GraphicsDetail, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="3" Spacing="7" Padding="20,0" BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="1,0,0,0">
+              <TextBlock Text="{app:T Text='Disks'}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.DisksTitle, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <Grid>
+                <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwBrandBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Good'), Mode=OneWay}" />
+                <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwArcWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Warning'), Mode=OneWay}" />
+              </Grid>
+              <TextBlock Text="{x:Bind ViewModel.DisksDetail, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+      </Border>
 
       <!-- Windows protections, as Windows reports them (A-04). Tiles wrap to the available width. -->
       <Border Style="{StaticResource CardStyle}" Padding="20">

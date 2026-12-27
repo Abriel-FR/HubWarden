@@ -50,6 +50,22 @@ public sealed class HomeViewModelTests : IDisposable
         });
 
     [Fact]
+    public async Task The_ring_has_one_sector_per_area_with_its_score_colour_and_reason()
+    {
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
+        Assert.All(vm.Areas, a => Assert.Equal(("Neutral", "–"), (a.Kind, a.ScoreText)));
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(["disk", "drivers", "cve", "registry", "security"], vm.Areas.Select(a => a.Id));
+        Assert.Equal("43 drivers", vm.Areas[1].Note);
+        Assert.Equal(100, vm.Areas[1].Score);
+        Assert.Equal(("Critical", "2 programs to update · 1 exploited"), (vm.Areas[2].Kind, vm.Areas[2].Note));
+        Assert.Equal("12 safe to remove · 1 to check", vm.Areas[3].Note);
+        Assert.Equal("1 of 2 protections on", vm.Areas[4].Note);
+    }
+
+    [Fact]
     public async Task Largest_folders_mix_the_system_drive_with_other_drives_scanned_in_the_Disk_tab()
     {
         var history = _cache + ".folders";
@@ -84,8 +100,8 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("Load 18 % · 4.2 GHz", vm.ProcessorDetail);
         Assert.Equal("Load 7 % · 12 GB VRAM", vm.GraphicsDetail);
         Assert.Equal(7, vm.GpuPercent);
-        Assert.Equal("43", vm.DriverCount);
-        Assert.Equal("12", vm.RegistrySafe);
+        Assert.Equal(43, vm.Snapshot.Drivers?.Total);
+        Assert.Equal(12, vm.Snapshot.Registry?.Safe);
         Assert.Equal("Actively exploited flaw", vm.VulnerabilityState);
         Assert.Equal("Critical", vm.VulnerabilityKind);
         Assert.Equal("Users", Assert.Single(vm.TopFolders).Name);
@@ -93,7 +109,7 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("Critical", Assert.Single(vm.LatestFlaws).Kind);
         // Exploited flaw 15 + other vulnerable program 5 + 12 registry leftovers 2.
         Assert.Equal("78", vm.ScoreText);
-        Assert.True(vm.IsScoreWarning);
+        Assert.Equal("Warning", vm.ScoreKind);
         Assert.Equal("3 actions would bring you to 100.", vm.ScoreDetail);
         Assert.Equal(["Good", "Neutral"], vm.SecurityChecks.Select(c => c.Kind));
         Assert.True(File.Exists(_cache));
@@ -110,7 +126,7 @@ public sealed class HomeViewModelTests : IDisposable
         await vm.EnsureLoadedAsync();
 
         Assert.Equal(0, diskRuns);
-        Assert.Equal("40", vm.DriverCount);
+        Assert.Equal(40, vm.Snapshot.Drivers?.Total);
         Assert.Equal("Device problem", vm.DriverState);
         Assert.Contains("3 days ago", vm.Subtitle, StringComparison.Ordinal);
         Assert.Equal("Not checked yet", vm.RegistryState);
@@ -125,8 +141,8 @@ public sealed class HomeViewModelTests : IDisposable
 
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal("5", vm.RegistrySafe);
-        Assert.Equal("43", vm.DriverCount);
+        Assert.Equal(5, vm.Snapshot.Registry?.Safe);
+        Assert.Equal(43, vm.Snapshot.Drivers?.Total);
         Assert.False(vm.IsRefreshing);
     }
 
@@ -246,7 +262,7 @@ public sealed class HomeViewModelTests : IDisposable
         await home.EnsureLoadedAsync();
 
         Assert.Equal("No known flaw", home.VulnerabilityState);
-        Assert.Equal("43", home.DriverCount);
+        Assert.Equal(43, home.Snapshot.Drivers?.Total);
     }
 
     [Fact]

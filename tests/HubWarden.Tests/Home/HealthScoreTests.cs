@@ -97,6 +97,7 @@ public sealed class HealthScoreTests
         Assert.Equal(HealthScore.WindowsSecurity, result.Actions[0].TabId);
         Assert.Equal("Turn on Antivirus", result.Actions[0].Text);
         Assert.Equal("Critical", result.TabKinds["security"]);
+        Assert.True(result.AreaScore("security") < 100, "A protection turned off must lower its own sector.");
     }
 
     [Theory]

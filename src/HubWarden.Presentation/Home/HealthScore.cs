@@ -4,7 +4,12 @@ using static HubWarden.Core.Localization.L10n;
 namespace HubWarden.Presentation.Home;
 
 /// <summary>One thing that lowers the score, with the tab that fixes it.</summary>
-public sealed record HealthAction(string TabId, string Text, int Points);
+public sealed record HealthAction(string TabId, string Text, int Points)
+{
+    public string PointsText => $"+{Points}";
+
+    public string PointsTip => T("+{0} points if fixed", Points);
+}
 
 /// <summary>Score out of 100, the actions behind it and a state per tab.</summary>
 public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions, IReadOnlyDictionary<string, string> TabKinds, IReadOnlyList<string> Stale)
@@ -20,7 +25,7 @@ public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions
     /// </summary>
     public int? AreaScore(string tab) =>
         TabKinds.TryGetValue(tab, out var kind) && kind != "Neutral"
-            ? Math.Max(0, 100 - (2 * Actions.Where(a => a.TabId == tab).Sum(a => a.Points)))
+            ? Math.Max(0, 100 - (2 * Actions.Where(a => a.TabId == (tab == "security" ? HealthScore.WindowsSecurity : tab)).Sum(a => a.Points)))
             : null;
 }
 
