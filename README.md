@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Abriel-FR/HubWarden?include_prereleases&label=release"></a>
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Abriel-FR/HubWarden/ci.yml?branch=main&label=build"></a>
+  <a href="../../releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest%20release-0078D4"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Abriel-FR/HubWarden/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-3DDC97">
