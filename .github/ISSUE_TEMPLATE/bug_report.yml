@@ -1,0 +1,74 @@
+name: Bug report
+description: Something does not work as expected, or your antivirus blocks HubWarden.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping! You can write in English or French.
+
+        **This page is public.** Remove personal data first: your Windows user name (it often appears in paths such as `C:\Users\...`), file names, serial numbers, e-mail addresses.
+        **Security vulnerability in HubWarden?** Do not describe it here: [report it privately](https://github.com/Abriel-FR/HubWarden/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: HubWarden version
+      description: Shown in Settings > About.
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Windows + R, type `winver`, then Enter.
+      placeholder: "Windows 11 25H2, build 26200"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Home
+        - Storage
+        - Drivers
+        - Vulnerabilities
+        - Registry
+        - Security
+        - Settings or Help
+        - Installation or update
+        - Antivirus alert
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened, and how can we reproduce it?
+      description: What you did step by step, what you expected, and what you got. Screenshots are welcome once personal data is hidden.
+      placeholder: |
+        1. Open the Storage tab
+        2. Click ...
+        3. I expected ..., but ...
+    validations:
+      required: true
+  - type: input
+    id: antivirus
+    attributes:
+      label: Antivirus
+      description: Its name and, if it raised an alert, the exact name of the detection.
+      placeholder: "Microsoft Defender, no alert"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines (optional)
+      description: Settings > About > Logs. Copy only the lines around the problem, read them first and remove anything you do not want to make public.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: I removed personal data from my text, logs and screenshots.
+          required: true
