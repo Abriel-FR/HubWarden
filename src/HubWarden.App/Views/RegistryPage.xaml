@@ -58,7 +58,7 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style x:Key="KpiNumberStyle" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
+      <Setter Property="FontFamily" Value="{StaticResource HwNumberFont}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="34" />
       <Setter Property="LineHeight" Value="34" />
