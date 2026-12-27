@@ -9,7 +9,7 @@
 
   <!-- Help as a user guide (one guide per screen) plus a FAQ, with a search box.
        Everything is built into the app: the page loads nothing from the network. -->
-  <Grid Padding="28,24" RowSpacing="16" ColumnSpacing="16">
+  <Grid Padding="36,24" RowSpacing="16" ColumnSpacing="16">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

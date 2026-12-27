@@ -73,7 +73,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         SetTitleBar(AppTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon(Path.Join(AppContext.BaseDirectory, "Assets", "HubWarden.ico"));
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
+        OpenAtComfortableSize();
 
         // Home ("PC health") comes first and opens at launch.
         Nav.Items.Add(new NavEntry("home", T("Home"), "\uE80F"));
@@ -97,6 +97,17 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
                 UpdateBadge("drivers", _drivers.UpdateCount);
             }
         };
+    }
+
+    // 1360 x 880 at any display scale, never more than the free part of the screen.
+    private void OpenAtComfortableSize()
+    {
+        var scale = HubWarden.Platform.DisplayScale.Of(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        var screen = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var width = (int)Math.Min(1360 * scale, screen.Width * 0.94);
+        var height = (int)Math.Min(880 * scale, screen.Height * 0.94);
+        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(
+            screen.X + ((screen.Width - width) / 2), screen.Y + ((screen.Height - height) / 2), width, height));
     }
 
     private double _zoom = 1;
