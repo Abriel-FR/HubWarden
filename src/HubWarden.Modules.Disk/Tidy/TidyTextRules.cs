@@ -78,7 +78,7 @@ public static partial class TidyTextRules
             ["gate", "porte", "seat", "siège", "flight", "vol", "passenger", "passager", "passagers", "voyageur", "departure", "départ", "arrivée", "terminal", "rang", "place", "check-in", "bagage",
                 "nuits", "nights", "référence de réservation"]),
         new(TidyKind.Health,
-            ["ordonnance", "échographie", "carnet de vaccination", "certificat de vaccination", "dossier médical", "certificat médical", "certificat de dispense", "dispense", "résultats d'analyses", "laboratoire de biologie", "radiographie", "bilan sanguin", "carnet de santé",
+            ["ordonnance", "échographie", "carnet de vaccination", "certificat de vaccination", "dossier médical", "certificat médical", "avis d'arrêt de travail", "arrêt de travail", "certificat de dispense", "dispense", "résultats d'analyses", "laboratoire de biologie", "radiographie", "bilan sanguin", "carnet de santé",
                 "compte rendu d'examen", "compte rendu de consultation", "compte rendu d'hospitalisation", "compte rendu opératoire"],
             ["patient", "patiente", "docteur", "médecin", "posologie", "comprimé", "comprimés", "grossesse", "hôpital", "clinique", "antécédents", "traitement", "biologiste",
                 "prélèvement", "sage-femme", "RPPS", "foetus", "vétérinaire", "vaccination", "vaccin", "rappel"]),

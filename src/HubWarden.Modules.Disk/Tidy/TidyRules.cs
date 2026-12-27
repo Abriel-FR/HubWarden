@@ -131,6 +131,11 @@ public static partial class TidyRules
             return (TidyKind.Payslip, $"{slip} {pay}");
         }
 
+        if (words.First is "paie" or "paies" or "paye" or "payes" or "salaire" or "salaires")
+        {
+            return (TidyKind.Payslip, words.First);
+        }
+
         if (words.FirstOf("impot", "impots", "imposition", "dgfip") is { } tax)
         {
             return (TidyKind.Tax, tax);
@@ -279,6 +284,7 @@ public static partial class TidyRules
 
         foreach (var (kind, name) in new[]
         {
+            (TidyKind.Health, "arret travail"), (TidyKind.Health, "arret de travail"), (TidyKind.Health, "arret maladie"),
             (TidyKind.Tax, "ifu"), (TidyKind.Tax, "tax return"), (TidyKind.HealthInsurance, "carte vitale"), (TidyKind.Invoice, "utility bill"),
             (TidyKind.Property, "lease agreement"), (TidyKind.Health, "analyses labo"), (TidyKind.Health, "analyses medicales"),
             (TidyKind.Identity, "titre sejour"), (TidyKind.Identity, "titre de sejour"), (TidyKind.Identity, "birth certificate"), (TidyKind.Identity, "driving licence"),
