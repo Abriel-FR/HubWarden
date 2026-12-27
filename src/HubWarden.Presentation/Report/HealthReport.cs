@@ -74,13 +74,19 @@ public static class HealthReport
 
     private static void AddScore(StringBuilder page, HomeViewModel home)
     {
-        const double Circle = 2 * Math.PI * 56;
-        var length = (home.ScoreValue / 100 * Circle).ToString("0.#", CultureInfo.InvariantCulture);
-        page.Append("<div class=\"score\"><svg viewBox=\"0 0 132 132\"><circle cx=\"66\" cy=\"66\" r=\"56\" fill=\"none\" stroke=\"#D5DCE5\" stroke-width=\"10\"/>");
-        if (home.ScoreValue > 0)
+        // The home ring: one sector per area, filled to its score.
+        page.Append("<div class=\"score\"><svg viewBox=\"0 0 132 132\" fill=\"none\" stroke-width=\"10\">");
+        var start = 3;
+        foreach (var area in home.Areas)
         {
-            page.Append("<circle cx=\"66\" cy=\"66\" r=\"56\" fill=\"none\" stroke=\"#286C9A\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-dasharray=\"")
-                .Append(length).Append(" 400\" transform=\"rotate(-90 66 66)\"/>");
+            page.Append("<path stroke=\"#C2D0DE\" d=\"").Append(Arc(start, 66)).Append("\"/>");
+            if (area.Score is > 0 and var score)
+            {
+                var colour = area.Kind switch { "Warning" => "#8F5A06", "Critical" => "#C92F42", _ => "#1F6592" };
+                page.Append("<path stroke=\"").Append(colour).Append("\" d=\"").Append(Arc(start, 66.0 * Math.Min(score, 100) / 100)).Append("\"/>");
+            }
+
+            start += 72;
         }
 
         page.Append("<text x=\"66\" y=\"74\" text-anchor=\"middle\">").Append(E(home.ScoreText))
@@ -98,6 +104,18 @@ public static class HealthReport
         }
 
         page.Append("</div></div>\n");
+    }
+
+    // SVG path, clockwise, in degrees from 12 o'clock.
+    private static string Arc(double start, double sweep)
+    {
+        static string At(double degrees)
+        {
+            var angle = degrees * Math.PI / 180;
+            return string.Create(CultureInfo.InvariantCulture, $"{66 + (56 * Math.Sin(angle)):0.##} {66 - (56 * Math.Cos(angle)):0.##}");
+        }
+
+        return $"M{At(start)}A56 56 0 0 1 {At(start + sweep)}";
     }
 
     private static void AddSummary(StringBuilder page, HomeViewModel home)
@@ -289,9 +307,9 @@ public static class HealthReport
     // Light theme of docs/design.md, made for paper too (A4).
     private const string Style = """
 
-        :root{--ink:#17191D;--mute:#5B6472;--line:#E3E7ED;--azur:#286C9A}
+        :root{--ink:#12202E;--mute:#4C5D70;--line:#D3DEE9;--azur:#1F6592}
         *{box-sizing:border-box}
-        body{margin:0;background:#F4F5F7;color:var(--ink);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{margin:0;background:#F1F5F9;color:var(--ink);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
         main{max-width:860px;margin:24px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:36px 44px}
         header{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
         header svg{width:40px;height:40px}
@@ -302,13 +320,13 @@ public static class HealthReport
         h2{font-size:17px;margin:30px 0 8px;font-weight:600;break-after:avoid}
         h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:8px}
         .sub{color:var(--mute);margin:0}
-        .score{display:grid;grid-template-columns:132px 1fr;gap:28px;align-items:center;background:#EEF1F5;border-radius:12px;padding:22px 26px;margin-top:20px}
+        .score{display:grid;grid-template-columns:132px 1fr;gap:28px;align-items:center;background:#E4EDF5;border-radius:12px;padding:22px 26px;margin-top:20px}
         .score text{font:600 34px "Segoe UI Variable Display","Segoe UI",sans-serif;fill:var(--ink)}
         .score text+text{font-size:11px;font-weight:400;fill:var(--mute)}
         .score h2{margin:0 0 2px;font-size:20px}
         .score p{margin:0}
         ol{list-style:none;margin:12px 0 0;padding:0}
-        ol li{display:flex;gap:12px;padding:6px 0;border-top:1px solid #DBE1E9}
+        ol li{display:flex;gap:12px;padding:6px 0;border-top:1px solid #C9D6E3}
         ol li span{margin-left:auto;white-space:nowrap;color:var(--azur);font-weight:600}
         table{width:100%;border-collapse:collapse}
         td,th{padding:8px 14px 8px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
@@ -317,8 +335,8 @@ public static class HealthReport
         td:last-child:not(:nth-child(-n+3)),th:last-child:not(:nth-child(-n+3)){text-align:right;padding-right:0;white-space:nowrap}
         td:nth-child(2):last-child,th:nth-child(2):last-child{text-align:right;padding-right:0}
         tr{break-inside:avoid}
-        .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--mute);background:#5B64721A}
-        .Good{color:#0E7750;background:#0E77501C}
+        .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--mute);background:#4C5D701A}
+        .Good{color:#1F6592;background:#1F65921C}
         .Warning{color:#8F5A06;background:#8F5A061F}
         .Critical{color:#C92F42;background:#C92F421A}
         footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}

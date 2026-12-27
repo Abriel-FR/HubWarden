@@ -58,7 +58,7 @@ the legend and the hover text name each family.
 ## Health report (exported file)
 One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palette because it is made for paper (A4) too.
 - Order: score and actions, summary per tab, programs to update, devices in error, Windows security, drives, largest folders.
-- Same words, pills and score as Home. No script, link or outside file: styles and logo are inside the page.
+- Same words, pills, score and five-sector ring as Home. No script, link or outside file: styles and logo are inside the page.
 - Two versions: complete, and to share (no name of the PC, a program, a device or a folder; no antivirus name).
 
 ## Shell

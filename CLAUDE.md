@@ -10,7 +10,7 @@ Client and discussions are in French; code, comments and commits in English.
 - `src/HubWarden.Platform`: Windows services used by the UI (`ElevationService`, `RestorePointService`).
 - `src/HubWarden.Elevated`: NativeAOT helper run through UAC. Closed command list (`ElevatedCommand`), exit codes only.
 - `src/HubWarden.Reader`: NativeAOT reader of untrusted documents, one AppContainer process per file (`SandboxedProcess` in Platform): bytes in, text out, no file or network access. Never log or store the text.
-- `src/HubWarden.App`: WinUI shell (`MainWindow` + `NavigationView`), `Views/`. Generic `ModulePage` until a tab gets its own page.
+- `src/HubWarden.App`: WinUI shell (`MainWindow` + `Controls/NavRail`), `Views/`. Generic `ModulePage` until a tab gets its own page.
 - `tests/HubWarden.Tests`: xUnit v3 on Microsoft.Testing.Platform, runs on Linux too.
 - `tests/HubWarden.Windows.Tests`: the document reader and its sandbox, needs Windows (CI).
 
