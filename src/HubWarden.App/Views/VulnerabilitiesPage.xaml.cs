@@ -75,6 +75,9 @@ public sealed partial class VulnerabilitiesPage : Page
         ToCheckFilter.IsChecked = ViewModel.Filter == VulnerabilityFilter.ToCheck;
     }
 
+    private async void OnOpenInstalledApps(object sender, RoutedEventArgs e) =>
+        await WindowsSettings.OpenAsync("ms-settings:appsfeatures", XamlRoot);
+
     private void OnRowSelected(object sender, SelectionChangedEventArgs e)
     {
         if (RowList.SelectedItem is SoftwareRowViewModel row)
