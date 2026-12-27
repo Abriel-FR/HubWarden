@@ -30,7 +30,7 @@ public sealed class SecurityRowViewModel(SecurityCheck check)
 
     public bool HasAction => Advice.OpensGuide || Advice.Screen != WindowsScreen.None;
 
-    public string ActionText => Advice.OpensGuide ? T("Open the guide") : IsTodo || IsOptional ? T("Open this setting") : T("See in Windows");
+    public string ActionText => Advice.OpensGuide ? T("Open the guide") : (IsTodo || IsOptional) && Check.Hint != SecurityHint.OtherAntivirus ? T("Open this setting") : T("See in Windows");
 
     /// <summary>Pill colour: a choice or an unknown value is grey, never alarming.</summary>
     public static string KindOf(SecurityState state) => state switch
