@@ -1,11 +1,13 @@
 # HubWarden design
 
 Validated with the client on 2026-12-16 (design workshop). Mockups: home, Disk, Drivers, CVE, Registry,
-Settings, Help, light theme and logo, on the project's design canvas. XAML tokens: `src/HubWarden.App/Themes/HubWardenTheme.xaml`.
+Settings, Help, light theme and logo, on the project's design canvas. Redesigned for 2.0 ("Control tower",
+chosen by the client on 2026-12-27). XAML tokens: `src/HubWarden.App/Themes/HubWardenTheme.xaml`.
 
 ## Principles
-- Windows 11 first: left `NavigationView`, Fluent controls, keyboard and high contrast work everywhere.
-- "Pro with punch": dark Titanium surfaces, one brand colour (Azur), status colours used only for status.
+- Windows 11 first: Fluent controls, keyboard and high contrast work everywhere.
+- "Pro with punch": night blue surfaces, one brand colour (Azur). Azur also means "all is well":
+  amber and red appear only where something needs attention.
 - Medium-high density: cards with real data, no empty dashboards.
 - Theme follows Windows (Settings can force Light or Dark).
 - Text contrast at least 4.5:1 in both themes (checked for every token below).
@@ -13,16 +15,15 @@ Settings, Help, light theme and logo, on the project's design canvas. XAML token
 ## Colours
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
-| Background | `#17191D` Titanium Black | `#F4F5F7` Ice White | Window |
-| Nav background | `#15171B` | `#FFFFFF` | Left menu |
-| Card | `#30343C` Graphite | `#FFFFFF` + stroke `#E3E7ED` | Panels, cards |
-| Card inset | `#262A31` | `#EEF1F5` | Tiles inside cards, selected row |
-| Stroke | `#3A3F48` | `#E3E7ED` | Separators |
-| Text primary | `#F4F5F7` | `#17191D` | |
-| Text secondary | `#A3ABB8` | `#5B6472` | Labels, metadata |
-| Icon muted | `#747D8B` Steel Grey | `#747D8B` | Icons and disabled only, never body text |
-| Brand (Azur) | `#52A9D6` | `#286C9A` | Primary buttons, links, selection, main score ring |
-| Status good | `#3DDC97` | `#0E7750` | "Up to date", "Clean" |
+| Background | `#0A1019` | `#F1F5F9` | Window, title bar, menu |
+| Card | `#111A27` | `#FFFFFF` + stroke `#D3DEE9` | Panels, cards |
+| Card inset | `#182638` | `#E4EDF5` | Tiles inside cards, selected row or menu entry |
+| Stroke | `#22304A` | `#D3DEE9` | Separators |
+| Gauge track | `#20324B` | `#D3DEE9` | Empty part of gauges and rings |
+| Text primary | `#F2F6FB` | `#12202E` | |
+| Text secondary | `#9DB0C8` | `#4C5D70` | Labels, metadata |
+| Icon muted | `#6F839F` | `#6F839F` | Icons and disabled only, never body text |
+| Brand (Azur), status good | `#52A9D6` | `#1F6592` | Primary buttons, links, selection, "Up to date", "Clean" |
 | Status warning | `#F5C451` | `#8F5A06` | "Needs attention", "Update available", "Orphan" |
 | Status critical | `#FF5C6C` (text `#FF8A95`) | `#C92F42` | "At risk", "Critical", "Exploited", "Hijackable" |
 
@@ -36,7 +37,8 @@ the legend and the hover text name each family.
 
 ## Typography
 - Segoe UI Variable (Windows default): body 14 px, page titles 26 px semibold, card titles 16 px semibold.
-- Big numbers (scores, counters): Segoe UI Variable Display semibold. No extra font is bundled.
+- Big numbers (scores, counters): Rajdhani SemiBold through `HwNumberFont`, bundled in `Assets/Fonts` with its
+  licence (SIL OFL 1.1). Never for sentences.
 - The "HubWarden" wordmark (Rajdhani bold, "Warden" in Azur) is exported as a vector with the logo.
 
 ## Shapes and layout
@@ -56,13 +58,12 @@ One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palet
 - Two versions: complete, and to share (no name of the PC, a program, a device or a folder; no antivirus name).
 
 ## Shell
-- Title bar (60 px): logo mark 38 px + "Hub" / "Warden" (Azur) wordmark at 32 px (doubled at the client's request). No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
-- Left menu in mockup order (Home, Storage, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
-  Menu icons in Azur, 18 px (client feedback after the first real-PC test).
+- Title bar (56 px): logo mark 34 px + "Hub" / "Warden" (Azur) wordmark at 29 px, "100% local" reminder on the right. No Mica: flat `HwBackgroundBrush` everywhere.
+- Icon rail (`Controls/NavRail`, 104 px): Home, Storage, Drivers, Vulnerabilities, Registry, then Help and Settings at the bottom.
+  Icon in Azur above its label; selected entry = inset fill + Azur bar. Always the same width, so no page loses room.
 - Zoom for the whole app: Ctrl + / Ctrl - / Ctrl 0 and Ctrl + wheel, 50 % to 150 % by 10 %, remembered between runs.
   The content frame is laid out at width / zoom then scaled, so pages reflow; Home picks its layout from the page width.
-- Tab counters use `InfoBadge` (e.g. driver updates found). Health dots per tab come with the health score (sprint 5).
-- "100% local" card above Settings. NavigationView brushes are overridden in `HubWardenTheme.xaml`.
+- On each entry: a counter (e.g. driver updates found) or an amber or red dot when the tab needs attention. No dot when all is well.
 
 ## Storage page (called "Disk" before 1.5)
 Reference: "Disk" board of the design canvas (client feedback 22/12). List and map get all the height left.
