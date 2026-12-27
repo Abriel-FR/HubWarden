@@ -15,6 +15,12 @@ public static class TidyParties
         ["Amazon"], ["Cdiscount"], ["Fnac"], ["Darty"], ["Boulanger"], ["LDLC"], ["Ikea"], ["Leroy Merlin"], ["Castorama"], ["Decathlon"],
         ["Apple"], ["Google"], ["Microsoft"], ["Steam"], ["OVH", "OVHcloud"], ["Netflix"], ["Spotify"], ["Canal+", "Canal Plus"],
         ["SNCF"], ["Navigo"], ["Airbnb"], ["Booking"], ["Doctolib"],
+
+        // UK, then US.
+        ["British Gas"], ["E.ON"], ["OVO Energy"], ["Scottish Power"], ["Thames Water"], ["Severn Trent"], ["BT"], ["EE"], ["O2"], ["Vodafone"], ["Sky"],
+        ["Virgin Media"], ["Argos"], ["Currys"], ["John Lewis"], ["Tesco"], ["Sainsbury's"],
+        ["Verizon"], ["AT&T"], ["T-Mobile"], ["Comcast"], ["Xfinity"], ["Con Edison", "ConEd"], ["PG&E"], ["Duke Energy"], ["National Grid"],
+        ["Walmart"], ["Best Buy"], ["Costco"], ["Home Depot"], ["Lowe's"], ["eBay"],
     ];
 
     private static readonly string[][] Banks =
@@ -22,12 +28,16 @@ public static class TidyParties
         ["BNP Paribas", "BNP"], ["Crédit Agricole"], ["Crédit Mutuel"], ["CIC"], ["Société Générale", "SocGen"], ["LCL"],
         ["La Banque Postale", "Banque Postale", "LBP"], ["Caisse d'Épargne"], ["Banque Populaire"], ["BoursoBank", "Boursorama"], ["Fortuneo"],
         ["Hello bank", "Hellobank"], ["Monabanq"], ["Revolut"], ["N26"], ["Qonto"], ["PayPal"],
+        ["HSBC"], ["Barclays"], ["Lloyds Bank", "Lloyds"], ["NatWest"], ["Santander"], ["Nationwide"], ["Monzo"], ["Starling Bank", "Starling"],
+        ["Chase", "JPMorgan Chase"], ["Bank of America"], ["Wells Fargo"], ["Citibank"], ["Capital One"], ["American Express", "Amex"], ["US Bank"], ["PNC Bank"], ["TD Bank"],
     ];
 
     private static readonly string[][] Insurers =
     [
         ["MAIF"], ["MACIF"], ["MATMUT"], ["MMA"], ["GMF"], ["AXA"], ["Allianz"], ["Groupama"], ["Generali"], ["Direct Assurance"], ["MGEN"],
-        ["Harmonie Mutuelle"], ["Malakoff Humanis"], ["April"],
+        ["Harmonie Mutuelle"], ["Malakoff Humanis"], ["April Assurances", "April Santé"], // "April" alone is a month.
+        ["Aviva"], ["Admiral"], ["Direct Line"], ["Legal & General"], ["Bupa"],
+        ["State Farm"], ["GEICO"], ["Allstate"], ["Liberty Mutual"], ["Aetna"], ["Cigna"], ["Blue Cross"], ["UnitedHealthcare"], ["MetLife"],
     ];
 
     public static string? Find(TidyKind kind, TidyWords words, IReadOnlyList<TidyParty> extra)
@@ -65,7 +75,17 @@ public static class TidyParties
         ["Booking"] = ["booking.com"],
         ["CIC"] = ["cic.fr", "Banque CIC"],
         ["MMA"] = ["mma.fr", "MMA IARD"],
-        ["April"] = ["april.fr", "April Assurances", "April Santé"],
+        ["BT"] = ["bt.com", "British Telecommunications"],
+        ["EE"] = ["ee.co.uk", "EE Limited"],
+        ["O2"] = ["o2.co.uk", "Telefonica UK"],
+        ["Sky"] = ["sky.com", "Sky UK"],
+        ["E.ON"] = ["eonenergy.com", "E.ON Next", "E.ON UK"],
+        ["AT&T"] = ["att.com", "AT&T Mobility", "AT&T Services"],
+        ["Nationwide"] = ["nationwide.co.uk", "Nationwide Building Society"],
+        ["Chase"] = ["chase.com", "JPMorgan Chase", "Chase Bank"],
+        ["US Bank"] = ["usbank.com", "U.S. Bank National Association"],
+        ["Admiral"] = ["admiral.com", "Admiral Insurance"],
+        ["April Assurances"] = ["april.fr", "April Assurances", "April Santé"],
     };
 
     /// <summary>

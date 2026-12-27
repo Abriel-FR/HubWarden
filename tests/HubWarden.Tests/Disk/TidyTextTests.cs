@@ -43,6 +43,18 @@ public sealed class TidyTextTests
     [InlineData("Notice d'utilisation\nConsignes de sécurité\nNettoyage de l'appareil", TidyKind.Manual, null, null)]
     [InlineData("Recette des crêpes\nIngrédients : farine, oeufs, lait", TidyKind.Recipe, null, null)]
     [InlineData("Rapport de stage\nRemerciements\nMon maître de stage\nSommaire", TidyKind.Training, null, null)]
+    [InlineData("British Gas\nYour electricity bill\nBill date: 12 August 2025\nAccount number 12\nTotal due £84.20", TidyKind.Invoice, "British Gas", 2025)]
+    [InlineData("Barclays\nBank statement\nSort code 00-00-00\nStatement period 1 to 31 Mar 2026", TidyKind.BankStatement, "Barclays", 2026)]
+    [InlineData("Chase Bank\nCredit card statement\nStatement date: 08/25/2025\nMinimum payment $20\nPrevious balance $100", TidyKind.BankStatement, "Chase", 2025)]
+    [InlineData("Earnings Statement\nPay period 03/01/2026 - 03/15/2026\nGross earnings 2,000\nDeductions 300", TidyKind.Payslip, null, 2026)]
+    [InlineData("Form W-2 Wage and Tax Statement\nEmployer identification number 00\nSocial security number 00\nInternal Revenue Service", TidyKind.Tax, null, null)]
+    [InlineData("Council Tax 2025\nValuation band C\nDate issued: 3 March 2025\nTax year 2025", TidyKind.Tax, null, 2025)]
+    [InlineData("RESIDENTIAL LEASE\nThe landlord and the tenant agree\nSecurity deposit $500\nDated Jan 5, 2024", TidyKind.Property, null, 2024)]
+    [InlineData("State Farm\nInsurance policy\nPolicy number 12\nPolicyholder: J. Example\nPremium $300", TidyKind.Contract, "State Farm", null)]
+    [InlineData("Dear Ms Example,\nPlease find the form enclosed.\nKind regards", TidyKind.Letter, null, null)]
+    [InlineData("Blood test\nHospital Example\nDOB: 12 May 1990\nReference range 1-2", TidyKind.Health, null, null)]
+    [InlineData("Penalty Charge Notice\nVehicle AA00 AAA\nRegistration number AA00 AAA", TidyKind.Vehicle, null, null)]
+    [InlineData("Jane Example\nEmployment history\nSkills: welding\nReferences on request", TidyKind.Resume, null, null)]
     public void Recognises_usual_documents(string text, TidyKind kind, string? party, int? year)
     {
         var content = Recognize(text);
