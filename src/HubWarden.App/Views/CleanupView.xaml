@@ -31,7 +31,7 @@
       </InfoBar.ActionButton>
     </InfoBar>
 
-    <Border Grid.Row="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="12">
+    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12">
       <Grid RowSpacing="8">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -113,7 +113,7 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontWeight="SemiBold" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedText, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" />
               <TextBlock
                   Text="{app:T Text='Nothing moves without your confirmation. Your choices are remembered.'}"
                   Style="{StaticResource CaptionTextBlockStyle}"
@@ -131,7 +131,7 @@
       </Grid>
     </Border>
 
-    <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="18,16">
+    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18,16">
       <Grid RowSpacing="12" Visibility="{x:Bind ViewModel.HasSelectedRow, Mode=OneWay}">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
@@ -158,14 +158,14 @@
           <Border Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="12,8">
             <StackPanel>
               <TextBlock Text="{app:T Text='To clean'}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              <TextBlock Text="{x:Bind ViewModel.SelectedRow.CleanText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.CleanText, Mode=OneWay}" FontFamily="{StaticResource HwNumberFont}" FontSize="26" FontWeight="SemiBold" />
               <TextBlock Text="{x:Bind ViewModel.SelectedRow.FilesText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             </StackPanel>
           </Border>
           <Border Grid.Column="1" Background="{ThemeResource HwCardInsetBrush}" CornerRadius="8" Padding="12,8">
             <StackPanel>
               <TextBlock Text="{app:T Text='Kept'}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              <TextBlock Text="{x:Bind ViewModel.SelectedRow.KeptText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.KeptText, Mode=OneWay}" FontFamily="{StaticResource HwNumberFont}" FontSize="26" FontWeight="SemiBold" />
               <TextBlock Text="{app:T Text='Too recent or unsure'}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             </StackPanel>
           </Border>

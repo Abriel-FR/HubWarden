@@ -68,14 +68,13 @@ public sealed class DiskLayoutTests
     }
 
     [Fact]
-    public void Drive_card_shows_used_space_and_flags_removable_drives()
+    public void Drive_card_shows_used_space()
     {
         var gb = 1024L * 1024 * 1024;
         var drive = new DriveSummary(@"D:\", "Data", "NTFS", 100 * gb, 38 * gb, true);
 
-        Assert.Equal("62 % full", drive.StatusText);
+        Assert.Equal("62 %", drive.UsedPercentText);
         Assert.Equal($"{ByteSize.Format(62 * gb)} / {ByteSize.Format(100 * gb)}", drive.UsedText);
-        Assert.StartsWith("Removable", (drive with { IsFixed = false }).StatusText, StringComparison.Ordinal);
     }
 
     [Fact]

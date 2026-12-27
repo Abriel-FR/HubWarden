@@ -17,7 +17,15 @@
       <Setter Property="FontSize" Value="12" />
     </Style>
 
-    <!-- Drive card: a block of its own; Azur outline = selected drive. -->
+    <Style x:Key="DrivePercent" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource HwNumberFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="LineHeight" Value="28" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Drive card: a block of its own; selected = inset fill + Azur bar under it. -->
     <Style x:Key="DriveCardContainer" TargetType="GridViewItem">
       <Setter Property="Margin" Value="0,0,16,16" />
       <Setter Property="Padding" Value="18,14" />
@@ -25,40 +33,40 @@
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="UseSystemFocusVisuals" Value="True" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="CornerRadius" Value="10,10,0,0" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="GridViewItem">
-            <Grid Background="{ThemeResource HwCardBrush}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid x:Name="Root" Background="{ThemeResource HwCardBrush}" BorderBrush="{ThemeResource HwCardStrokeBrush}" BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}">
               <VisualStateManager.VisualStateGroups>
                 <VisualStateGroup x:Name="CommonStates">
                   <VisualState x:Name="Normal" />
                   <VisualState x:Name="PointerOver">
                     <VisualState.Setters>
-                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwIconMutedBrush}" />
+                      <Setter Target="Root.Background" Value="{ThemeResource HwCardInsetBrush}" />
                     </VisualState.Setters>
                   </VisualState>
                   <VisualState x:Name="Pressed">
                     <VisualState.Setters>
-                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
+                      <Setter Target="Root.Background" Value="{ThemeResource HwCardInsetBrush}" />
                     </VisualState.Setters>
                   </VisualState>
                   <VisualState x:Name="Selected">
                     <VisualState.Setters>
-                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
-                      <Setter Target="Outline.BorderThickness" Value="2" />
+                      <Setter Target="Root.Background" Value="{ThemeResource HwCardInsetBrush}" />
+                      <Setter Target="Bar.Opacity" Value="1" />
                     </VisualState.Setters>
                   </VisualState>
                   <VisualState x:Name="PointerOverSelected">
                     <VisualState.Setters>
-                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
-                      <Setter Target="Outline.BorderThickness" Value="2" />
+                      <Setter Target="Root.Background" Value="{ThemeResource HwCardInsetBrush}" />
+                      <Setter Target="Bar.Opacity" Value="1" />
                     </VisualState.Setters>
                   </VisualState>
                   <VisualState x:Name="PressedSelected">
                     <VisualState.Setters>
-                      <Setter Target="Outline.BorderBrush" Value="{ThemeResource HwBrandBrush}" />
-                      <Setter Target="Outline.BorderThickness" Value="2" />
+                      <Setter Target="Root.Background" Value="{ThemeResource HwCardInsetBrush}" />
+                      <Setter Target="Bar.Opacity" Value="1" />
                     </VisualState.Setters>
                   </VisualState>
                 </VisualStateGroup>
@@ -68,12 +76,7 @@
                   Content="{TemplateBinding Content}"
                   ContentTemplate="{TemplateBinding ContentTemplate}"
                   HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
-              <Border
-                  x:Name="Outline"
-                  BorderBrush="{ThemeResource HwCardStrokeBrush}"
-                  BorderThickness="1"
-                  CornerRadius="{TemplateBinding CornerRadius}"
-                  IsHitTestVisible="False" />
+              <Border x:Name="Bar" Height="3" VerticalAlignment="Bottom" Background="{ThemeResource HwBrandBrush}" Opacity="0" IsHitTestVisible="False" />
             </Grid>
           </ControlTemplate>
         </Setter.Value>
@@ -95,7 +98,13 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <StackPanel Spacing="4">
+      <Grid ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <controls:AreaRing Area="disk" />
+      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
         <TextBlock Text="{x:Bind ViewModel.Title}" Style="{StaticResource TitleTextBlockStyle}" />
         <TextBlock
             Text="{x:Bind ViewModel.Status, Mode=OneWay}"
@@ -105,6 +114,7 @@
             ToolTipService.ToolTip="{x:Bind ViewModel.Status, Mode=OneWay}"
             Foreground="{ThemeResource HwTextSecondaryBrush}" />
       </StackPanel>
+      </Grid>
       <StackPanel x:Name="SpaceActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <Button Content="{app:T Text='Choose folder'}" Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
         <Button
@@ -145,7 +155,7 @@
       </StackPanel>
     </Grid>
 
-    <!-- D-10: one card per drive, gauge green < 75 %, yellow 75-90 %, red > 90 %. Clicking a card selects the drive.
+    <!-- D-10: one card per drive, gauge Azur < 75 %, yellow 75-90 %, red > 90 %. Clicking a card selects the drive.
          The negative margin cancels the gap after the last card of each row (card width set in code-behind). -->
     <GridView
         x:Name="DriveBox"
@@ -174,31 +184,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="{x:Bind Drive.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-              <TextBlock
-                  Grid.Column="1"
-                  Text="{x:Bind Drive.StatusText}"
-                  Style="{StaticResource CaptionTextBlockStyle}"
-                  FontWeight="SemiBold"
-                  VerticalAlignment="Center"
-                  Foreground="{ThemeResource HwStatusGoodBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
-              <TextBlock
-                  Grid.Column="1"
-                  Text="{x:Bind Drive.StatusText}"
-                  Style="{StaticResource CaptionTextBlockStyle}"
-                  FontWeight="SemiBold"
-                  VerticalAlignment="Center"
-                  Foreground="{ThemeResource HwStatusWarningBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
-              <TextBlock
-                  Grid.Column="1"
-                  Text="{x:Bind Drive.StatusText}"
-                  Style="{StaticResource CaptionTextBlockStyle}"
-                  FontWeight="SemiBold"
-                  VerticalAlignment="Center"
-                  Foreground="{ThemeResource HwStatusCriticalBrush}"
-                  Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Critical')}" />
+              <TextBlock Text="{x:Bind Drive.Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwTextPrimaryBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Good')}" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Warning')}" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Drive.UsedPercentText}" Style="{StaticResource DrivePercent}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind controls:StatusPill.Show(Drive.FillKind, 'Critical')}" />
             </Grid>
             <controls:GaugeBar
                 Grid.Row="1"
@@ -230,6 +219,13 @@
                   TextTrimming="CharacterEllipsis"
                   TextWrapping="NoWrap"
                   Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock
+                  Grid.Column="1"
+                  Text="{app:T Text='Removable'}"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  VerticalAlignment="Center"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}"
+                  Visibility="{x:Bind local:DiskPage.HiddenIf(Drive.IsFixed)}" />
               <!-- Drive health: one line on the card, details on click. The words carry the state, not the colour alone. -->
               <Button
                   Grid.Column="1"
@@ -239,10 +235,14 @@
                   BorderThickness="0"
                   AutomationProperties.Name="{x:Bind HealthName, Mode=OneWay}"
                   Visibility="{x:Bind HasHealth, Mode=OneWay}">
+                <!-- The cards are disabled during a scan: no grey box around the state. -->
+                <Button.Resources>
+                  <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                </Button.Resources>
                 <Grid>
                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Good'), Mode=OneWay}">
                       <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusGoodBrush}" />
-                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwStatusGoodBrush}" />
+                      <TextBlock Text="{x:Bind HealthLine, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind controls:StatusPill.Show(HealthKind, 'Warning'), Mode=OneWay}">
                       <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{ThemeResource HwStatusWarningBrush}" />
@@ -546,8 +546,7 @@
               <!-- Selected tree item on the map (Azur = selection, docs/design.md). Positioned in code-behind. -->
               <Canvas IsHitTestVisible="False">
                 <Grid x:Name="TreemapHighlight" Visibility="Collapsed">
-                  <Rectangle Fill="{ThemeResource HwBrandBrush}" Opacity="0.25" />
-                  <Rectangle Stroke="{ThemeResource HwBrandBrush}" StrokeThickness="3" />
+                  <Rectangle Stroke="{ThemeResource HwTextPrimaryBrush}" StrokeThickness="3" />
                 </Grid>
               </Canvas>
               </Grid>
