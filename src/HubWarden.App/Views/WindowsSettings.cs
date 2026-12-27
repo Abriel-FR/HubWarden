@@ -11,6 +11,7 @@ namespace HubWarden.App.Views;
 /// </summary>
 internal static class WindowsSettings
 {
+    /// <summary>Opens the page, or tells the user that Windows could not.</summary>
     /// <param name="page">Fixed address written in the code, never a value read on the PC.</param>
     /// <param name="owner">Where to say so when Windows refuses.</param>
     public static async Task OpenAsync(string page, XamlRoot owner)
