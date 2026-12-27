@@ -102,6 +102,22 @@ public class WingetUpdateTests
         Assert.False(vm.UpdateSucceeded);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(unchecked((int)0x8A15010C), false)]
+    [InlineData(unchecked((int)0x8A150014), true)]
+    [InlineData(1603, true)]
+    public async Task Offers_the_publisher_website_only_when_winget_could_not_update(int code, bool offered)
+    {
+        var (vm, _) = Create(new ElevationResult(ElevationExitCode.Success), WingetUpdater.Describe(code));
+        await vm.EnsureLoadedAsync();
+        vm.SelectedRow = vm.Rows[0];
+
+        await vm.UpdateSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(offered, vm.ManualUpdateRow is not null);
+    }
+
     [Fact]
     public async Task Nothing_happens_without_confirmation()
     {

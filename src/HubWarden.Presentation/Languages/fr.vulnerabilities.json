@@ -109,5 +109,9 @@
   "The downloaded installer did not match its published checksum, so winget refused it. Nothing was installed.": "L’installeur téléchargé ne correspond pas à son empreinte publiée : winget l’a refusé. Rien n’a été installé.",
   "winget could not update this program (code 0x{0:X8}).": "winget n’a pas pu mettre à jour ce programme (code 0x{0:X8}).",
   "winget could not be started.": "winget n’a pas pu démarrer.",
-  "HubWarden stopped waiting; winget may still finish the update.": "HubWarden a cessé d’attendre ; winget peut encore terminer la mise à jour."
+  "HubWarden stopped waiting; winget may still finish the update.": "HubWarden a cessé d’attendre ; winget peut encore terminer la mise à jour.",
+  "Publisher's website ({0})": "Site de l’éditeur ({0})",
+  "Opens the publisher’s website in your browser. Nothing about your PC is added to the link.": "Ouvre le site de l’éditeur dans votre navigateur. Rien sur votre PC n’est ajouté au lien.",
+  "Old copy, replaced by a newer app. If you no longer use it, uninstall it.": "Ancienne copie, remplacée par une application plus récente. Si vous ne l’utilisez plus, désinstallez-la.",
+  "Open installed apps in Windows": "Ouvrir les applications installées de Windows"
 }

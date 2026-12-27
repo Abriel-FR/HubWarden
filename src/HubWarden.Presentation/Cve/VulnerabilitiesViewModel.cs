@@ -37,6 +37,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private DateTimeOffset? _databaseDate;
     private VulnerabilityFilter _filter;
     private string _updateMessage = string.Empty;
+    private SoftwareRowViewModel? _manualUpdateRow;
     private bool _updateSucceeded;
     private readonly List<SoftwareRowViewModel> _all = [];
     private string _databaseText = T("Vulnerability database not downloaded yet.");
@@ -78,7 +79,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         RestoreSelectedCommand = new RelayCommand(RestoreSelected, () => SelectedRow is { HasDismissed: true });
         _createRestorePoint = createRestorePoint;
         _upgrade = upgrade;
-        UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { IsVulnerable: true } row && !_nothingToUpdate.Contains(UpdateKey(row)));
+        UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { CanUpdate: true } row && !_nothingToUpdate.Contains(UpdateKey(row)));
         _listSoftware = listSoftware;
         _updateDatabase = updateDatabase;
         _analyze = analyze;
@@ -131,6 +132,21 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     }
 
     public bool HasUpdateMessage => UpdateMessage.Length > 0;
+
+    /// <summary>The program winget could not update: the message then offers its publisher's website. Null otherwise.</summary>
+    public SoftwareRowViewModel? ManualUpdateRow
+    {
+        get => _manualUpdateRow;
+        private set
+        {
+            if (SetProperty(ref _manualUpdateRow, value))
+            {
+                OnPropertyChanged(nameof(HasManualUpdateLink));
+            }
+        }
+    }
+
+    public bool HasManualUpdateLink => ManualUpdateRow is { HasPublisherUrl: true };
 
     public bool UpdateSucceeded
     {
@@ -439,12 +455,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     private async Task UpdateSelectedAsync(CancellationToken cancellationToken)
     {
-        if (SelectedRow is not { IsVulnerable: true } row || _createRestorePoint is null || _upgrade is null)
+        if (SelectedRow is not { CanUpdate: true } row || _createRestorePoint is null || _upgrade is null)
         {
             return;
         }
 
         UpdateMessage = string.Empty;
+        ManualUpdateRow = null;
         UpdateSucceeded = false;
 
         // Ask winget first (read-only): no confirmation, restore point or admin prompt when there is nothing to install.
@@ -505,6 +522,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             UpdateSucceeded = outcome.Succeeded;
             UpdateMessage = $"{row.Name}: {outcome.Message}";
             updated = outcome.Succeeded;
+            ManualUpdateRow = updated || outcome.Kind is UpdateOutcomeKind.Cancelled ? null : row;
             if (outcome.Kind is UpdateOutcomeKind.NoUpdate or UpdateOutcomeKind.NotInWinget or UpdateOutcomeKind.Ambiguous)
             {
                 RememberNothingToUpdate(row, outcome);
@@ -533,6 +551,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         _nothingToUpdate.Add(UpdateKey(row));
         UpdateSucceeded = false;
         UpdateMessage = $"{row.Name}: {outcome.Message}";
+        ManualUpdateRow = row;
         UpdateSelectedCommand.NotifyCanExecuteChanged();
     }
 

@@ -25,12 +25,17 @@ public static class SoftwareInventory
                 entry.Publisher?.Trim() ?? string.Empty,
                 entry.DisplayVersion?.Trim() ?? string.Empty,
                 ParseDate(entry.InstallDate),
-                entry.Scope);
+                entry.Scope,
+                PublisherSite.FirstUsable(entry.UpdateUrl, entry.AboutUrl, entry.HelpUrl));
             var key = (software.Name.ToUpperInvariant(), software.Version);
-            if (!merged.TryGetValue(key, out var existing) || IsBetter(software, existing))
+            if (!merged.TryGetValue(key, out var existing))
             {
                 merged[key] = software;
+                continue;
             }
+
+            var kept = IsBetter(software, existing) ? software : existing;
+            merged[key] = kept with { Website = kept.Website ?? software.Website ?? existing.Website };
         }
 
         return [.. merged.Values.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(s => s.Version, StringComparer.Ordinal)];
