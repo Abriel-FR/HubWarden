@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The health center of your Windows 11 PC. 100% local.</strong><br>
-  Storage, drivers and known security flaws in one clean app, without sending anything about you anywhere.
+  Storage, drivers, known security flaws and Windows protections in one clean app, without sending anything about you anywhere.
 </p>
 
 <p align="center">
@@ -17,12 +17,12 @@
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-3DDC97">
 </p>
 
-> **Version 1.x is out.** All five tabs, the home dashboard, settings and built-in help are available.
+> **Version 2.0 brings a new interface**: a health ring wired to the chip of your PC, and a **Security** tab that explains twelve Windows protections.
 > Releases are **not code-signed yet** (see [Code signing](#code-signing-policy)): check the SHA-256 before installing.
 
 <p align="center">
-  <img src="docs/screenshots/vulnerabilities.png" alt="HubWarden Vulnerabilities tab: installed programs with known flaws, severity and the version that fixes them" width="900"><br>
-  <sub>Design mockup with sample data.</sub>
+  <img src="docs/screenshots/home.png" alt="HubWarden home page: overall health score on a chip, wired to a ring of five areas, with the best actions on the right" width="900"><br>
+  <sub>The real app, filled with sample data.</sub>
 </p>
 
 ---
@@ -43,26 +43,34 @@
 
 ## Features
 
-> Images below are **design mockups with sample data**. Screenshots of the real app will replace them soon.
+> The images are screenshots of the real app, filled with **sample data**.
 
 ### 🏠 Home dashboard
 
-A global **health score out of 100**, the state of your drives, live CPU / GPU load, Windows security status
-(antivirus, firewall, UAC, updates, Secure Boot) and a summary of each tab with its top actions.
-The score only counts sure findings and shows how it is calculated.
+A global **health score out of 100** on a chip, wired to a ring of five areas: Storage, Drivers, Vulnerabilities,
+Registry and Security. Next to it, the three actions that
+would raise the score most. Below, live CPU / GPU load, the latest flaws and the largest folders.
+The score only counts sure findings.
 
-<img src="docs/screenshots/home-light.png" alt="Home dashboard in light theme: health score, PC summary and one card per tab" width="800">
+The colours mean the same thing on every tab: **green** is fine, **yellow** is worth a look, **red** needs action,
+**grey** is unknown or nothing to do.
+
+<img src="docs/screenshots/home-light.png" alt="Home page in the light theme" width="800">
+
+**Health report**: export the results as one HTML page to print or keep, with a version to share that leaves out the
+name of the PC, programs, devices and folders.
 
 ### 💽 Storage
 
 See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 
-<img src="docs/screenshots/disk.png" alt="Storage tab: folder tree and treemap colored by file type" width="800">
+<img src="docs/screenshots/storage.png" alt="Storage tab: drive cards with their health, folder tree and treemap colored by file type" width="800">
 
-- Drive cards with used space (green, yellow above 75 %, red above 90 %, like File Explorer).
+- Drive cards with used space (green, yellow from 75 %, red above 90 %).
+- **Drive health** (SMART) on each card: state, temperature and wear, when the drive reports them.
 - Scan a whole drive or a single folder (a full `C:` of ~300 GB is scanned in about a minute, without admin rights).
 - Sortable folder tree that expands on demand, with size, share of the parent, file count and last change.
-- **Treemap** colored by file type (videos, images, archives, programs...). Hover to see a path, click to find it in the tree.
+- **Treemap** colored by file type (videos, images, archives, programs...). The largest files carry their name. Hover to see a path, click to find it in the tree.
 - Right-click: open in Explorer, copy the path, send to the **Recycle Bin** (never a permanent delete; system and
   program folders are protected).
 - **Analyze this folder** on any line to zoom in, and *Up one level* to come back.
@@ -77,10 +85,10 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 
 ### 🔌 Drivers
 
-<img src="docs/screenshots/drivers.png" alt="Drivers tab: list of drivers with updates offered by Windows Update" width="800">
+<img src="docs/screenshots/drivers.png" alt="Drivers tab: installed drivers, with the updates offered by Windows Update in red" width="800">
 
 - Lists every device and its driver: publisher, version, date, INF file, hardware ID, device status.
-- Summary cards: drivers installed, devices with a problem, updates available, old drivers (over 5 years without update).
+- Counters that filter the list: up to date, updates available, old drivers (over 5 years without update), devices with a problem.
 - **Check for updates through Windows Update**, the official source, exactly like *Settings > Windows Update*.
 - Install the updates you choose, after a restore point, with a single UAC prompt.
 - **Roll back** a driver to its previous version, with a restore point first.
@@ -90,6 +98,8 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 
 HubWarden's signature feature: know whether a program you have installed has a **known security flaw**, and how to fix it.
 
+<img src="docs/screenshots/vulnerabilities.png" alt="Vulnerabilities tab: installed programs with known flaws, one of them actively exploited, and the version that fixes it" width="800">
+
 - Lists installed programs (for all users and the current user).
 - Downloads the full public feeds from **NVD** and the list of flaws **actively exploited** in the wild (**CISA KEV**),
   checks their SHA-256, and stores them in a local database. Matching happens on your PC.
@@ -97,7 +107,7 @@ HubWarden's signature feature: know whether a program you have installed has a *
   each program matched.
 - A colored stripe on each program line shows the highest severity at a glance.
 - Shows the severity, whether the flaw is exploited in the wild, and the **version that fixes it**.
-- **Update with winget** in one click (official winget source only, restore point first).
+- **Update with winget** in one click (official winget source only, restore point first), or a link to the publisher's website.
 - **"Not relevant for me"**: hide an alert you have reviewed (kept locally, can be undone).
 
 ### 🧹 Registry
@@ -106,14 +116,29 @@ A **security clean-up** rather than a cosmetic one: find leftovers that widen th
 
 - Finds startup entries, services, drivers, COM objects and shell extensions pointing to programs that no longer exist,
   plus persistence points to review (debugger hijacks, AppInit DLLs, Winlogon).
+- Red marks the entries to handle first: the missing file is in a folder where malware could put its own.
 - Only sure orphans are pre-selected; services, drivers and persistence entries are never selected for you.
   Each entry explains **why it matters**.
 - Before any removal: a System Restore point, then a `.reg` backup, all with a single UAC prompt.
 - **Restore** any backup later from the app.
 
+### 🔒 Security
+
+Twelve Windows protections in one place, in plain words: what each one is, why it matters, and what to know before you change it.
+
+<img src="docs/screenshots/security.png" alt="Security tab: twelve Windows protections grouped by startup, protection and exposure, with the Secure Boot details" width="800">
+
+- **Startup**: Secure Boot and its 2023 certificates, TPM chip, encryption of the Windows drive.
+- **Protection**: antivirus, firewall, User Account Control, memory integrity, ransomware protection.
+- **Exposure**: automatic updates, Remote Desktop, old SMBv1 file sharing, account used every day.
+- **Read-only**: HubWarden changes nothing here. A button opens the right Windows screen.
+- **Secure Boot guide**, step by step and printable. It first checks how your PC starts, and advises against it when Windows
+  would no longer start.
+- Optional protections never lower the score, and a value Windows does not give is shown as unknown, never as an alert.
+
 ### ⚙️ Settings and help
 
-- Settings grouped by section: theme (System, Light, Dark), **offline mode**, the list of sites HubWarden may
+- Settings grouped by section: language (English, French), theme (System, Light, Dark), **offline mode**, the list of sites HubWarden may
   contact, download log, security databases (size, date, *Update now*, reset), registry backups, logs, reset all.
 - **Check for a new HubWarden version** on demand only (never automatic); the download is verified by its SHA-256.
 - Built-in **Help** page that works offline.
@@ -139,12 +164,16 @@ A **security clean-up** rather than a cosmetic one: find leftovers that widen th
 | 9 | Clean-up of temporary files | ✅ Done |
 | 10 | Interface in English and French | ✅ Done |
 | 11 | Exportable health report | ✅ Done |
+| 12 | Tidy up: suggestions for personal files, every move can be undone | ✅ Done |
+| 13 | Tidy up: reading of documents and OCR, fully local, and your own rules | ✅ Done |
+| 14 | New interface, version 2.0 | ✅ Done |
+| 15 | Security tab: twelve Windows protections and a Secure Boot guide | ✅ Done |
 
 Coming next (subject to change):
 
+- WinGet and Scoop packages.
 - **Scheduled analysis** and an *Ignored items* list shared by all tabs.
-- **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.
-- Being studied: French security news (CERT-FR), real screenshots, WinGet package.
+- Being studied: French security news (CERT-FR).
 - Later: code signing (new SignPath Foundation application once the project is better known).
 
 ## Install
