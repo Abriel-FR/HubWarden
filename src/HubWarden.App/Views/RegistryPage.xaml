@@ -11,64 +11,6 @@
 
   <Page.Resources>
     <ResourceDictionary>
-      <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Default">
-          <StaticResource x:Key="ToggleButtonBackground" ResourceKey="HwCardBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="HwCardBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="HwTextPrimaryBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="HwTextPrimaryBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="HwTextPrimaryBrush" />
-        </ResourceDictionary>
-        <ResourceDictionary x:Key="Light">
-          <StaticResource x:Key="ToggleButtonBackground" ResourceKey="HwCardBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="HwCardBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="HwCardInsetBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="HwCardStrokeBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="HwBrandBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="HwTextPrimaryBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="HwTextPrimaryBrush" />
-          <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="HwTextPrimaryBrush" />
-        </ResourceDictionary>
-      </ResourceDictionary.ThemeDictionaries>
-    <!-- KPI cards double as filters: card look, Azur outline when on. -->
-    <Style x:Key="KpiCardStyle" TargetType="ToggleButton">
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="16,14" />
-      <Setter Property="BorderThickness" Value="2" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="KpiNumberStyle" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="{StaticResource HwNumberFont}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="34" />
-      <Setter Property="LineHeight" Value="34" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="KpiLabelStyle" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="{ThemeResource HwTextSecondaryBrush}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
     <Style x:Key="DetailLabelStyle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{ThemeResource HwTextSecondaryBrush}" />
     </Style>
@@ -90,12 +32,14 @@
     </Grid.RowDefinitions>
 
     <!-- Header: title, summary, actions. -->
-    <Grid ColumnSpacing="12">
+    <Grid ColumnSpacing="16">
       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <StackPanel Spacing="4">
+      <controls:AreaRing Area="registry" />
+      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
         <TextBlock Text="{x:Bind ViewModel.Title}" Style="{StaticResource TitleTextBlockStyle}" />
         <TextBlock Text="{x:Bind ViewModel.Description}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         <TextBlock
@@ -103,7 +47,7 @@
             Foreground="{ThemeResource HwTextSecondaryBrush}"
             TextTrimming="CharacterEllipsis" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
         <Button
             Height="40"
@@ -154,7 +98,7 @@
         Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
 
     <!-- KPI cards: each one is also the filter for the list (click again to go back to All). -->
-    <Grid Grid.Row="2" ColumnSpacing="12">
+    <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
@@ -163,47 +107,19 @@
       </Grid.ColumnDefinitions>
       <ToggleButton x:Name="AllFilter" Grid.Column="0" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='entries found'}">
-        <Grid ColumnSpacing="14">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.IssueCount, Mode=OneWay}" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='entries found'}" />
-        </Grid>
+        <controls:KpiContent Value="{x:Bind ViewModel.IssueCount, Mode=OneWay}" Kind="Neutral" Label="{app:T Text='entries found'}" />
       </ToggleButton>
-      <ToggleButton x:Name="SafeFilter" Grid.Column="1" Tag="SafeToRemove" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+      <ToggleButton x:Name="SafeFilter" Grid.Column="1" Tag="SafeToRemove" Margin="14,0,0,0" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='safe to remove (file gone)'}">
-        <Grid ColumnSpacing="14">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.SafeCount, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='safe to remove (file gone)'}" />
-        </Grid>
+        <controls:KpiContent Value="{x:Bind ViewModel.SafeCount, Mode=OneWay}" Kind="Neutral" Label="{app:T Text='safe to remove (file gone)'}" />
       </ToggleButton>
-      <ToggleButton x:Name="ToCheckFilter" Grid.Column="2" Tag="ToCheck" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+      <ToggleButton x:Name="ToCheckFilter" Grid.Column="2" Tag="ToCheck" Margin="14,0,0,0" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='to check before removing'}">
-        <Grid ColumnSpacing="14">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ToCheckCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='to check before removing'}" />
-        </Grid>
+        <controls:KpiContent Value="{x:Bind ViewModel.ToCheckCount, Mode=OneWay}" Kind="Warning" Label="{app:T Text='to check before removing'}" />
       </ToggleButton>
-      <ToggleButton x:Name="HijackableFilter" Grid.Column="3" Tag="Hijackable" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+      <ToggleButton x:Name="HijackableFilter" Grid.Column="3" Tag="Hijackable" Margin="14,0,0,0" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
           AutomationProperties.Name="{app:T Text='in a folder malware could use'}" Visibility="{x:Bind ViewModel.HasHijackable, Mode=OneWay}">
-        <Grid ColumnSpacing="14">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.HijackableCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="{app:T Text='in a folder malware could use'}" />
-        </Grid>
+        <controls:KpiContent Value="{x:Bind ViewModel.HijackableCount, Mode=OneWay}" Kind="Critical" Label="{app:T Text='in a folder malware could use'}" />
       </ToggleButton>
     </Grid>
 
@@ -239,12 +155,6 @@
               ItemsSource="{x:Bind ViewModel.Rows}"
               SelectionMode="Single"
               SelectionChanged="OnRowSelected">
-            <!-- Selected row (docs/design.md): Azur tint; WinUI draws the Azur bar on the left. -->
-            <ListView.Resources>
-              <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColor}" Opacity="0.18" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.24" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.28" />
-            </ListView.Resources>
             <ListView.ItemTemplate>
               <DataTemplate x:DataType="vm:RegistryRowViewModel">
                 <Grid ColumnSpacing="14" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
