@@ -392,7 +392,7 @@
               <TextBlock Text="{app:T Text='What to do?'}" FontSize="18" FontWeight="SemiBold" />
               <StackPanel Spacing="3">
                 <TextBlock Style="{StaticResource GuideTitleStyle}" Text="{app:T Text='Nothing urgent'}" />
-                <TextBlock Style="{StaticResource GuideTextStyle}" Text="{app:T Text='Your antivirus and firewall still protect you. This point does not lower your score.'}" />
+                <TextBlock Style="{StaticResource GuideTextStyle}" Text="{app:T Text='Without Secure Boot, the PC works exactly as before. The other points of this tab matter more.'}" />
               </StackPanel>
               <StackPanel Spacing="3">
                 <TextBlock Style="{StaticResource GuideTitleStyle}" Text="{app:T Text='If you really want it'}" />
