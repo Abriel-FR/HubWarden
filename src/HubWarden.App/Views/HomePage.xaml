@@ -163,13 +163,13 @@
             AutomationProperties.Name="{x:Bind ViewModel.ScoreSpoken, Mode=OneWay}"
             Areas="{x:Bind ViewModel.Areas, Mode=OneWay}"
             Highlight="{x:Bind Highlighted.Id, Mode=OneWay, FallbackValue=''}"
-            ScoreText="{x:Bind local:HomePage.ChipScore(ViewModel.ScoreText, Highlighted), Mode=OneWay}"
-            State="{x:Bind local:HomePage.ChipState(ViewModel.ScoreLabel, Highlighted), Mode=OneWay}"
-            Kind="{x:Bind local:HomePage.ChipKind(ViewModel.ScoreKind, Highlighted), Mode=OneWay}"
-            Caption="{x:Bind local:HomePage.ChipCaption(Highlighted), Mode=OneWay}"
+            ScoreText="{x:Bind ViewModel.ScoreText, Mode=OneWay}"
+            State="{x:Bind ViewModel.ScoreLabel, Mode=OneWay}"
+            Kind="{x:Bind ViewModel.ScoreKind, Mode=OneWay}"
+            Caption="{app:T Text='out of 100'}"
             IsRunning="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}" />
 
-        <!-- A click opens the tab; pointing at a row brings out its sector and shows its score on the chip. -->
+        <!-- A click opens the tab; pointing at a row brings out its sector; the chip always shows the overall score. -->
         <ItemsControl x:Name="AreasPanel" VerticalAlignment="Center" ItemsSource="{x:Bind ViewModel.Areas, Mode=OneWay}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="home:HomeArea">

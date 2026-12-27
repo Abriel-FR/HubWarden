@@ -40,14 +40,6 @@ public sealed partial class HomePage : Page, INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public static string ChipScore(string score, HomeArea? area) => area?.ScoreText ?? score;
-
-    public static string ChipState(string state, HomeArea? area) => area?.State ?? state;
-
-    public static string ChipKind(string kind, HomeArea? area) => area?.Kind ?? kind;
-
-    public static string ChipCaption(HomeArea? area) => area?.Name ?? T("out of 100");
-
     private void OnAreaEntered(object sender, RoutedEventArgs e) => Highlighted = (sender as FrameworkElement)?.Tag as HomeArea;
 
     private void OnAreaLeft(object sender, RoutedEventArgs e) => Highlighted = null;

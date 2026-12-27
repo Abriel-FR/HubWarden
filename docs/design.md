@@ -51,7 +51,7 @@ the legend and the hover text name each family.
 - Scores: 0-69 critical, 70-84 warning, 85-100 good.
 - Home (`Controls/HealthChip`): a ring of five sectors (Storage, Drivers, Vulnerabilities, Registry, Windows security, clockwise from
   12 o'clock), each filled to its score and wired to the chip in the middle, which carries the overall score. The chip is dark in both themes.
-  Areas are listed on the left, the three best actions on the right. Pointing at an area brings out its sector and shows its score on the chip; a click opens the tab.
+  Areas are listed on the left, the three best actions on the right. Pointing at an area brings out its sector, the chip never changes; a click opens the tab.
   Current runs along the traces only while a check runs, and never when Windows animations are off.
 - Home adapts to the window width (ultra-wide, from 1500 view px: a 1920 px screen at 100 %, or zoomed out: flaws and folders in a side column; wide: areas, ring and actions side by side; medium: actions under the ring; narrow: one column;
   Windows security tiles wrap). No card may be cut off.
