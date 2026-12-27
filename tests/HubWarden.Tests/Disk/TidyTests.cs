@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using HubWarden.Core.Documents;
+using HubWarden.Core.Settings;
 using HubWarden.Modules.Disk.Tidy;
 
 namespace HubWarden.Tests.Disk;
@@ -156,6 +157,39 @@ public class TidyTests
 
         var byYear = await Plan(t, new TidyOptions(false, []));
         Assert.Equal("Documents/Invoices/2026", FolderOf(byYear, t, "facture EDF 2026-01.pdf"));
+    }
+
+    [Theory]
+    [InlineData("Plan TERRASSE 2.pdf", "Garden", "terrasse")]
+    [InlineData("terrasses.png", "Garden", "terrasse")]
+    [InlineData("Facture_jardin.pdf", "Garden", "Jardin")] // Before our own rules.
+    [InlineData("credit-agricole.pdf", "Bank", "crédit agricole")]
+    [InlineData("export.CSV", "Tables", null)]
+    [InlineData("jardinier.pdf", null, null)] // Whole words only.
+    [InlineData("csv.pdf", null, null)]
+    public void The_rules_of_the_user_match_words_and_types(string name, string? folder, string? word)
+    {
+        TidyUserRule[] rules = [new("Jardin, terrasse", "Garden"), new("crédit agricole;jardin", "Bank"), new("*.csv, !", "Tables")];
+        var found = TidyUserRules.Find(rules, name);
+        Assert.Equal(folder, found?.Rule.Folder);
+        Assert.Equal(word, found?.Word);
+    }
+
+    [Fact]
+    public async Task The_rules_of_the_user_come_first_without_a_year()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/facture jardin 2026-01.pdf", 10);
+        t.File("Downloads/jardin-setup.exe", 10);
+        t.File("Downloads/facture free 2026-01.pdf", 10);
+        Directory.CreateDirectory(Path.Join(t.Root, "Garden"));
+
+        var plan = await Plan(t, TidyOptions.Default with { Rules = [new TidyUserRule("jardin", Path.Join(t.Root, "Garden"))] });
+
+        Assert.Equal("Garden", FolderOf(plan, t, "facture jardin 2026-01.pdf"));
+        Assert.Equal("Garden", FolderOf(plan, t, "jardin-setup.exe")); // Not the Recycle Bin.
+        Assert.Equal("Documents/Invoices/2026", FolderOf(plan, t, "facture free 2026-01.pdf"));
+        Assert.All(plan.Moves.Where(m => m.Kind == TidyKind.Custom), m => Assert.True(m is { SelectedByDefault: true, FolderExists: true }));
     }
 
     [Fact]

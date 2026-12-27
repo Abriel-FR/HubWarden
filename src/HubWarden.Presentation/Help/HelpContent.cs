@@ -91,6 +91,7 @@ internal static class HelpContent
                 T("Choose a kind of file to see each file, its new folder and the reason. Untick what you refuse, or choose another folder."),
                 T("It knows the usual papers: invoices, bank, taxes, health, family, home, car, trips, job, school, clubs, manuals... Other files stay where they are."),
                 T("From 3 files on, a supplier gets its own folder, for example Invoices, EDF, 2026. Add yours with Your suppliers."),
+                T("Your rules decide first: write a few words, choose a folder, and use + for one more rule. They stay on this PC."),
                 T("Choose Tidy up, then confirm. No file is replaced: if a name is taken, a number is added."),
                 T("Undo this tidy-up puts everything back. Later, use History, even after a restart.")),
             Bullets(T("Read the content of documents (optional)"),

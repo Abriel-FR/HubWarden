@@ -92,7 +92,7 @@ public sealed class TidyRowViewModel : ObservableObject
         _toggled = toggled;
         Title = kind is { } k ? TidyText.Title(k) : T("Files that stay in place");
         FilesText = N(files.Count, "{0} file", "{0} files");
-        Destination = kind is null ? T("Nothing to do: see why on the right") : "→ " + Where(files, folders);
+        Destination = kind is null ? T("Nothing to do: see why on the right") : "→ " + Where(files, folders, kind == TidyKind.Custom);
         SizeText = kind is null ? string.Empty : ByteSize.Format(files.Sum(f => f.Move!.Size));
     }
 
@@ -120,7 +120,7 @@ public sealed class TidyRowViewModel : ObservableObject
     public bool CanSelect => Kind is not null;
 
     /// <summary>The user may choose another folder: not for the Recycle Bin or files that stay.</summary>
-    public bool HasDestination => Kind is not (null or TidyKind.Installer or TidyKind.Archive);
+    public bool HasDestination => Kind is not (null or TidyKind.Custom or TidyKind.Installer or TidyKind.Archive);
 
     public bool IsCustomDestination { get; }
 
@@ -160,12 +160,17 @@ public sealed class TidyRowViewModel : ObservableObject
     public void RefreshState() => OnPropertyChanged(nameof(State));
 
     /// <summary>The folder shared by all the files, and how many folders there are below it.</summary>
-    private static string Where(IReadOnlyList<TidyFileViewModel> files, TidyFolders folders)
+    private static string Where(IReadOnlyList<TidyFileViewModel> files, TidyFolders folders, bool isCustom)
     {
         var all = files.Select(f => f.Move!.Folder).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (all[0] is not { } shared)
         {
             return T("Recycle Bin");
+        }
+
+        if (isCustom && all.Count > 1)
+        {
+            return N(all.Count, "{0} folder", "{0} folders"); // Chosen one by one: they may have nothing in common, not even the drive.
         }
 
         while (all.Any(f => !f!.Equals(shared, StringComparison.OrdinalIgnoreCase)

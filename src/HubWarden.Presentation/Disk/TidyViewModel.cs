@@ -228,6 +228,45 @@ public sealed class TidyViewModel : ObservableObject
         }
     }
 
+    /// <summary>Rules written by the user. The settings file can be edited: checked again here.</summary>
+    private List<TidyUserRule> Rules =>
+        [.. (_settings.Current.TidyUserRules ?? []).Where(r => r is { Words: not null, Folder: not null } && IsAllowed(r.Folder))];
+
+    /// <summary>A copy of the rules to edit in their window.</summary>
+    public TidyRulesViewModel EditRules() => new(Rules, _folders, () => PickFolderAsync?.Invoke() ?? Task.FromResult<string?>(null), ProblemOf);
+
+    /// <summary>Saves the rules and applies them. False if one is incomplete: the window says which.</summary>
+    public bool TrySaveRules(TidyRulesViewModel edited)
+    {
+        ArgumentNullException.ThrowIfNull(edited);
+        if (edited.Read() is not { } rules)
+        {
+            return false;
+        }
+
+        if (!rules.SequenceEqual(Rules))
+        {
+            _settings.Update(s => s with { TidyUserRules = rules.Count == 0 ? null : rules });
+
+            // The texts were not kept: those that said nothing can be read again with the new words. The others stay recognised.
+            foreach (var (path, _) in _readings.Where(r => r.Value is { Status: DocumentStatus.Read, Content: null or { Folder: not null } }).ToList())
+            {
+                _readings.Remove(path);
+            }
+
+            Reanalyze();
+        }
+
+        return true;
+    }
+
+    /// <summary>Why files cannot go to a folder, or null.</summary>
+    private string? ProblemOf(string folder) =>
+        !IsAllowed(folder) ? T("This folder belongs to Windows or to programs: choose another one.")
+        : !Sources.Any(s => string.Equals(Path.GetPathRoot(s.Path), Path.GetPathRoot(folder), StringComparison.OrdinalIgnoreCase))
+            ? T("This folder is on another drive than your folders to tidy up: files cannot go there.")
+        : null;
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -342,7 +381,7 @@ public sealed class TidyViewModel : ObservableObject
     {
         Status = T("Looking at your files...");
         var folders = _folders with { Sources = [.. Sources.Where(s => s.IsOn).Select(s => s.Path)] };
-        var options = new TidyOptions(GroupByParty, TidyParty.Parse(Suppliers), Destinations()) { Readings = new Dictionary<string, TidyReading>(_readings, _readings.Comparer) };
+        var options = new TidyOptions(GroupByParty, TidyParty.Parse(Suppliers), Destinations()) { Readings = new Dictionary<string, TidyReading>(_readings, _readings.Comparer), Rules = Rules };
         var plan = await TidyPlanner.PlanAsync(folders, options, Now, Reporter(), cancellationToken);
         _wasAnalyzed = true;
         ShowPlan(plan);
@@ -372,13 +411,14 @@ public sealed class TidyViewModel : ObservableObject
                 using var timing = AppLog.Current.Time("disk", "read documents"); // On disk before the reader starts. No name of file.
                 timing.Details = $"files={files.Count}";
                 var suppliers = TidyParty.Parse(Suppliers);
+                var rules = Rules;
                 string? problem = null;
                 string? noOcr = null;
                 for (var i = 0; i < files.Count && !ct.IsCancellationRequested && problem is null; i++)
                 {
                     Status = T("Reading on this PC: {0} of {1} · {2}", i + 1, files.Count, Path.GetFileName(files[i].Path));
                     Progress = 100.0 * i / files.Count;
-                    switch (await ReadOneAsync(files[i], useOcr, suppliers, ct))
+                    switch (await ReadOneAsync(files[i], useOcr, suppliers, rules, ct))
                     {
                         case DocumentStatus.ReaderBlocked:
                             problem = T("The content could not be read: your antivirus or Windows may have blocked the reader of HubWarden. Tidying up by name still works.");
@@ -425,7 +465,8 @@ public sealed class TidyViewModel : ObservableObject
     }
 
     /// <summary>Reads one file and remembers what it says. The status tells if going on is useful.</summary>
-    private async Task<DocumentStatus?> ReadOneAsync(TidyKept file, bool useOcr, IReadOnlyList<TidyParty> suppliers, CancellationToken cancellationToken)
+    private async Task<DocumentStatus?> ReadOneAsync(
+        TidyKept file, bool useOcr, IReadOnlyList<TidyParty> suppliers, IReadOnlyList<TidyUserRule> rules, CancellationToken cancellationToken)
     {
         try
         {
@@ -437,7 +478,8 @@ public sealed class TidyViewModel : ObservableObject
 
             var now = _clock.GetLocalNow().DateTime;
             var content = text.Status == DocumentStatus.Read
-                ? await OwnThread.RunAsync(() => TidyTextRules.Recognize(text.Text, suppliers, now, text.IsOcr), cancellationToken)
+                ? await OwnThread.RunAsync(
+                    () => TidyTextRules.Recognize(text.Text, suppliers, now, text.IsOcr) ?? TidyUserRules.FindInText(rules, text.Text, text.IsOcr), cancellationToken)
                 : null;
 
             // A scan stays a scan when Windows has no text recognition: it can be tried again once added.

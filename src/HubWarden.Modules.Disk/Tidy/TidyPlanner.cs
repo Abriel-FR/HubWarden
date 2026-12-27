@@ -61,7 +61,7 @@ public static class TidyPlanner
         var moves = new List<TidyMove>(found.Count);
         foreach (var file in found)
         {
-            Place(file, file.Party is null ? 0 : parties[(file.Kind, file.Party)], folders, options.Destinations.GetValueOrDefault(file.Kind), moves, kept);
+            Place(file, file.Party is null ? 0 : parties[(file.Kind, file.Party)], folders, file.RuleFolder ?? options.Destinations.GetValueOrDefault(file.Kind), moves, kept);
         }
 
         return new TidyPlan(moves, kept, unreadable);
@@ -81,6 +81,12 @@ public static class TidyPlanner
                 return;
             }
 
+            if (TidyUserRules.Find(options.Rules, file.Name) is { } own)
+            {
+                found.Add(new Found(file.FullName, size, changed, TidyKind.Custom, own.Word, null, file.LastWriteTime) { RuleFolder = own.Rule.Folder });
+                return;
+            }
+
             // Safe to open: files that are only online were set aside above.
             var taken = file.Extension.ToLowerInvariant() is ".jpg" or ".jpeg" ? PhotoDate.Read(file.FullName) : null;
             var now = nowUtc.ToLocalTime();
@@ -96,7 +102,7 @@ public static class TidyPlanner
                 if (reading.Content is { } content)
                 {
                     var when = TidyRules.DateInName(file.Name, now) ?? content.Date ?? file.LastWriteTime;
-                    found.Add(new Found(file.FullName, size, changed, content.Kind, null, options.GroupByParty ? content.Party : null, when) { Content = content });
+                    found.Add(new Found(file.FullName, size, changed, content.Kind, null, options.GroupByParty ? content.Party : null, when) { Content = content, RuleFolder = content.Folder });
                     return;
                 }
 
@@ -213,7 +219,7 @@ public static class TidyPlanner
 
     private static (string Folder, bool Exists, string? Party) Destination(Found file, int partyFiles, string root, bool isChosen)
     {
-        var at = new Walk(root);
+        var at = new Walk(root, Directory.Exists(root));
         foreach (var names in isChosen ? [] : FoldersOf(file.Kind))
         {
             at = at.Into(names);
@@ -229,7 +235,7 @@ public static class TidyPlanner
             }
         }
 
-        if (file.Kind is not (TidyKind.Music or TidyKind.Contract or TidyKind.Property or TidyKind.Training
+        if (file.Kind is not (TidyKind.Custom or TidyKind.Music or TidyKind.Contract or TidyKind.Property or TidyKind.Training
             or TidyKind.Identity or TidyKind.Vehicle or TidyKind.Resume or TidyKind.Picture or TidyKind.Book
             or TidyKind.Employment or TidyKind.Retirement or TidyKind.Association or TidyKind.Manual or TidyKind.Recipe))
         {
@@ -293,6 +299,8 @@ public static class TidyPlanner
     private sealed record Found(string Path, long Size, DateTime ChangedUtc, TidyKind Kind, string? Match, string? Party, DateTime Date)
     {
         public TidyContent? Content { get; init; }
+
+        public string? RuleFolder { get; init; }
     }
 
     /// <summary>Goes down the destination, reusing a folder that already has the name whatever its case and accents.</summary>
