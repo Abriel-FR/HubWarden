@@ -6,8 +6,18 @@ namespace HubWarden.Modules.Disk.Tidy;
 /// <param name="Words">The words that decided, from our own lists: never a piece of the document itself.</param>
 /// <param name="Party">Supplier, bank or organisation.</param>
 /// <param name="Date">Date of the document, null if none was found.</param>
-public sealed record TidyContent(TidyKind Kind, IReadOnlyList<string> Words, string? Party, DateTime? Date);
+public sealed record TidyContent(TidyKind Kind, IReadOnlyList<string> Words, string? Party, DateTime? Date)
+{
+    /// <summary>Recognised in a picture: letters may be wrong.</summary>
+    public bool IsOcr { get; init; }
+}
 
 /// <summary>Result of reading one file, valid as long as the file does not change.</summary>
 /// <param name="Content">Null when the text was read but says too little, or was not read.</param>
-public sealed record TidyReading(DateTime ChangedUtc, long Size, DocumentStatus Status, TidyContent? Content);
+public sealed record TidyReading(DateTime ChangedUtc, long Size, DocumentStatus Status, TidyContent? Content)
+{
+    /// <summary>The text recognition was tried: no use trying again.</summary>
+    public bool OcrTried { get; init; }
+
+    public bool IsValidFor(DateTime changedUtc, long size) => ChangedUtc == changedUtc && Size == size;
+}

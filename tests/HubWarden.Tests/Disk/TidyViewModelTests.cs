@@ -38,9 +38,18 @@ public class TidyViewModelTests
     {
         public List<string> Asked { get; } = [];
 
-        public Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken)
+        public bool HasOcr { get; set; } = true;
+
+        public Task<DocumentText> ReadAsync(string path, bool useOcr, CancellationToken cancellationToken)
         {
             Asked.Add(Path.GetFileName(path));
+            if (Path.GetFileNameWithoutExtension(path).StartsWith("picture", StringComparison.Ordinal))
+            {
+                return Task.FromResult(!useOcr ? DocumentText.Without(DocumentStatus.NoText)
+                    : !HasOcr ? DocumentText.Without(DocumentStatus.NoOcr)
+                    : new DocumentText(DocumentStatus.Read, "Facture TVA TTC") { IsOcr = true });
+            }
+
             return Task.FromResult(Path.GetFileNameWithoutExtension(path) switch
             {
                 "document(3)" => new DocumentText(DocumentStatus.Read, "EDF Facture du 12/08/2025 TVA TTC"),
@@ -132,11 +141,11 @@ public class TidyViewModelTests
         await vm.ShowAsync();
         Assert.True(vm.ShowReadOffer);
 
-        vm.ConfirmAsync = _ => Task.FromResult(false);
+        vm.ConfirmReadAsync = _ => Task.FromResult(TidyReadAnswer.Cancel);
         await vm.ReadCommand.ExecuteAsync(null);
         Assert.Empty(reader.Asked);
 
-        vm.ConfirmAsync = _ => Task.FromResult(true);
+        vm.ConfirmReadAsync = _ => Task.FromResult(TidyReadAnswer.Text);
         await vm.ReadCommand.ExecuteAsync(null);
         Assert.Equal(["document(3).pdf", "locked.pdf", "recipe.docx"], reader.Asked.Order());
         Assert.False(vm.ShowReadOffer);
@@ -169,13 +178,49 @@ public class TidyViewModelTests
         var reader = new FakeReader();
         var vm = Create(t, null, reader);
         await vm.ShowAsync();
-        vm.ConfirmAsync = _ => Task.FromResult(true);
+        vm.ConfirmReadAsync = _ => Task.FromResult(TidyReadAnswer.Text);
 
         await vm.ReadCommand.ExecuteAsync(null);
 
         Assert.Single(reader.Asked);
         Assert.True(vm.ResultIsWarning);
         Assert.True(vm.ShowReadOffer); // The user may allow it, then try again.
+    }
+
+    [Fact]
+    public async Task Scans_and_pictures_need_the_ocr_box()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/picture.png", 10);
+        t.File("Downloads/picture.pdf", 10);
+        t.File("Downloads/recipe.pdf", 10);
+        var reader = new FakeReader();
+        var vm = Create(t, null, reader);
+        await vm.ShowAsync();
+
+        // Without the box, the picture is not even opened, and the scan is found to have no text.
+        TidyReadQuestion? question = null;
+        vm.ConfirmReadAsync = q => Task.FromResult((question = q, TidyReadAnswer.Text).Item2);
+        await vm.ReadCommand.ExecuteAsync(null);
+        Assert.NotNull(question!.Ocr);
+        Assert.Equal(["picture.pdf", "recipe.pdf"], reader.Asked.Order());
+        Assert.True(vm.ShowReadOffer);
+
+        // Only scans are left: the question is about OCR itself.
+        reader.HasOcr = false;
+        vm.ConfirmReadAsync = q => Task.FromResult((question = q, TidyReadAnswer.TextAndOcr).Item2);
+        await vm.ReadCommand.ExecuteAsync(null);
+        Assert.Null(question!.Ocr);
+        Assert.True(vm.ResultIsWarning);
+        Assert.True(vm.ShowReadOffer); // The user may add it to Windows, then try again.
+
+        reader.HasOcr = true;
+        await vm.ReadCommand.ExecuteAsync(null);
+        var row = vm.Rows.Single(r => r.IsRead);
+        Assert.Equal(2, row.Files.Count);
+        Assert.Equal("Read by OCR", row.ReadText);
+        Assert.False(row.State);
+        Assert.False(vm.ShowReadOffer);
     }
 
     [Fact]

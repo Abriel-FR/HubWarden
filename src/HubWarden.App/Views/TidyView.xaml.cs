@@ -18,11 +18,13 @@ public sealed partial class TidyView : UserControl
         {
             ViewModel.PickFolderAsync = DiskPage.PickFolderAsync;
             ViewModel.ConfirmAsync = ConfirmAsync;
+            ViewModel.ConfirmReadAsync = ConfirmReadAsync;
         };
         Unloaded += (_, _) =>
         {
             ViewModel.PickFolderAsync = null;
             ViewModel.ConfirmAsync = null;
+            ViewModel.ConfirmReadAsync = null;
         };
     }
 
@@ -97,6 +99,37 @@ public sealed partial class TidyView : UserControl
         {
             ViewModel.Suppliers = box.Text;
         }
+    }
+
+    private async Task<TidyReadAnswer> ConfirmReadAsync(TidyReadQuestion question)
+    {
+        var content = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = question.Text, TextWrapping = TextWrapping.Wrap } } };
+        CheckBox? ocr = null;
+        if (question.Ocr is not null)
+        {
+            ocr = new CheckBox { Content = question.Ocr };
+            content.Children.Add(ocr);
+            content.Children.Add(new TextBlock
+            {
+                Text = question.OcrDetail,
+                Margin = new Thickness(28, -12, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            });
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = question.Title,
+            Content = content,
+            PrimaryButtonText = T("Read"),
+            CloseButtonText = T("Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() != ContentDialogResult.Primary ? TidyReadAnswer.Cancel
+            : ocr is null or { IsChecked: true } ? TidyReadAnswer.TextAndOcr
+            : TidyReadAnswer.Text;
     }
 
     private async Task<bool> ConfirmAsync(TidyQuestion question)

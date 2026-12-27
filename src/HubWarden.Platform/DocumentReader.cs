@@ -13,7 +13,8 @@ public sealed class DocumentReader : IDocumentReader
 {
     public const string ReaderFileName = "HubWarden.Reader.exe";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TextTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan OcrTimeout = TimeSpan.FromSeconds(60);
 
     private readonly string _readerPath;
 
@@ -25,12 +26,12 @@ public sealed class DocumentReader : IDocumentReader
     // Like the elevated helper: only ever looked up next to the app.
     internal DocumentReader(string readerPath) => _readerPath = readerPath;
 
-    public Task<DocumentText> ReadAsync(string path, CancellationToken cancellationToken) =>
-        Task.Factory.StartNew(() => Read(path, cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    public Task<DocumentText> ReadAsync(string path, bool useOcr, CancellationToken cancellationToken) =>
+        Task.Factory.StartNew(() => Read(path, useOcr, cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-    private DocumentText Read(string path, CancellationToken cancellationToken)
+    private DocumentText Read(string path, bool useOcr, CancellationToken cancellationToken)
     {
-        if (DocumentFormats.Of(path) is not { } format)
+        if (DocumentFormats.Of(path) is not { } format || (format == DocumentFormat.Picture && !useOcr))
         {
             return DocumentText.Without(DocumentStatus.Unreadable);
         }
@@ -52,15 +53,25 @@ public sealed class DocumentReader : IDocumentReader
             return DocumentText.Without(DocumentStatus.Unreadable);
         }
 
+        var result = Run(format, content, cancellationToken);
+        return format == DocumentFormat.Pdf && result.Status == DocumentStatus.NoText && useOcr
+            ? Run(DocumentFormat.ScannedPdf, content, cancellationToken)
+            : result;
+    }
+
+    private DocumentText Run(DocumentFormat format, byte[] content, CancellationToken cancellationToken)
+    {
+        var isOcr = format is DocumentFormat.Picture or DocumentFormat.ScannedPdf;
         try
         {
             // UTF-8 takes at most three bytes per UTF-16 character.
             var answer = SandboxedProcess.Run(
-                _readerPath, format.ToString(), content, DocumentFormats.MaxTextLength * 3, Timeout, cancellationToken);
+                _readerPath, format.ToString(), content, DocumentFormats.MaxTextLength * 3, isOcr ? OcrTimeout : TextTimeout, cancellationToken);
             return (ReaderExitCode?)answer.ExitCode switch
             {
-                ReaderExitCode.Read => new DocumentText(DocumentStatus.Read, Encoding.UTF8.GetString(answer.Output)),
-                ReaderExitCode.NoText => DocumentText.Without(DocumentStatus.NoText),
+                ReaderExitCode.Read => new DocumentText(DocumentStatus.Read, Encoding.UTF8.GetString(answer.Output)) { IsOcr = isOcr },
+                ReaderExitCode.NoText => DocumentText.Without(DocumentStatus.NoText) with { IsOcr = isOcr },
+                ReaderExitCode.NoOcr => DocumentText.Without(DocumentStatus.NoOcr),
                 ReaderExitCode.Protected => DocumentText.Without(DocumentStatus.Protected),
                 _ => DocumentText.Without(File.Exists(_readerPath) ? DocumentStatus.Damaged : DocumentStatus.ReaderBlocked),
             };

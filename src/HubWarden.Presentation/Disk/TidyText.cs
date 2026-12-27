@@ -40,6 +40,7 @@ internal static class TidyText
     /// <summary>What decided, in a few words.</summary>
     public static string Why(TidyMove move) => move switch
     {
+        { Content: { IsOcr: true } content } => T("words found by OCR: {0}", Found(content)),
         { Content: { } content } => T("words found: {0}", Found(content)),
         { Match: not null } => T("“{0}” in the name", move.Match),
         { Kind: TidyKind.Photo } => T("photo"),

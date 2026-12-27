@@ -79,6 +79,7 @@ public sealed record TidyMove(
     public bool SelectedByDefault => Content is null && !ToRecycleBin && Cloud == TidyCloud.None && Kind is not (TidyKind.Presentation or TidyKind.Scan);
 }
 
+/// <summary>A file left in place, and why.</summary>
 /// <param name="ChangedUtc">Last change seen by the scan.</param>
 public sealed record TidyKept(string Path, long Size, DateTime ChangedUtc, TidyKeepReason Reason);
 

@@ -7,7 +7,7 @@ namespace HubWarden.Reader;
 internal static class Program
 {
     /// <summary>One argument, the format. The document comes in on the standard input, its text goes out on the standard output.</summary>
-    private static int Main(string[] args)
+    private static async Task<int> Main(string[] args)
     {
         if (args.Length != 1 || !Enum.TryParse<DocumentFormat>(args[0], out var format) || !Enum.IsDefined(format))
         {
@@ -20,7 +20,13 @@ internal static class Program
             using var content = new MemoryStream();
             input.CopyTo(content);
             var bytes = content.ToArray();
-            var result = format == DocumentFormat.Pdf ? PdfText.Read(bytes) : DocumentParser.Read(format, bytes);
+            var result = format switch
+            {
+                DocumentFormat.Pdf => PdfText.Read(bytes),
+                DocumentFormat.Picture => await PictureText.ReadPictureAsync(bytes),
+                DocumentFormat.ScannedPdf => await PictureText.ReadPdfAsync(bytes),
+                _ => DocumentParser.Read(format, bytes),
+            };
             if (result.Status == DocumentStatus.Read)
             {
                 using var output = Console.OpenStandardOutput();
@@ -32,6 +38,7 @@ internal static class Program
                 DocumentStatus.Read => ReaderExitCode.Read,
                 DocumentStatus.NoText => ReaderExitCode.NoText,
                 DocumentStatus.Protected => ReaderExitCode.Protected,
+                DocumentStatus.NoOcr => ReaderExitCode.NoOcr,
                 _ => ReaderExitCode.Damaged,
             });
         }

@@ -17,6 +17,19 @@ namespace HubWarden.Presentation.Disk;
 /// <summary>Asked before files are moved.</summary>
 public sealed record TidyQuestion(string Title, string Text, string Yes);
 
+/// <summary>Asked before documents are read.</summary>
+/// <param name="Ocr">Text of the box that adds the text recognition of pictures. Null: no box.</param>
+/// <param name="OcrDetail">Small text below the box.</param>
+public sealed record TidyReadQuestion(string Title, string Text, string? Ocr, string OcrDetail);
+
+/// <summary>Answer to <see cref="TidyReadQuestion"/>.</summary>
+public enum TidyReadAnswer
+{
+    Cancel,
+    Text,
+    TextAndOcr,
+}
+
 /// <summary>
 /// "Tidy up" part of the Storage tab: suggests where the files of Downloads and the Desktop could go.
 /// The user unticks what they refuse, may choose other folders, confirms, and can put everything back.
@@ -36,6 +49,7 @@ public sealed class TidyViewModel : ObservableObject
     // What the reader found, by path. Never saved: only our own words, a supplier and a date are kept, not the text.
     private readonly Dictionary<string, TidyReading> _readings = new(StringComparer.OrdinalIgnoreCase);
     private List<TidyKept> _toRead = [];
+    private List<TidyKept> _toRecognize = [];
 
     // Choices made by hand, kept when the plan is computed again.
     private readonly Dictionary<string, bool> _choices = new(StringComparer.OrdinalIgnoreCase);
@@ -147,6 +161,9 @@ public sealed class TidyViewModel : ObservableObject
     /// <summary>Asked before anything is moved. Without it, nothing ever moves.</summary>
     public Func<TidyQuestion, Task<bool>>? ConfirmAsync { get; set; }
 
+    /// <summary>Asked before any document is read. Without it, nothing is ever read.</summary>
+    public Func<TidyReadQuestion, Task<TidyReadAnswer>>? ConfirmReadAsync { get; set; }
+
     /// <summary>Lets the user pick a folder. Null: cancelled.</summary>
     public Func<Task<string?>>? PickFolderAsync { get; set; }
 
@@ -235,11 +252,13 @@ public sealed class TidyViewModel : ObservableObject
     public bool IsIdle => !IsBusy;
 
     /// <summary>Some documents are not recognised by their name and could be read.</summary>
-    public bool CanRead => _toRead.Count > 0;
+    public bool CanRead => _toRead.Count + _toRecognize.Count > 0;
 
     public bool ShowReadOffer => CanRead && IsIdle;
 
-    public string ReadOffer => N(_toRead.Count, "The name of {0} document says too little.", "The names of {0} documents say too little.");
+    public string ReadOffer => _toRead.Count == 0
+        ? N(_toRecognize.Count, "{0} scan or picture could be read with OCR.", "{0} scans or pictures could be read with OCR.")
+        : N(_toRead.Count, "The name of {0} document says too little.", "The names of {0} documents say too little.");
 
     public double Progress
     {
@@ -331,16 +350,19 @@ public sealed class TidyViewModel : ObservableObject
 
     private async Task ReadContentAsync(CancellationToken cancellationToken)
     {
-        var files = _toRead;
-        if (files.Count == 0 || ConfirmAsync is null || !await ConfirmAsync(new TidyQuestion(
-            N(files.Count, "Read the content of {0} file?", "Read the content of {0} files?"),
-            T("Their names are not enough to recognise them. HubWarden can read the start of the text, on this PC only: nothing is sent, and the text is not kept.")
-                + "\n\n" + T("The files are read by a separate program that has no access to the Internet or to your folders, and that cannot change or start anything."),
-            N(files.Count, "Read {0} file", "Read {0} files"))))
+        if (!CanRead || ConfirmReadAsync is null)
         {
             return;
         }
 
+        var answer = await ConfirmReadAsync(ReadQuestion());
+        if (answer == TidyReadAnswer.Cancel)
+        {
+            return;
+        }
+
+        var useOcr = answer == TidyReadAnswer.TextAndOcr;
+        var files = useOcr ? [.. _toRead, .. _toRecognize] : _toRead;
         await RunAsync(
             T("Reading stopped."),
             T("Reading failed: {0}"),
@@ -350,18 +372,31 @@ public sealed class TidyViewModel : ObservableObject
                 using var timing = AppLog.Current.Time("disk", "read documents"); // On disk before the reader starts. No name of file.
                 timing.Details = $"files={files.Count}";
                 var suppliers = TidyParty.Parse(Suppliers);
-                var blocked = false;
-                for (var i = 0; i < files.Count && !ct.IsCancellationRequested && !blocked; i++)
+                string? problem = null;
+                string? noOcr = null;
+                for (var i = 0; i < files.Count && !ct.IsCancellationRequested && problem is null; i++)
                 {
                     Status = T("Reading on this PC: {0} of {1} · {2}", i + 1, files.Count, Path.GetFileName(files[i].Path));
                     Progress = 100.0 * i / files.Count;
-                    blocked = !await ReadOneAsync(files[i], suppliers, ct);
+                    switch (await ReadOneAsync(files[i], useOcr, suppliers, ct))
+                    {
+                        case DocumentStatus.ReaderBlocked:
+                            problem = T("The content could not be read: your antivirus or Windows may have blocked the reader of HubWarden. Tidying up by name still works.");
+                            break;
+                        case DocumentStatus.NoOcr:
+                            // Goes on with the files that have a text.
+                            useOcr = false;
+                            noOcr = T("Windows has no text recognition for your language on this PC. You can add it in Windows Settings > Time & language > Language & region.");
+                            files = _toRead;
+                            break;
+                    }
                 }
 
-                if (blocked)
+                problem ??= noOcr;
+
+                if (problem is not null)
                 {
-                    SetResult(
-                        T("The content could not be read: your antivirus or Windows may have blocked the reader of HubWarden. Tidying up by name still works."), true, null);
+                    SetResult(problem, true, null);
                 }
 
                 // Stopped halfway: what was read is shown.
@@ -370,29 +405,57 @@ public sealed class TidyViewModel : ObservableObject
             cancellationToken);
     }
 
-    /// <returns>False if the reader itself is blocked: no use going on.</returns>
-    private async Task<bool> ReadOneAsync(TidyKept file, IReadOnlyList<TidyParty> suppliers, CancellationToken cancellationToken)
+    private TidyReadQuestion ReadQuestion()
+    {
+        var safe = T("The files are read by a separate program that has no access to the Internet or to your folders, and that cannot change or start anything.");
+        var slower = T("Slower and less reliable: letters may be misread.");
+        return _toRead.Count == 0
+            ? new TidyReadQuestion(
+                N(_toRecognize.Count, "Read {0} scan or picture with OCR?", "Read {0} scans or pictures with OCR?"),
+                T("The text recognition of Windows (OCR) looks for words in the pictures, on this PC only: nothing is sent, and the text is not kept.") + " " + slower + "\n\n" + safe,
+                null,
+                string.Empty)
+            : new TidyReadQuestion(
+                N(_toRead.Count, "Read the content of {0} file?", "Read the content of {0} files?"),
+                T("Their names are not enough to recognise them. HubWarden can read the start of the text, on this PC only: nothing is sent, and the text is not kept.") + "\n\n" + safe,
+                T("Also read scans and photos of documents (OCR)"),
+                slower + " " + (_toRecognize.Count == 0
+                    ? T("Used for the PDF files without text.")
+                    : N(_toRecognize.Count, "{0} picture, and the PDF files without text.", "{0} pictures, and the PDF files without text.")));
+    }
+
+    /// <summary>Reads one file and remembers what it says. The status tells if going on is useful.</summary>
+    private async Task<DocumentStatus?> ReadOneAsync(TidyKept file, bool useOcr, IReadOnlyList<TidyParty> suppliers, CancellationToken cancellationToken)
     {
         try
         {
-            var text = await _reader.ReadAsync(file.Path, cancellationToken);
-            if (text.Status == DocumentStatus.ReaderBlocked)
+            var text = await _reader.ReadAsync(file.Path, useOcr, cancellationToken);
+            if (text.Status is DocumentStatus.ReaderBlocked)
             {
-                return false;
+                return text.Status;
             }
 
             var now = _clock.GetLocalNow().DateTime;
             var content = text.Status == DocumentStatus.Read
                 ? await OwnThread.RunAsync(() => TidyTextRules.Recognize(text.Text, suppliers, now), cancellationToken)
                 : null;
-            _readings[file.Path] = new TidyReading(file.ChangedUtc, file.Size, text.Status, content);
+
+            // A scan stays a scan when Windows has no text recognition: it can be tried again once added.
+            var status = text.Status == DocumentStatus.NoOcr ? DocumentStatus.NoText : text.Status;
+            if (text.Status != DocumentStatus.NoOcr || DocumentFormats.Of(file.Path) != DocumentFormat.Picture)
+            {
+                _readings[file.Path] = new TidyReading(file.ChangedUtc, file.Size, status, content is null ? null : content with { IsOcr = text.IsOcr })
+                {
+                    OcrTried = useOcr && text.Status != DocumentStatus.NoOcr,
+                };
+            }
+
+            return text.Status;
         }
         catch (OperationCanceledException)
         {
-            // This file is not read; the caller stops.
+            return null; // This file is not read; the caller stops.
         }
-
-        return true;
     }
 
     private async Task TidyAsync(CancellationToken cancellationToken)
@@ -606,12 +669,18 @@ public sealed class TidyViewModel : ObservableObject
         }
 
         SelectedRow = Rows.FirstOrDefault(r => previous is not null && r.Kind == previous.Kind && r.IsRead == previous.IsRead) ?? Rows.FirstOrDefault();
-        _toRead =
+        List<TidyKept> unknown =
         [
-            .. plan.Kept.Where(k => k.Reason == TidyKeepReason.Unknown),
+            .. plan.Kept.Where(k => k.Reason is TidyKeepReason.Unknown or TidyKeepReason.NoText),
             .. plan.Moves.Where(m => m is { Kind: TidyKind.Scan, Content: null }).Select(m => new TidyKept(m.Path, m.Size, m.ChangedUtc, TidyKeepReason.Unknown)),
         ];
-        _toRead.RemoveAll(f => DocumentFormats.Of(f.Path) is null || (_readings.TryGetValue(f.Path, out var r) && r.ChangedUtc == f.ChangedUtc && r.Size == f.Size));
+        _toRead = [.. unknown.Where(f => DocumentFormats.Of(f.Path) is not (null or DocumentFormat.Picture) && ReadingOf(f) is null)];
+        _toRecognize =
+        [
+            .. unknown.Where(f => DocumentFormats.Of(f.Path) == DocumentFormat.Picture
+                ? ReadingOf(f) is null
+                : ReadingOf(f) is { Status: DocumentStatus.NoText, OcrTried: false } && DocumentFormats.Of(f.Path) == DocumentFormat.Pdf),
+        ];
         OnPropertyChanged(nameof(CanRead));
         OnPropertyChanged(nameof(ShowReadOffer));
         OnPropertyChanged(nameof(ReadOffer));
@@ -626,6 +695,9 @@ public sealed class TidyViewModel : ObservableObject
         };
         RefreshSelection();
     }
+
+    private TidyReading? ReadingOf(TidyKept file) =>
+        _readings.TryGetValue(file.Path, out var reading) && reading.IsValidFor(file.ChangedUtc, file.Size) ? reading : null;
 
     private void OnFileTicked(TidyFileViewModel file)
     {

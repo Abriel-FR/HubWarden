@@ -73,7 +73,7 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
   Recycle Bin. No admin rights, and browser data is never touched.
 - **Tidy up**: suggests where the files of Downloads and the Desktop could go (`Invoices\EDF\2026`, `Photos\2026\2026-08`...). You
   accept or refuse each file, nothing is replaced, and every tidy-up can be undone, even later.
-  If a name says too little, it can read the start of the document, on your PC, in an isolated process.
+  If a name says too little, it can read the start of the document, on your PC, in an isolated process. OCR for scans is an option.
 
 ### 🔌 Drivers
 
