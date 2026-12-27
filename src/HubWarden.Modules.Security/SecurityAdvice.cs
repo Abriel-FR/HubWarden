@@ -30,18 +30,7 @@ public sealed record SecurityAdvice(SecurityGroup Group, string What, string Why
                 todo ? T("It is turned on in the BIOS, under a name such as TPM, fTPM or PTT. The website of your PC or motherboard maker shows where.") : string.Empty,
                 WindowsScreen.SecurityProcessor,
                 T("Windows Security, Security processor")),
-            SecurityRules.EncryptionId => new(
-                SecurityGroup.Startup,
-                T("The content of the drive cannot be read without this PC or its recovery key."),
-                T("If the PC is stolen or lost, your files stay protected."),
-                check.State switch
-                {
-                    SecurityState.Good => T("Make sure you know where your recovery key is: without it, your files could be lost."),
-                    SecurityState.Unknown => string.Empty,
-                    _ => T("Useful on a laptop, less on a PC that never leaves home. Before you turn it on, save the recovery key somewhere else: without it, your files could be lost. Not every Windows Home PC offers it."),
-                },
-                WindowsScreen.DeviceEncryption,
-                T("Settings, Device encryption")),
+            SecurityRules.EncryptionId => Encryption(check),
             SecurityRules.AntivirusId => new(
                 SecurityGroup.Protection,
                 T("It watches files and programs in real time."),
@@ -60,9 +49,9 @@ public sealed record SecurityAdvice(SecurityGroup Group, string What, string Why
                 SecurityGroup.Protection,
                 T("Windows asks you before it gives administrator rights."),
                 T("A program cannot change the system behind your back."),
-                todo ? T("In the Start menu, type UAC, open the result, then move the slider up to the second notch from the top.") : string.Empty,
-                WindowsScreen.None,
-                string.Empty),
+                todo ? T("Move the slider up to the second notch from the top, then choose OK.") : string.Empty,
+                WindowsScreen.UserAccountControl,
+                T("Control Panel, User Account Control")),
             SecurityRules.MemoryIntegrityId => new(
                 SecurityGroup.Protection,
                 T("Windows isolates the most sensitive part of its memory."),
@@ -70,13 +59,7 @@ public sealed record SecurityAdvice(SecurityGroup Group, string What, string Why
                 todo ? T("An old driver can prevent it: Windows then gives you its name, to find in the Drivers tab. Some games may lose a little speed.") : string.Empty,
                 WindowsScreen.CoreIsolation,
                 T("Windows Security, Core isolation")),
-            SecurityRules.RansomwareId => new(
-                SecurityGroup.Protection,
-                T("Only allowed programs can change Documents, Pictures and Desktop."),
-                T("Ransomware can no longer encrypt these folders."),
-                todo ? T("Windows leaves it off because it sometimes blocks games or honest programs. It only works with Microsoft Defender: another antivirus may have its own. A regular backup is still the best protection.") : string.Empty,
-                WindowsScreen.RansomwareProtection,
-                T("Windows Security, Ransomware protection")),
+            SecurityRules.RansomwareId => Ransomware(check, todo),
             SecurityRules.UpdatesId => new(
                 SecurityGroup.Exposure,
                 T("Windows installs its security fixes by itself."),
@@ -106,6 +89,54 @@ public sealed record SecurityAdvice(SecurityGroup Group, string What, string Why
                 WindowsScreen.OtherUsers,
                 T("Settings, Other users")),
         };
+    }
+
+    private static SecurityAdvice Encryption(SecurityCheck check)
+    {
+        var advice = new SecurityAdvice(
+            SecurityGroup.Startup,
+            T("The content of the drive cannot be read without this PC or its recovery key."),
+            T("If the PC is stolen or lost, your files stay protected."),
+            check.State switch
+            {
+                SecurityState.Good => T("Make sure you know where your recovery key is: without it, your files could be lost."),
+                SecurityState.Unknown => string.Empty,
+                _ => T("Useful on a laptop, less on a PC that never leaves home. Before you turn it on, save the recovery key somewhere else: without it, your files could be lost."),
+            },
+            WindowsScreen.DeviceEncryption,
+            T("Settings, Device encryption. If this page does not show, your PC does not offer it."));
+        return check.Hint switch
+        {
+            SecurityHint.BitLockerPanel => advice with { Screen = WindowsScreen.BitLocker, ScreenName = T("Control Panel, BitLocker") },
+            SecurityHint.EncryptionNotOffered => advice with
+            {
+                Note = T("Windows Home only offers it with a TPM chip and Secure Boot turned on. Start with the point of this group that is not in place, if you want encryption."),
+                Screen = WindowsScreen.None,
+                ScreenName = string.Empty,
+            },
+            _ => advice,
+        };
+    }
+
+    private static SecurityAdvice Ransomware(SecurityCheck check, bool todo)
+    {
+        var advice = new SecurityAdvice(
+            SecurityGroup.Protection,
+            T("Only allowed programs can change Documents, Pictures and Desktop."),
+            T("Ransomware can no longer encrypt these folders."),
+            todo ? T("Windows leaves it off because it sometimes blocks games or honest programs. A regular backup is still the best protection.") : string.Empty,
+            WindowsScreen.RansomwareProtection,
+            T("Windows Security, Ransomware protection"));
+
+        // Windows closes its page when Defender is not the active antivirus.
+        return check.Hint == SecurityHint.OtherAntivirus
+            ? advice with
+            {
+                Note = T("This Windows protection only works with Microsoft Defender. Your antivirus may have its own: look for ransomware in its settings. A regular backup is still the best protection."),
+                Screen = WindowsScreen.VirusProtection,
+                ScreenName = T("Windows Security, Virus protection"),
+            }
+            : advice;
     }
 
     private static SecurityAdvice SecureBoot(SecurityCheck check)

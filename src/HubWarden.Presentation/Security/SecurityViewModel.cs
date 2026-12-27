@@ -94,6 +94,9 @@ public sealed class SecurityViewModel : ObservableObject
     /// <summary>Asks Windows to open one address of <see cref="WindowsScreens"/>; set by the view.</summary>
     public Func<Uri, Task<bool>>? LaunchAsync { get; set; }
 
+    /// <summary>Starts one panel of <see cref="WindowsScreens"/>; set by the view.</summary>
+    public Func<WindowsPanel, bool>? StartPanel { get; set; }
+
     /// <summary>Opens a file with the default browser; set by the view.</summary>
     public Func<string, Task<bool>>? OpenFileAsync { get; set; }
 
@@ -266,13 +269,11 @@ public sealed class SecurityViewModel : ObservableObject
 
     private async Task OpenAsync(WindowsScreen screen)
     {
-        if (WindowsScreens.AddressOf(screen) is not { } address || LaunchAsync is null)
-        {
-            return;
-        }
-
         AppLog.Current.Info("security", $"open {screen}");
-        Error = await LaunchAsync(address).ConfigureAwait(true) ? string.Empty : T("Windows could not open this page.");
+        var opened = WindowsScreens.PanelOf(screen) is { } panel ? StartPanel?.Invoke(panel)
+            : WindowsScreens.AddressOf(screen) is { } address && LaunchAsync is not null ? await LaunchAsync(address).ConfigureAwait(true)
+            : null;
+        Error = opened != false ? string.Empty : T("Windows could not open this page.");
     }
 
     private async Task PrintGuideAsync()

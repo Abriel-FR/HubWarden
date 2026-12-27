@@ -20,11 +20,20 @@ internal static partial class SecurityStatus
     private const int HealthPoor = 2;
     private const int HealthSnooze = 3;
 
-    public static IReadOnlyList<SecurityCheck> Read() => SecurityRules.Evaluate(SecurityFactsReader.Read(), FromWindows());
+    private const string DefenderId = "{D68DDC3A-831F-4fae-9E44-DA132C1ACF46}";
 
-    private static SecurityCheck[] FromWindows() =>
+    public static IReadOnlyList<SecurityCheck> Read()
+    {
+        var antivirus = ReadProductList();
+        var others = antivirus.Where(p => !string.Equals(p.Id, DefenderId, StringComparison.OrdinalIgnoreCase)).Select(p => (p.Name, p.State)).ToList();
+        return SecurityRules.Evaluate(
+            SecurityFactsReader.Read() with { OtherAntivirus = AntivirusProducts.AnyActive(others) },
+            FromWindows(AntivirusProducts.Read(antivirus.Select(p => (p.Name, p.State)).ToList())));
+    }
+
+    private static SecurityCheck[] FromWindows(SecurityCheck? antivirus) =>
     [
-        FromProductList() ?? WithDefenderFallback(FromCenter("antivirus", T("Antivirus"), Antivirus, T("On"), T("Off or out of date"), T("Snoozed"))),
+        antivirus ?? WithDefenderFallback(FromCenter("antivirus", T("Antivirus"), Antivirus, T("On"), T("Off or out of date"), T("Snoozed"))),
         FromCenter("firewall", T("Firewall"), Firewall, T("On"), T("Off"), T("Snoozed")),
         FromCenter("updates", T("Automatic updates"), AutoUpdate, T("On"), T("Turned off"), T("Paused")),
         Uac(),
@@ -55,30 +64,30 @@ internal static partial class SecurityStatus
     }
 
     // Security Center's own product list (what the Windows Security app shows): one entry per antivirus with
-    // its real-time state, readable without admin rights. Null when Windows does not answer.
-    private static SecurityCheck? FromProductList()
+    // its real-time state, readable without admin rights. Empty when Windows does not answer.
+    private static List<(string Id, string Name, int State)> ReadProductList()
     {
         try
         {
             using var searcher = new System.Management.ManagementObjectSearcher(
-                @"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct");
-            var products = new List<(string Name, int State)>();
+                @"root\SecurityCenter2", "SELECT instanceGuid, displayName, productState FROM AntiVirusProduct");
+            var products = new List<(string Id, string Name, int State)>();
             foreach (var item in searcher.Get())
             {
                 using (item)
                 {
                     if (item["displayName"] is string name && item["productState"] is uint state)
                     {
-                        products.Add((name, (int)state));
+                        products.Add((item["instanceGuid"] as string ?? string.Empty, name, (int)state));
                     }
                 }
             }
 
-            return AntivirusProducts.Read(products);
+            return products;
         }
         catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
-            return null;
+            return [];
         }
     }
 

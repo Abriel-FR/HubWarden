@@ -27,6 +27,7 @@ internal static partial class SecurityFactsReader
         RemoteDesktop = Try("remote desktop", RemoteDesktop),
         Smb1 = Try("smb1", Smb1),
         AdminAccount = Try("account", IsAdminAccount),
+        HomeEdition = Try("edition", HomeEdition),
     };
 
     public static SecureBootSetup ReadSetup() => new(
@@ -141,6 +142,12 @@ internal static partial class SecurityFactsReader
         using var identity = WindowsIdentity.GetCurrent();
         return identity.Claims.Any(c => c.Value == AdministratorsSid);
     }
+
+    // "Core", "CoreCountrySpecific"... are the editions sold as Home.
+    private static bool? HomeEdition() =>
+        Value(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "EditionID") is string { Length: > 0 } edition
+            ? edition.StartsWith("Core", StringComparison.OrdinalIgnoreCase)
+            : null;
 
     private static string? Board()
     {

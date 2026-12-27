@@ -19,6 +19,21 @@ public enum DriveEncryption
     Suspended,
 }
 
+/// <summary>Why the advice for a check differs from the usual one on this PC.</summary>
+public enum SecurityHint
+{
+    None,
+
+    /// <summary>Encryption is set in the BitLocker panel: every edition but Home.</summary>
+    BitLockerPanel,
+
+    /// <summary>Windows Home without Secure Boot or TPM: Settings has no encryption page.</summary>
+    EncryptionNotOffered,
+
+    /// <summary>Another antivirus replaces Microsoft Defender, and Windows hides the pages that need Defender.</summary>
+    OtherAntivirus,
+}
+
 /// <summary>Raw values read from Windows. Null or Unknown = Windows did not say, which is never shown as a problem.</summary>
 public sealed record SecurityFacts
 {
@@ -46,6 +61,12 @@ public sealed record SecurityFacts
     public bool? Smb1 { get; init; }
 
     public bool? AdminAccount { get; init; }
+
+    /// <summary>Windows Home only has "Device encryption"; the other editions have BitLocker.</summary>
+    public bool? HomeEdition { get; init; }
+
+    /// <summary>The active antivirus is not Microsoft Defender.</summary>
+    public bool OtherAntivirus { get; init; }
 }
 
 /// <summary>Facts shown before the Secure Boot guide. Board is the maker and model of the motherboard, or empty.</summary>
@@ -89,7 +110,7 @@ public static class SecurityRules
             Tpm(facts.TpmVersion),
             Encryption(facts),
             MemoryIntegrity(facts.MemoryIntegrity),
-            Ransomware(facts.ControlledFolders),
+            Ransomware(facts),
             RemoteDesktop(facts.RemoteDesktop),
             Smb1(facts.Smb1),
             Account(facts.AdminAccount),
@@ -144,14 +165,26 @@ public static class SecurityRules
             DriveEncryption.Off => (facts.HasBattery ? SecurityState.Warning : SecurityState.Optional, T("Off")),
             _ => (SecurityState.Unknown, T("Not reported by Windows")),
         };
-        return new SecurityCheck(EncryptionId, T("Encryption of the Windows drive"), state, detail);
+        return new SecurityCheck(EncryptionId, T("Encryption of the Windows drive"), state, detail)
+        {
+            Hint = facts switch
+            {
+                { HomeEdition: false } => SecurityHint.BitLockerPanel,
+                { HomeEdition: true, Encryption: DriveEncryption.Off, SecureBoot: false } => SecurityHint.EncryptionNotOffered,
+                { HomeEdition: true, Encryption: DriveEncryption.Off, TpmVersion: 0 } => SecurityHint.EncryptionNotOffered,
+                _ => SecurityHint.None,
+            },
+        };
     }
 
     private static SecurityCheck MemoryIntegrity(bool? on) =>
         new(MemoryIntegrityId, T("Memory integrity"), State(on, SecurityState.Warning), OnOff(on));
 
-    private static SecurityCheck Ransomware(bool? on) =>
-        new(RansomwareId, T("Ransomware protection"), State(on, SecurityState.Optional), OnOff(on));
+    // It only works while Microsoft Defender is the active antivirus, whatever its own switch says.
+    // The text does not name the other antivirus: it also goes into the health report to share.
+    private static SecurityCheck Ransomware(SecurityFacts facts) => facts.OtherAntivirus
+        ? new(RansomwareId, T("Ransomware protection"), SecurityState.Optional, T("Not available with your antivirus")) { Hint = SecurityHint.OtherAntivirus }
+        : new(RansomwareId, T("Ransomware protection"), State(facts.ControlledFolders, SecurityState.Optional), OnOff(facts.ControlledFolders));
 
     private static SecurityCheck RemoteDesktop(bool? open) =>
         new(RemoteDesktopId, T("Remote Desktop"), State(!open, SecurityState.Warning), open switch

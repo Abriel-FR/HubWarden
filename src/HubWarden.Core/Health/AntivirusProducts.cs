@@ -16,7 +16,6 @@ public static class AntivirusProducts
             return null;
         }
 
-        static int RealTime(int state) => (state >> 12) & 0xF;
         static bool Outdated(int state) => ((state >> 4) & 0xF) != 0;
 
         var on = products.Where(p => RealTime(p.State) == 1).ToList();
@@ -40,4 +39,9 @@ public static class AntivirusProducts
             : new SecurityCheck("antivirus", T("Antivirus"), SecurityState.Off, T("{0}: real-time protection is off", name));
     }
 
+    /// <summary>True when the real-time protection of a product is on or only paused.</summary>
+    public static bool AnyActive(IReadOnlyList<(string Name, int State)> products) =>
+        products.Any(p => RealTime(p.State) is 1 or 2);
+
+    private static int RealTime(int state) => (state >> 12) & 0xF;
 }

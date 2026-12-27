@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using HubWarden.Core.Logging;
+using HubWarden.Modules.Security;
 using HubWarden.Presentation.Security;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -22,6 +23,7 @@ public sealed partial class SecurityPage : Page
         base.OnNavigatedTo(e);
         ViewModel.LaunchAsync = LaunchAsync;
         ViewModel.OpenFileAsync = OpenFileAsync;
+        ViewModel.StartPanel = StartPanel;
         ViewModel.PropertyChanged += OnViewModelChanged;
         SyncFilterButtons();
         await ViewModel.EnsureLoadedAsync();
@@ -33,6 +35,7 @@ public sealed partial class SecurityPage : Page
         ViewModel.PropertyChanged -= OnViewModelChanged;
         ViewModel.LaunchAsync = null;
         ViewModel.OpenFileAsync = null;
+        ViewModel.StartPanel = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -101,6 +104,23 @@ public sealed partial class SecurityPage : Page
 
     // The address always comes from the fixed list of WindowsScreens.
     private static async Task<bool> LaunchAsync(Uri address) => await Windows.System.Launcher.LaunchUriAsync(address);
+
+    // Only the fixed panels of WindowsScreens, by their full path: never resolved from PATH or the current folder.
+    // They open as the user; Windows asks for admin rights itself when a setting is changed there.
+    private static bool StartPanel(WindowsPanel panel)
+    {
+        try
+        {
+            var file = Path.Join(Environment.SystemDirectory, panel.FileName);
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, panel.Arguments) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException)
+        {
+            AppLog.Current.Error("security", $"{panel.FileName} not started", e);
+            return false;
+        }
+    }
 
     // Windows opens the file with the user's own browser: HubWarden starts no process itself.
     private static async Task<bool> OpenFileAsync(string path)
