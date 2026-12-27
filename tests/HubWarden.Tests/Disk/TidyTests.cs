@@ -45,6 +45,8 @@ public class TidyTests
     [InlineData("téléchargement (4).jpeg", TidyKind.Picture)]
     [InlineData("logo.webp", TidyKind.Picture)]
     [InlineData("roman.epub", TidyKind.Book)]
+    [InlineData("arrêt de travail.pdf", TidyKind.Health)]
+    [InlineData("paye mars.pdf", TidyKind.Payslip)]
     [InlineData("mandat_SEPA_12.pdf", TidyKind.BankStatement)]
     [InlineData("preuve-de-dépôt_12.pdf", TidyKind.Invoice)]
     [InlineData("justificatif_reglement_12.pdf", TidyKind.Invoice)]
