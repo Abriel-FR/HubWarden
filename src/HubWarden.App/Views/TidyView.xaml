@@ -37,6 +37,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <TextBlock Text="{app:T Text='Folders to tidy up'}" VerticalAlignment="Center" Foreground="{ThemeResource HwTextSecondaryBrush}" />
       <ScrollViewer Grid.Column="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -56,7 +57,8 @@
           <HyperlinkButton Content="{app:T Text='Add a folder...'}" Padding="4,5" Command="{x:Bind ViewModel.AddSourceCommand}" />
         </StackPanel>
       </ScrollViewer>
-      <Button Grid.Column="2" Content="{app:T Text='History'}" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+      <Button Grid.Column="2" Content="{app:T Text='Your rules...'}" Click="OnRulesClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+      <Button Grid.Column="3" Content="{app:T Text='History'}" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
         <Button.Flyout>
           <Flyout x:Name="HistoryFlyout" Placement="BottomEdgeAlignedRight" Opening="OnHistoryOpening">
             <StackPanel Width="420" Spacing="8">
@@ -95,8 +97,8 @@
           </Flyout>
         </Button.Flyout>
       </Button>
-      <Button Grid.Column="3" Content="{app:T Text='Analyze again'}" Command="{x:Bind ViewModel.AnalyzeCommand}" Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-      <Button Grid.Column="3" Content="{app:T Text='Stop'}" Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+      <Button Grid.Column="4" Content="{app:T Text='Analyze again'}" Command="{x:Bind ViewModel.AnalyzeCommand}" Visibility="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+      <Button Grid.Column="4" Content="{app:T Text='Stop'}" Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
     </Grid>
 
     <Border Grid.Row="2" Background="{ThemeResource HwCardBrush}" CornerRadius="12" Padding="12">

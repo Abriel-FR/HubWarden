@@ -8,6 +8,7 @@ internal static class TidyText
 {
     public static string Title(TidyKind kind) => kind switch
     {
+        TidyKind.Custom => T("Files matching your rules"),
         TidyKind.Invoice => T("Invoices and receipts"),
         TidyKind.BankStatement => T("Bank statements"),
         TidyKind.Tax => T("Tax papers"),
@@ -47,6 +48,7 @@ internal static class TidyText
     public static string Group(TidyKind kind) => kind switch
     {
         TidyKind.Photo or TidyKind.WhatsAppImage or TidyKind.Screenshot or TidyKind.Video => T("Pictures and videos"),
+        TidyKind.Custom => T("Your rules"),
         TidyKind.Music => T("Music"),
         TidyKind.Presentation or TidyKind.Scan or TidyKind.Picture or TidyKind.Installer or TidyKind.Archive => T("For you to decide"),
         _ => T("Documents"),

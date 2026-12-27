@@ -101,6 +101,8 @@ public sealed partial class TidyView : UserControl
         }
     }
 
+    private async void OnRulesClick(object sender, RoutedEventArgs e) => await new TidyRulesDialog(ViewModel) { XamlRoot = XamlRoot }.ShowAsync();
+
     private async Task<TidyReadAnswer> ConfirmReadAsync(TidyReadQuestion question)
     {
         var content = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = question.Text, TextWrapping = TextWrapping.Wrap } } };

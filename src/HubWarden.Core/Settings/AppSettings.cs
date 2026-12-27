@@ -46,7 +46,15 @@ public sealed record AppSettings
 
     /// <summary>Tidy up: suppliers added by the user, one per line ("Dupont" or "EDF = Electricity").</summary>
     public string? TidySuppliers { get; init; }
+
+    /// <summary>Tidy up: rules written by the user, the first that matches wins.</summary>
+    public IReadOnlyList<TidyUserRule>? TidyUserRules { get; init; }
 }
+
+/// <summary>"Files with one of these words go to this folder."</summary>
+/// <param name="Words">As typed by the user, separated by commas.</param>
+/// <param name="Folder">Full path.</param>
+public sealed record TidyUserRule(string Words, string Folder);
 
 /// <summary>
 /// Loads and saves <see cref="AppSettings"/>. A missing or damaged file means defaults, never an error.

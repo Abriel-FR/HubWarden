@@ -338,6 +338,77 @@ public class TidyViewModelTests
     }
 
     [Fact]
+    public async Task Rules_are_written_checked_and_remembered()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/plan terrasse.pdf", 10);
+        t.File("Downloads/export.csv", 10);
+        var settings = Settings(t);
+        var vm = Create(t, settings);
+        var picked = Path.Join(t.Root, "AppData");
+        vm.PickFolderAsync = () => Task.FromResult<string?>(picked);
+        await vm.ShowAsync();
+
+        var edited = vm.EditRules();
+        var rule = Assert.Single(edited.Rules); // Ready to be filled in.
+        rule.Words = " terrasse,, jardin ";
+        Assert.False(vm.TrySaveRules(edited));
+        Assert.Equal("Choose a folder for: terrasse, jardin.", edited.Message);
+        await rule.ChooseFolderCommand.ExecuteAsync(null);
+        Assert.Null(rule.Folder); // Protected.
+        Assert.True(edited.HasMessage);
+
+        picked = Path.Join(t.Root, "Documents", "Garden");
+        await rule.ChooseFolderCommand.ExecuteAsync(null);
+        Assert.Equal(Path.Join("Documents", "Garden"), rule.FolderText);
+        edited.AddCommand.Execute(null);
+        edited.Rules[1].Words = ".csv";
+        picked = Path.Join(t.Root, "Tables");
+        await edited.Rules[1].ChooseFolderCommand.ExecuteAsync(null);
+        edited.AddCommand.Execute(null); // Left empty: ignored.
+        Assert.True(vm.TrySaveRules(edited));
+        await vm.AnalyzeCommand.ExecutionTask!;
+
+        Assert.Equal(TidyKind.Custom, vm.Rows[0].Kind);
+        Assert.Equal("→ 2 folders", vm.Rows[0].Destination);
+        Assert.False(vm.Rows[0].HasDestination);
+        Assert.Equal(2, vm.SelectedMoves.Count);
+
+        var again = Create(t, Settings(t)).EditRules();
+        Assert.Equal(["terrasse, jardin", ".csv"], again.Rules.Select(r => r.Words));
+        again.Rules[0].RemoveCommand.Execute(null);
+        Assert.Equal(".csv", Assert.Single(again.Read()!).Words);
+    }
+
+    [Fact]
+    public async Task Rules_also_look_in_the_text_and_a_change_offers_to_read_again()
+    {
+        using var t = new TempTree();
+        t.File("Downloads/story.docx", 10);
+        t.File("Downloads/document(3).pdf", 10);
+        var vm = Create(t);
+        vm.PickFolderAsync = () => Task.FromResult<string?>(Path.Join(t.Root, "Special"));
+        vm.ConfirmReadAsync = _ => Task.FromResult(TidyReadAnswer.Text);
+        await vm.ShowAsync();
+        await vm.ReadCommand.ExecuteAsync(null);
+        Assert.False(vm.CanRead);
+
+        var edited = vm.EditRules();
+        edited.Rules[0].Words = "special";
+        await edited.Rules[0].ChooseFolderCommand.ExecuteAsync(null);
+        Assert.True(vm.TrySaveRules(edited));
+        await vm.AnalyzeCommand.ExecutionTask!;
+        Assert.True(vm.CanRead);
+        Assert.Contains(vm.Rows, r => r is { Kind: TidyKind.Invoice, IsRead: true }); // Still known.
+        await vm.ReadCommand.ExecuteAsync(null);
+
+        var file = Assert.Single(vm.Rows.Single(r => r.Kind == TidyKind.Custom).Files);
+        Assert.Equal("story.docx", file.Name);
+        Assert.False(file.IsSelected); // To check.
+        Assert.Equal(Path.Join(t.Root, "Special"), file.Move!.Folder);
+    }
+
+    [Fact]
     public async Task A_folder_can_be_left_out()
     {
         using var t = new TempTree();

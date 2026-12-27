@@ -1,8 +1,12 @@
+using HubWarden.Core.Settings;
+
 namespace HubWarden.Modules.Disk.Tidy;
 
 /// <summary>What a file was recognised as. One value = one line the user can accept or refuse.</summary>
 public enum TidyKind
 {
+    /// <summary>Matches a rule written by the user.</summary>
+    Custom,
     Invoice,
     BankStatement,
     Tax,
@@ -157,6 +161,9 @@ public sealed record TidyOptions(bool GroupByParty, IReadOnlyList<TidyParty> Ext
 
     /// <summary>What was read inside the files, by full path. Only used for those whose name is not enough.</summary>
     public IReadOnlyDictionary<string, TidyReading> Readings { get; init; } = new Dictionary<string, TidyReading>();
+
+    /// <summary>Rules written by the user: they come before everything HubWarden recognises by itself.</summary>
+    public IReadOnlyList<TidyUserRule> Rules { get; init; } = [];
 
     public static TidyOptions Default { get; } = new(true, []);
 }
