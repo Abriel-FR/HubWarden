@@ -110,12 +110,9 @@ public sealed class TidyViewModel : ObservableObject
             Sources.Add(new TidySourceViewModel(path, name, saved?.Contains(path, StringComparer.OrdinalIgnoreCase) ?? true, OnSourcesChanged));
         }
 
-        foreach (var path in saved ?? [])
+        foreach (var path in (saved ?? []).Where(p => !HasSource(p) && IsAllowed(p)))
         {
-            if (!HasSource(path) && IsAllowed(path))
-            {
-                Sources.Add(new TidySourceViewModel(path, Path.GetFileName(path), true, OnSourcesChanged));
-            }
+            Sources.Add(new TidySourceViewModel(path, Path.GetFileName(path), true, OnSourcesChanged));
         }
     }
 

@@ -63,12 +63,9 @@ public static class FolderHistory
             folders.AddRange(current.TopFolders);
         }
 
-        foreach (var drive in history)
+        foreach (var drive in history.Where(d => current is null || !SameDrive(d.Root, current.Root)))
         {
-            if (current is null || !SameDrive(drive.Root, current.Root))
-            {
-                folders.AddRange(drive.Folders);
-            }
+            folders.AddRange(drive.Folders);
         }
 
         return folders.OrderByDescending(f => f.Bytes).Take(limit).ToList();

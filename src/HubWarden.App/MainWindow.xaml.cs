@@ -163,7 +163,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private void SetZoom(double zoom)
     {
         zoom = ZoomLevel.Clamp(zoom);
-        if (zoom == _zoom)
+        if (Math.Abs(zoom - _zoom) < 0.001)
         {
             ShowZoomBadge();
             return;
