@@ -1,0 +1,22 @@
+name: Feature idea
+description: Suggest an improvement or a new feature.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your idea! You can write in English or French. This page is public: please leave out personal data.
+
+        HubWarden stays 100% local: no telemetry, no account, no online AI and no background process. Ideas that need one of these cannot be accepted.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need?
+      description: The problem you want to solve, or what is missing today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like HubWarden to do?
+      description: As simple as you like. A sketch or an example from another app helps.
