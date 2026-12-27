@@ -21,6 +21,28 @@ public sealed class TidyTextTests
     [InlineData("MAIF\nConditions particulières\nNuméro de contrat 12\nSouscripteur M. Exemple\nDate d'effet 01/01/2026", TidyKind.Contract, "MAIF", 2026)]
     [InlineData("Attestation de formation\nLe stagiaire a suivi la session du 4 mai 2022\nOrganisme de formation Exemple", TidyKind.Training, null, 2022)]
     [InlineData("Objet : votre demande\nMadame, Monsieur,\nVeuillez agréer nos salutations distinguées", TidyKind.Letter, null, null)]
+    [InlineData("Livret de famille\nMairie de Lyon\nOfficier de l'état civil", TidyKind.Identity, null, null)]
+    [InlineData("Convention de pacte civil de solidarité\nLes partenaires\nEnregistré au greffe du tribunal d'instance", TidyKind.Identity, null, null)]
+    [InlineData("État de l'installation intérieure de gaz\nPropriétaire M. Exemple\nAnomalies : aucune", TidyKind.Property, null, null)]
+    [InlineData("Confirmation de commande\nNuméro de commande 12\nQuantité 1\nMode de livraison : relais", TidyKind.Invoice, null, null)]
+    [InlineData("Avis de contravention\nVéhicule AA-000-AA\nAmende forfaitaire", TidyKind.Vehicle, null, null)]
+    [InlineData("Boarding pass\nPassenger Example\nFlight XX12 Gate 4 Seat 12A", TidyKind.Travel, null, null)]
+    [InlineData("Échographie du 2e trimestre\nPatiente : Mme Exemple\nDocteur Exemple", TidyKind.Health, null, null)]
+    [InlineData("Camille Exemple\nExpériences professionnelles\nFormation : diplôme, université\nLangues : anglais", TidyKind.Resume, null, null)]
+    [InlineData("Mandat de prélèvement SEPA\nCréancier Exemple\nIBAN FR76", TidyKind.BankStatement, null, null)]
+    [InlineData("Ticket de paiement PayFiP\nMontant : 12,00\nCarte bancaire", TidyKind.Invoice, null, null)]
+    [InlineData("Votre billet\nConcert Exemple\nPorte B Rang 4 Place 12", TidyKind.Travel, null, null)]
+    [InlineData("Contrat de travail à durée indéterminée\nEntre l'employeur et le salarié\nPériode d'essai : 2 mois", TidyKind.Employment, null, null)]
+    [InlineData("Votre relevé de carrière\nAssurance retraite\nTrimestres : 80", TidyKind.Retirement, null, null)]
+    [InlineData("Collège Exemple\nBulletin trimestriel\nÉlève : Camille\nMoyenne 14", TidyKind.School, null, null)]
+    [InlineData("Extrait Kbis\nGreffe du tribunal de commerce\nCapital social 1 000", TidyKind.Business, null, null)]
+    [InlineData("DEVIS n° 12\nTravaux de peinture\nTotal HT 100\nBon pour accord", TidyKind.Quote, null, null)]
+    [InlineData("Facture n° 9, devis n° 12\nTotal HT 100 TVA 20", TidyKind.Invoice, null, null)]
+    [InlineData("Bulletin d'adhésion\nClub Exemple\nCotisation 20", TidyKind.Association, null, null)]
+    [InlineData("Reçu fiscal au titre des dons\nDonateur : M. Exemple\nArticle 200 du code général des impôts", TidyKind.Tax, null, null)]
+    [InlineData("Notice d'utilisation\nConsignes de sécurité\nNettoyage de l'appareil", TidyKind.Manual, null, null)]
+    [InlineData("Recette des crêpes\nIngrédients : farine, oeufs, lait", TidyKind.Recipe, null, null)]
+    [InlineData("Rapport de stage\nRemerciements\nMon maître de stage\nSommaire", TidyKind.Training, null, null)]
     public void Recognises_usual_documents(string text, TidyKind kind, string? party, int? year)
     {
         var content = Recognize(text);
@@ -42,6 +64,15 @@ public sealed class TidyTextTests
     [Fact]
     public void Survives_the_usual_mistakes_of_a_scan() =>
         Assert.Equal(TidyKind.Invoice, Recognize("Énergie Exemple SA Facture dtélectricité no 123 Date de facture : 12 aoüt 2026 Montant å payer : 84,20 € TTC")?.Kind);
+
+    [Fact]
+    public void Accepts_a_wrong_letter_in_long_words_of_a_scan_only()
+    {
+        const string text = "Avis de contraventlon\nlnfraction\nAmende forfaitoire\nVéhlcule";
+        Assert.Null(Recognize(text));
+        Assert.Equal(TidyKind.Vehicle, TidyTextRules.Recognize(text, [], Now, true)?.Kind);
+        Assert.Null(TidyTextRules.Recognize("Fracture : TTP TVB", [], Now, true));
+    }
 
     [Theory]
     [InlineData("Facture TTC TVA client@orange.fr et client@free.fr")]

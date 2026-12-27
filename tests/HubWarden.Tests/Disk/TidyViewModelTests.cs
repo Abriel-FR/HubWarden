@@ -130,7 +130,7 @@ public class TidyViewModelTests
     {
         using var t = new TempTree();
         Invoices(t);
-        foreach (var name in new[] { "document(3).pdf", "locked.pdf", "recipe.docx", "unknown.xyz" })
+        foreach (var name in new[] { "document(3).pdf", "locked.pdf", "story.docx", "unknown.xyz" })
         {
             t.File($"Downloads/{name}", 10);
         }
@@ -147,7 +147,7 @@ public class TidyViewModelTests
 
         vm.ConfirmReadAsync = _ => Task.FromResult(TidyReadAnswer.Text);
         await vm.ReadCommand.ExecuteAsync(null);
-        Assert.Equal(["document(3).pdf", "locked.pdf", "recipe.docx"], reader.Asked.Order());
+        Assert.Equal(["document(3).pdf", "locked.pdf", "story.docx"], reader.Asked.Order());
         Assert.False(vm.ShowReadOffer);
 
         // Apart from the invoices known by their name, and not ticked.
@@ -193,7 +193,7 @@ public class TidyViewModelTests
         using var t = new TempTree();
         t.File("Downloads/picture.png", 10);
         t.File("Downloads/picture.pdf", 10);
-        t.File("Downloads/recipe.pdf", 10);
+        t.File("Downloads/story.pdf", 10);
         var reader = new FakeReader();
         var vm = Create(t, null, reader);
         await vm.ShowAsync();
@@ -203,7 +203,7 @@ public class TidyViewModelTests
         vm.ConfirmReadAsync = q => Task.FromResult((question = q, TidyReadAnswer.Text).Item2);
         await vm.ReadCommand.ExecuteAsync(null);
         Assert.NotNull(question!.Ocr);
-        Assert.Equal(["picture.pdf", "recipe.pdf"], reader.Asked.Order());
+        Assert.Equal(["picture.pdf", "story.pdf"], reader.Asked.Order());
         Assert.True(vm.ShowReadOffer);
 
         // Only scans are left: the question is about OCR itself.

@@ -42,6 +42,46 @@ public class TidyTests
     [InlineData("lettre mairie.docx", TidyKind.Letter)]
     [InlineData("courrier reçu.pdf", TidyKind.Letter)]
     [InlineData("contrat.pptx", TidyKind.Contract)]
+    [InlineData("téléchargement (4).jpeg", TidyKind.Picture)]
+    [InlineData("logo.webp", TidyKind.Picture)]
+    [InlineData("roman.epub", TidyKind.Book)]
+    [InlineData("mandat_SEPA_12.pdf", TidyKind.BankStatement)]
+    [InlineData("preuve-de-dépôt_12.pdf", TidyKind.Invoice)]
+    [InlineData("justificatif_reglement_12.pdf", TidyKind.Invoice)]
+    [InlineData("justificatif domicile.pdf", TidyKind.Letter)]
+    [InlineData("compte de succession.pdf", TidyKind.Identity)]
+    [InlineData("scanner manual.pdf", TidyKind.Manual)]
+    [InlineData("Echo Dot manual.pdf", TidyKind.Manual)]
+    [InlineData("mode d’emploi four.pdf", TidyKind.Manual)]
+    [InlineData("relevé de notes.pdf", TidyKind.School)]
+    [InlineData("certificat de scolarité.pdf", TidyKind.School)]
+    [InlineData("contrat de travail.pdf", TidyKind.Employment)]
+    [InlineData("attestation employeur.pdf", TidyKind.Employment)]
+    [InlineData("relevé retraite.pdf", TidyKind.Retirement)]
+    [InlineData("déclaration-URSSAF.pdf", TidyKind.Business)]
+    [InlineData("devis toiture.pdf", TidyKind.Quote)]
+    [InlineData("reçu fiscal don.pdf", TidyKind.Tax)]
+    [InlineData("bulletin adhésion judo.pdf", TidyKind.Association)]
+    [InlineData("recette crêpes.docx", TidyKind.Recipe)]
+    [InlineData("tableau d'amortissement.pdf", TidyKind.BankStatement)]
+    [InlineData("certificat médical.pdf", TidyKind.Health)]
+    [InlineData("DossierMedical-2020.pdf", TidyKind.Health)]
+    [InlineData("2eme echo.png", TidyKind.Health)]
+    [InlineData("certificat de cession.pdf", TidyKind.Vehicle)]
+    [InlineData("certificat-immatriculation.pdf", TidyKind.Vehicle)]
+    [InlineData("contravention.jpg", TidyKind.Vehicle)]
+    [InlineData("acte de naissance.pdf", TidyKind.Identity)]
+    [InlineData("PACSE Dupont0001.jpg", TidyKind.Identity)]
+    [InlineData("livret de famille.pdf", TidyKind.Identity)]
+    [InlineData("permis.jpg", TidyKind.Identity)]
+    [InlineData("permis de construire.pdf", TidyKind.Property)]
+    [InlineData("diag gaz 12.pdf", TidyKind.Property)]
+    [InlineData("travaux copro.odt", TidyKind.Property)]
+    [InlineData("BoardingPass.pdf", TidyKind.Travel)]
+    [InlineData("CV - 2017.odt", TidyKind.Resume)]
+    [InlineData("lettre de motivation.docx", TidyKind.Resume)]
+    [InlineData("rapport de stage.docx", TidyKind.Training)]
+    [InlineData("commande clavier_12.pdf", TidyKind.Invoice)]
     [InlineData("holiday slides.ppsx", TidyKind.Presentation)]
     [InlineData("Scan_0042.jpg", TidyKind.Scan)]
     [InlineData("scan facture.pdf", TidyKind.Invoice)]
@@ -55,15 +95,18 @@ public class TidyTests
     [Theory]
     [InlineData("menu cafe.pdf")]
     [InlineData("free ebook.pdf")]
-    [InlineData("certificat médical.pdf")]
-    [InlineData("certificat de cession.pdf")]
-    [InlineData("acte de naissance.pdf")]
-    [InlineData("scanner manual.pdf")]
+    [InlineData("recettes 2025.xlsx")]
+    [InlineData("Manuel vacances.pdf")]
+    [InlineData("ligne de commande.pdf")]
+    [InlineData("permis de feu.pdf")]
+    [InlineData("rapport final.docx")]
+    [InlineData("gaz.pdf")]
     [InlineData("scan results.txt")]
     [InlineData("newsletter.pdf")]
-    [InlineData("relevé de notes.pdf")]
     [InlineData("modele facture vierge.docx")]
-    [InlineData("logo.png")]
+    [InlineData("logo.svg")]
+    [InlineData("mod-1.2.jar")]
+    [InlineData("bulletin salarié.pdf")]
     [InlineData("invoice.ts")]
     [InlineData("portable-tool.exe")]
     [InlineData("facture.exe")]
@@ -170,7 +213,7 @@ public class TidyTests
             ["scan 2023-02.pdf"] = Reading("scan 2023-02.pdf", DocumentStatus.Read, invoice),
             ["contrat.pdf"] = Reading("contrat.pdf", DocumentStatus.Read, invoice),
             ["changed.pdf"] = stale,
-            ["recipe.pdf"] = Reading("recipe.pdf", DocumentStatus.Read),
+            ["story.pdf"] = Reading("story.pdf", DocumentStatus.Read),
             ["locked.pdf"] = Reading("locked.pdf", DocumentStatus.Protected),
         }.ToDictionary(r => Path.Join(t.Root, "Downloads", r.Key), r => r.Value);
 
@@ -182,7 +225,7 @@ public class TidyTests
         Assert.All(plan.Moves, m => Assert.Equal(m.Content is null, m.SelectedByDefault));
         Assert.Equal(2, plan.Moves.Count(m => m.Content is not null));
         Assert.Equal(
-            [("changed.pdf", TidyKeepReason.Unknown), ("locked.pdf", TidyKeepReason.Protected), ("recipe.pdf", TidyKeepReason.ReadButUnknown)],
+            [("changed.pdf", TidyKeepReason.Unknown), ("locked.pdf", TidyKeepReason.Protected), ("story.pdf", TidyKeepReason.ReadButUnknown)],
             plan.Kept.Select(k => (Path.GetFileName(k.Path), k.Reason)).Order());
     }
 

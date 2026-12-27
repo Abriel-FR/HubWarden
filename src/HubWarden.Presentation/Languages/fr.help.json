@@ -185,6 +185,7 @@
   "File your documents (Tidy up tab)": "Ranger vos documents (onglet Rangement)",
   "Open the tab: HubWarden suggests where the files of Downloads and the Desktop could go. This only reads, nothing is moved.": "Ouvrez l’onglet : HubWarden propose où ranger les fichiers de Téléchargements et du Bureau. C’est une simple lecture, rien n’est déplacé.",
   "Choose a kind of file to see each file, its new folder and the reason. Untick what you refuse, or choose another folder.": "Choisissez un type de fichier pour voir chaque fichier, son nouveau dossier et la raison. Décochez ce que vous refusez, ou choisissez un autre dossier.",
+  "It knows the usual papers: invoices, bank, taxes, health, family, home, car, trips, job, school, clubs, manuals... Other files stay where they are.": "HubWarden connaît les papiers courants : factures, banque, impôts, santé, famille, logement, voiture, voyages, emploi, école, associations, notices... Les autres fichiers restent à leur place.",
   "From 3 files on, a supplier gets its own folder, for example Invoices, EDF, 2026. Add yours with Your suppliers.": "Dès 3 fichiers, un fournisseur a son propre dossier, par exemple Factures, EDF, 2026. Ajoutez les vôtres avec Vos fournisseurs.",
   "Choose Tidy up, then confirm. No file is replaced: if a name is taken, a number is added.": "Choisissez Ranger, puis confirmez. Aucun fichier n’est remplacé : si un nom est pris, un numéro est ajouté.",
   "Undo this tidy-up puts everything back. Later, use History, even after a restart.": "Annuler ce rangement remet tout en place. Plus tard, utilisez Historique, même après un redémarrage.",
@@ -198,6 +199,7 @@
   "Files whose destination is on another drive: a move stays inside a drive, so it cannot stop halfway.": "Les fichiers dont la destination est sur un autre disque : un déplacement reste sur le même disque, il ne peut donc pas s’arrêter au milieu.",
   "Moves that change what OneDrive saves online are never ticked in advance.": "Les déplacements qui changent ce que OneDrive sauvegarde en ligne ne sont jamais cochés d’avance.",
   "If your antivirus protects a folder, HubWarden stops at the first refusal and tells you which folder.": "Si votre antivirus protège un dossier, HubWarden s’arrête au premier refus et vous indique lequel.",
-  "Slide shows and scanned papers are suggested but never ticked in advance: their name says too little.": "Les présentations et les documents scannés sont proposés mais jamais cochés d’avance : leur nom en dit trop peu.",
+  "Files of programs, games and web sites: moving them could break something.": "Les fichiers de programmes, de jeux et de sites web : les déplacer pourrait casser quelque chose.",
+  "Slide shows, scanned papers and other pictures are suggested but never ticked in advance: their name says too little.": "Les présentations, les papiers scannés et les autres images sont proposés mais jamais cochés d’avance : leur nom ne suffit pas.",
   "The analysis reads names, types and dates only. The text of your documents is read only if you choose Read their content, on this PC, and is not kept.": "L’analyse lit seulement les noms, les types et les dates. Le texte de vos documents n’est lu que si vous choisissez Lire leur contenu, sur ce PC, et n’est pas conservé."
 }

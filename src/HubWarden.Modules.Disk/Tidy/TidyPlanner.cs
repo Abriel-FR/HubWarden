@@ -90,7 +90,7 @@ public static class TidyPlanner
             }
 
             var name = TidyRules.Recognize(file.Name, taken is not null);
-            if (name is null or { Kind: TidyKind.Scan }
+            if (name is null or { Kind: TidyKind.Scan or TidyKind.Picture }
                 && options.Readings.TryGetValue(file.FullName, out var reading) && reading.IsValidFor(changed, size))
             {
                 if (reading.Content is { } content)
@@ -109,7 +109,7 @@ public static class TidyPlanner
 
             if (name is not { } match)
             {
-                kept.Add(new TidyKept(file.FullName, size, changed, TidyKeepReason.Unknown));
+                kept.Add(new TidyKept(file.FullName, size, changed, TidyRules.IsProgramFile(file.Name) ? TidyKeepReason.ProgramFile : TidyKeepReason.Unknown));
                 return;
             }
 
@@ -175,7 +175,7 @@ public static class TidyPlanner
 
         var root = chosen ?? file.Kind switch
         {
-            TidyKind.Photo or TidyKind.WhatsAppImage or TidyKind.Screenshot => folders.Pictures,
+            TidyKind.Photo or TidyKind.WhatsAppImage or TidyKind.Screenshot or TidyKind.Picture => folders.Pictures,
             TidyKind.Video => folders.Videos,
             TidyKind.Music => folders.Music,
             _ => folders.Documents,
@@ -229,7 +229,9 @@ public static class TidyPlanner
             }
         }
 
-        if (file.Kind is not (TidyKind.Music or TidyKind.Contract or TidyKind.Property or TidyKind.Training))
+        if (file.Kind is not (TidyKind.Music or TidyKind.Contract or TidyKind.Property or TidyKind.Training
+            or TidyKind.Identity or TidyKind.Vehicle or TidyKind.Resume or TidyKind.Picture or TidyKind.Book
+            or TidyKind.Employment or TidyKind.Retirement or TidyKind.Association or TidyKind.Manual or TidyKind.Recipe))
         {
             at = at.Into([file.Date.ToString("yyyy", CultureInfo.InvariantCulture)]);
         }
@@ -253,6 +255,19 @@ public static class TidyPlanner
         TidyKind.Tax => [[T("Administrative"), "Administrative", "Administratif"], [T("Taxes"), "Taxes", "Impôts"]],
         TidyKind.Benefits => [[T("Administrative"), "Administrative", "Administratif"], ["CAF"]],
         TidyKind.HealthInsurance => [[T("Administrative"), "Administrative", "Administratif"], ["Ameli"]],
+        TidyKind.Identity => [[T("Administrative"), "Administrative", "Administratif"], [T("Identity and family"), "Identity and family", "Identité et famille"]],
+        TidyKind.Health => [[T("Health"), "Health", "Santé"]],
+        TidyKind.Vehicle => [[T("Vehicle"), "Vehicle", "Véhicule"]],
+        TidyKind.Travel => [[T("Trips"), "Trips", "Voyages"]],
+        TidyKind.Resume => [[T("Work"), "Work", "Travail"], ["CV"]],
+        TidyKind.Employment => [[T("Work"), "Work", "Travail"], [T("Job"), "Job", "Emploi"]],
+        TidyKind.Retirement => [[T("Administrative"), "Administrative", "Administratif"], [T("Retirement"), "Retirement", "Retraite"]],
+        TidyKind.School => [[T("School"), "School", "Scolarité"]],
+        TidyKind.Business => [[T("Business"), "Business", "Entreprise"]],
+        TidyKind.Quote => [[T("Quotes"), "Quotes", "Devis"]],
+        TidyKind.Association => [["Associations"]],
+        TidyKind.Manual => [[T("Manuals"), "Manuals", "Notices"]],
+        TidyKind.Recipe => [[T("Recipes"), "Recipes", "Recettes"]],
         TidyKind.Payslip => [[T("Work"), "Work", "Travail"], [T("Payslips"), "Payslips", "Paie"]],
         TidyKind.Contract => [[T("Contracts"), "Contracts", "Contrats"]],
         TidyKind.Property => [[T("Property"), "Property", "Immobilier"]],
@@ -263,7 +278,8 @@ public static class TidyPlanner
         TidyKind.Photo => [["Photos"]],
         TidyKind.WhatsAppImage => [["WhatsApp"]],
         TidyKind.Screenshot => [[T("Screenshots"), "Screenshots", "Captures d’écran"]], // Windows creates "Screenshots" itself.
-        TidyKind.Music => [[T("To sort"), "To sort", "À trier"]],
+        TidyKind.Book => [[T("Books"), "Books", "Livres"]],
+        TidyKind.Music or TidyKind.Picture => [[T("To sort"), "To sort", "À trier"]],
         _ => [],
     };
 

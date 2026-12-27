@@ -9,9 +9,19 @@ namespace HubWarden.Modules.Disk.Tidy;
 /// </summary>
 public sealed class TidyWords
 {
-    private readonly string[] _words;
+    // One wrong letter in this many: "échogrophie" is accepted, short words have to be right.
+    private const int LettersPerMistake = 8;
 
-    public TidyWords(string name) => _words = Split(name);
+    private readonly string[] _words;
+    private readonly bool _acceptsMistakes;
+
+    /// <summary>Splits a name or a text into words.</summary>
+    /// <param name="acceptsMistakes">For a text read in a picture, where a letter is often taken for another.</param>
+    public TidyWords(string name, bool acceptsMistakes = false)
+    {
+        _words = Split(name);
+        _acceptsMistakes = acceptsMistakes;
+    }
 
     public IReadOnlyList<string> All => _words;
 
@@ -58,11 +68,19 @@ public sealed class TidyWords
             return -1;
         }
 
+        var accepted = _acceptsMistakes ? wanted.Length / LettersPerMistake : 0;
         for (var start = from; start < _words.Length; start++)
         {
             var length = 0;
-            for (var i = start; i < _words.Length && string.CompareOrdinal(wanted, length, _words[i], 0, _words[i].Length) == 0; i++)
+            var mistakes = 0;
+            for (var i = start; i < _words.Length && length + _words[i].Length <= wanted.Length; i++)
             {
+                mistakes += Differences(wanted.AsSpan(length, _words[i].Length), _words[i]);
+                if (mistakes > accepted)
+                {
+                    break;
+                }
+
                 length += _words[i].Length;
                 if (length == wanted.Length)
                 {
@@ -72,6 +90,17 @@ public sealed class TidyWords
         }
 
         return -1;
+    }
+
+    private static int Differences(ReadOnlySpan<char> a, ReadOnlySpan<char> b)
+    {
+        var count = 0;
+        for (var i = 0; i < a.Length; i++)
+        {
+            count += a[i] == b[i] ? 0 : 1;
+        }
+
+        return count;
     }
 
     /// <summary>Same folder name, whatever the case and accents.</summary>
