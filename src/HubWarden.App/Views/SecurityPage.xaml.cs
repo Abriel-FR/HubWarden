@@ -43,7 +43,7 @@ public sealed partial class SecurityPage : Page
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SecurityViewModel.SelectedRow))
+        if (e.PropertyName is nameof(SecurityViewModel.SelectedRow) or nameof(SecurityViewModel.Groups))
         {
             SyncSelection();
         }
@@ -54,7 +54,7 @@ public sealed partial class SecurityPage : Page
         }
     }
 
-    // Late, once the grouped list shows the new rows.
+    // Late, once the grouped list shows the new rows: a filter resets its selection, even when the row stays the same.
     private void SyncSelection() => DispatcherQueue.TryEnqueue(() => RowList.SelectedItem = ViewModel.SelectedRow);
 
     private void OnRowSelected(object sender, SelectionChangedEventArgs e)

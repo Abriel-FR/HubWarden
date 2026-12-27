@@ -123,6 +123,10 @@
               SelectionMode="Single"
               SelectionChanged="OnRowSelected"
               AutomationProperties.Name="{app:T Text='points checked'}">
+            <ListView.Resources>
+              <!-- The rows already have their own line. -->
+              <SolidColorBrush x:Key="ListViewHeaderItemDividerStroke" Color="Transparent" />
+            </ListView.Resources>
             <ListView.GroupStyle>
               <GroupStyle HidesIfEmpty="True">
                 <GroupStyle.HeaderTemplate>
