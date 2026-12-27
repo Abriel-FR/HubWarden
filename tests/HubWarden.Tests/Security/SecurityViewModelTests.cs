@@ -83,6 +83,30 @@ public sealed class SecurityViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_button_leads_to_an_address_or_a_panel()
+    {
+        Assert.All(Enum.GetValues<WindowsScreen>().Where(s => s != WindowsScreen.None), s =>
+            Assert.True(WindowsScreens.AddressOf(s) is null != WindowsScreens.PanelOf(s) is null, $"{s}"));
+
+        var vm = await OpenAsync();
+        WindowsPanel? panel = null;
+        vm.StartPanel = p =>
+        {
+            panel = p;
+            return false;
+        };
+        _system.Facts = _system.Facts with { HomeEdition = false };
+        await vm.CheckCommand.ExecuteAsync(null);
+        Select(vm, "encryption");
+
+        await vm.ActCommand.ExecuteAsync(null);
+
+        Assert.Equal(WindowsScreens.PanelOf(WindowsScreen.BitLocker), panel);
+        Assert.True(vm.HasError);
+        Assert.Empty(_opened);
+    }
+
+    [Fact]
     public async Task The_bios_opens_only_after_both_confirmations()
     {
         var vm = await OpenAsync();

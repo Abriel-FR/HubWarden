@@ -22,10 +22,22 @@ public enum WindowsScreen
     WindowsSecurity,
     RecoveryKeyPage,
     SecureBootPage,
+    BitLocker,
+    UserAccountControl,
 }
+
+/// <summary>A panel of Windows without an address: a program of the System32 folder and its fixed arguments.</summary>
+public sealed record WindowsPanel(string FileName, string Arguments);
 
 public static class WindowsScreens
 {
+    public static WindowsPanel? PanelOf(WindowsScreen screen) => screen switch
+    {
+        WindowsScreen.BitLocker => new("control.exe", "/name Microsoft.BitLockerDriveEncryption"),
+        WindowsScreen.UserAccountControl => new("UserAccountControlSettings.exe", string.Empty),
+        _ => null,
+    };
+
     public static Uri? AddressOf(WindowsScreen screen) => screen switch
     {
         WindowsScreen.DeviceSecurity => new("windowsdefender://devicesecurity/"),

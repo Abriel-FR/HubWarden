@@ -37,6 +37,9 @@ public sealed record SecurityCheck(string Id, string Name, SecurityState State, 
 {
     /// <summary>Secure Boot is on but still uses the certificates that expired in 2026.</summary>
     public bool OldCertificates { get; init; }
+
+    /// <summary>What this PC has or lacks, when it changes the advice or the Windows screen to open.</summary>
+    public SecurityHint Hint { get; init; }
 }
 
 public sealed record SecurityHealth(DateTimeOffset CheckedAt, IReadOnlyList<SecurityCheck> Checks);

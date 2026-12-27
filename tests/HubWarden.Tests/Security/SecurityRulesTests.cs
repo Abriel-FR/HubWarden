@@ -81,11 +81,14 @@ public sealed class SecurityRulesTests
     [Fact]
     public void Only_windows_settings_and_two_microsoft_pages_can_be_opened()
     {
-        var addresses = Enum.GetValues<WindowsScreen>().Where(s => s != WindowsScreen.None).Select(s => WindowsScreens.AddressOf(s)!).ToList();
+        var addresses = Enum.GetValues<WindowsScreen>().Select(WindowsScreens.AddressOf).OfType<Uri>().ToList();
 
         Assert.All(addresses, a => Assert.Contains(a.Scheme, Schemes));
         Assert.Equal(["aka.ms", "support.microsoft.com"], addresses.Where(a => a.Scheme == "https").Select(a => a.Host));
         Assert.DoesNotContain(addresses.Where(a => a.Scheme == "windowsdefender"), a => Acting.Any(w => a.OriginalString.Contains(w, StringComparison.OrdinalIgnoreCase)));
+        Assert.Equal(
+            [new("control.exe", "/name Microsoft.BitLockerDriveEncryption"), new WindowsPanel("UserAccountControlSettings.exe", string.Empty)],
+            Enum.GetValues<WindowsScreen>().Select(WindowsScreens.PanelOf).OfType<WindowsPanel>());
     }
 
     [Fact]
@@ -101,4 +104,27 @@ public sealed class SecurityRulesTests
         Assert.True(SecurityAdvice.For(new SecurityCheck("secureboot", "Secure Boot", SecurityState.Optional, "Old BIOS")).OpensGuide);
         Assert.False(SecurityAdvice.For(new SecurityCheck("secureboot", "Secure Boot", SecurityState.Warning, "On") { OldCertificates = true }).OpensGuide);
     }
+
+    [Theory]
+    [InlineData(false, false, DriveEncryption.Off, SecurityHint.BitLockerPanel)]
+    [InlineData(true, false, DriveEncryption.Off, SecurityHint.EncryptionNotOffered)]
+    [InlineData(true, false, DriveEncryption.On, SecurityHint.None)]
+    [InlineData(true, true, DriveEncryption.Off, SecurityHint.None)]
+    [InlineData(null, false, DriveEncryption.Off, SecurityHint.None)]
+    public void Encryption_opens_the_screen_its_edition_has(bool? home, bool secureBoot, DriveEncryption encryption, SecurityHint expected) =>
+        Assert.Equal(expected, Check(SecurityRules.EncryptionId, new SecurityFacts { HomeEdition = home, SecureBoot = secureBoot, TpmVersion = 2, Encryption = encryption }).Hint);
+
+    [Fact]
+    public void Ransomware_protection_does_nothing_next_to_another_antivirus()
+    {
+        var check = Check(SecurityRules.RansomwareId, new SecurityFacts { ControlledFolders = true, OtherAntivirus = true });
+
+        Assert.Equal((SecurityState.Optional, "Not available with your antivirus", SecurityHint.OtherAntivirus), (check.State, check.Detail, check.Hint));
+    }
+
+    [Theory]
+    [InlineData(0x41000, true)]
+    [InlineData(0x42000, true)]
+    [InlineData(0x40000, false)]
+    public void Only_a_running_antivirus_replaces_defender(int state, bool expected) => Assert.Equal(expected, AntivirusProducts.AnyActive([("Avast", state)]));
 }
