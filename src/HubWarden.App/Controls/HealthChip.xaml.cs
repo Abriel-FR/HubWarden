@@ -119,7 +119,7 @@ public sealed partial class HealthChip : UserControl
             Paint(_arcs[i], source);
             _wires[i].StrokeThickness = on ? 5 : 2.5;
             _arcs[i].StrokeThickness = on ? 24 : 16;
-            _arcs[i].Data = area?.Score is > 0 and var score ? Arc((i * 72) + 3, Sweep * Math.Min(score, 100) / 100.0) : null;
+            _arcs[i].Data = area?.Score is > 0 and var score ? Arc((i * 72.0) + 3, Sweep * Math.Min(score, 100) / 100.0) : null;
         }
     }
 
