@@ -98,8 +98,7 @@ public sealed class DriverRowViewModel(InstalledDriver driver, DateOnly today) :
     /// <summary>Colour family of the status pill: Good, Warning, Critical or Neutral (see docs/design.md).</summary>
     public string StatusKind => Status switch
     {
-        DriverStatus.UpdateAvailable => "Warning",
-        DriverStatus.Problem => "Critical",
+        DriverStatus.UpdateAvailable or DriverStatus.Problem => "Critical",
         DriverStatus.Old => "Neutral",
         _ => "Good",
     };

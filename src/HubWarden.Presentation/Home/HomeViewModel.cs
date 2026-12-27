@@ -280,7 +280,7 @@ public sealed class HomeViewModel : ObservableObject
 
     public double SystemDiskPercent => SystemDisk is { } d ? d.UsedRatio * 100 : 0;
 
-    public string SystemDiskKind => SystemDisk is { } d && d.UsedRatio >= 0.9 ? "Warning" : "Good";
+    public string SystemDiskKind => SystemDisk is { } d ? DriveSummary.FillKindFor(d.UsedRatio) : "Good";
 
     private DiskSpace? SystemDisk => _machine?.Disks.FirstOrDefault(d => d.Root.StartsWith(Environment.GetEnvironmentVariable("SystemDrive") ?? "C:", StringComparison.OrdinalIgnoreCase))
         ?? (_machine is { Disks.Count: > 0 } m ? m.Disks[0] : null);
@@ -404,7 +404,7 @@ public sealed class HomeViewModel : ObservableObject
 
     public string DriverState => Snapshot.Drivers is null ? T("Not checked yet") : Snapshot.Drivers.Problems > 0 ? T("Device problem") : "OK";
 
-    public string DriverKind => Snapshot.Drivers is null ? "Neutral" : Snapshot.Drivers.Problems > 0 ? "Warning" : "Good";
+    public string DriverKind => Snapshot.Drivers is null ? "Neutral" : Snapshot.Drivers.Problems > 0 ? "Critical" : "Good";
 
     // ---- Vulnerabilities card ----
 
@@ -455,7 +455,8 @@ public sealed class HomeViewModel : ObservableObject
     public string RegistryKind => Snapshot.Registry switch
     {
         null => "Neutral",
-        { Hijackable: > 0 } or { ToCheck: > 0 } => "Warning",
+        { Hijackable: > 0 } => "Critical",
+        { ToCheck: > 0 } => "Warning",
         _ => "Good",
     };
 

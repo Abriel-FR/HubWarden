@@ -82,7 +82,7 @@ public static class HealthReport
             page.Append("<path stroke=\"#C2D0DE\" d=\"").Append(Arc(start, 66)).Append("\"/>");
             if (area.Score is > 0 and var score)
             {
-                var colour = area.Kind switch { "Warning" => "#8F5A06", "Critical" => "#C92F42", _ => "#1F6592" };
+                var colour = area.Kind switch { "Warning" => "#8F5A06", "Critical" => "#C92F42", _ => "#0E7750" };
                 page.Append("<path stroke=\"").Append(colour).Append("\" d=\"").Append(Arc(start, 66.0 * Math.Min(score, 100) / 100)).Append("\"/>");
             }
 
@@ -197,7 +197,7 @@ public static class HealthReport
         // Device names can hold a person's name (Bluetooth): never in the version to share.
         if (!sharing && home.Snapshot.Drivers?.ProblemDevices is { Count: > 0 } devices)
         {
-            AddTable(page, T("Devices with a driver problem"), null, [T("Device"), T("Status")], devices.Select(d => new[] { Text(d), Pill("Warning", T("Device problem")) }));
+            AddTable(page, T("Devices with a driver problem"), null, [T("Device"), T("Status")], devices.Select(d => new[] { Text(d), Pill("Critical", T("Device problem")) }));
         }
     }
 
@@ -336,7 +336,7 @@ public static class HealthReport
         td:nth-child(2):last-child,th:nth-child(2):last-child{text-align:right;padding-right:0}
         tr{break-inside:avoid}
         .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--mute);background:#4C5D701A}
-        .Good{color:#1F6592;background:#1F65921C}
+        .Good{color:#0E7750;background:#0E77501C}
         .Warning{color:#8F5A06;background:#8F5A061F}
         .Critical{color:#C92F42;background:#C92F421A}
         footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}

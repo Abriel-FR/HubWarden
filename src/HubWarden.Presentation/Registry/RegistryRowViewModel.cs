@@ -33,10 +33,10 @@ public sealed class RegistryRowViewModel(RegistryIssue issue) : ObservableObject
 
     public string Meta => $"{CategoryText} · {Issue.Location.DisplayPath}";
 
-    public string StatusText => Issue.Risk == RegistryRisk.SafeToRemove ? T("Safe to remove") : T("To check");
+    public string StatusText => IsHijackable ? T("Exposed") : Issue.Risk == RegistryRisk.SafeToRemove ? T("Safe to remove") : T("To check");
 
-    /// <summary>Colour family of the status pill (see docs/design.md). "To check" is amber, never red: no alarm.</summary>
-    public string StatusKind => Issue.Risk == RegistryRisk.SafeToRemove ? "Neutral" : "Warning";
+    /// <summary>Colour family of the status pill (see docs/design.md). "To check" is amber; red is kept for a folder malware could use.</summary>
+    public string StatusKind => IsHijackable ? "Critical" : Issue.Risk == RegistryRisk.SafeToRemove ? "Good" : "Warning";
 
     public string LocationText => string.Join(Environment.NewLine, Issue.Targets.Select(t => t.DisplayPath));
 

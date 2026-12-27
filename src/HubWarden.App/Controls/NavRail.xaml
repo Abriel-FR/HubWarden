@@ -73,9 +73,9 @@
           <Grid Width="44" HorizontalAlignment="Center">
             <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" HorizontalAlignment="Center" Foreground="{ThemeResource HwBrandBrush}" />
             <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwBrandBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Brand'), Mode=OneWay}" />
-            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Warning'), Mode=OneWay}" />
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwArcWarningBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Warning'), Mode=OneWay}" />
             <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind local:StatusPill.Show(VisibleDot, 'Critical'), Mode=OneWay}" />
-            <InfoBadge HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-4,0" Value="{x:Bind Count, Mode=OneWay}" Visibility="{x:Bind HasCount, Mode=OneWay}" />
+            <InfoBadge HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-4,0" Background="{ThemeResource HwStatusCriticalBrush}" Foreground="{ThemeResource HwBackgroundBrush}" Value="{x:Bind Count, Mode=OneWay}" Visibility="{x:Bind HasCount, Mode=OneWay}" />
           </Grid>
           <TextBlock Text="{x:Bind Label}" FontSize="12" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
         </StackPanel>

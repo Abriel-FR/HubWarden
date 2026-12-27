@@ -196,7 +196,7 @@
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
                   <Grid VerticalAlignment="Center">
-                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwBrandBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Good')}" />
+                    <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Good')}" />
                     <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Warning')}" />
                     <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Critical')}" />
                     <TextBlock Text="{x:Bind ScoreText}" Style="{StaticResource AreaScoreStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" Visibility="{x:Bind controls:StatusPill.Show(Kind, 'Neutral')}" />
@@ -284,8 +284,9 @@
               <TextBlock Text="{app:T Text='Disks'}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
               <TextBlock Text="{x:Bind ViewModel.DisksTitle, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <Grid>
-                <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwBrandBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Good'), Mode=OneWay}" />
+                <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Good'), Mode=OneWay}" />
                 <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwArcWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Warning'), Mode=OneWay}" />
+                <controls:GaugeBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Background="{ThemeResource HwGaugeTrackBrush}" Fill="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Critical'), Mode=OneWay}" />
               </Grid>
               <TextBlock Text="{x:Bind ViewModel.DisksDetail, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             </StackPanel>

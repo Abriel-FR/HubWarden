@@ -178,7 +178,7 @@
                   </Grid.ColumnDefinitions>
                   <!-- C-08: severity stripe at the start of the line, same colour as the status pill (none when no flaw). -->
                   <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Critical')}" />
-                  <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Warning')}" />
+                  <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwArcWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Warning')}" />
                   <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwIconMutedBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Neutral')}" />
                   <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />

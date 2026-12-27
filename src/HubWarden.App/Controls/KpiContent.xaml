@@ -22,7 +22,7 @@
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwTextPrimaryBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'Neutral'), Mode=OneWay}" />
-    <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwBrandBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'Good'), Mode=OneWay}" />
+    <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'Good'), Mode=OneWay}" />
     <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'Warning'), Mode=OneWay}" />
     <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'Critical'), Mode=OneWay}" />
     <TextBlock Style="{StaticResource FigureStyle}" Text="{x:Bind Value, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" Visibility="{x:Bind local:KpiContent.ShowIf(Kind, Value, 'None'), Mode=OneWay}" />
