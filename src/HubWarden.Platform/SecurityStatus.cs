@@ -7,7 +7,7 @@ namespace HubWarden.Platform;
 
 /// <summary>
 /// Windows protections as Windows itself reports them: Security Center (wscapi.dll) for antivirus, firewall and
-/// automatic updates, the registry for Secure Boot and UAC. No admin rights, nothing leaves the PC.
+/// automatic updates, the registry for UAC, <see cref="SecurityFactsReader"/> for the rest. No admin rights, nothing leaves the PC.
 /// </summary>
 internal static partial class SecurityStatus
 {
@@ -20,12 +20,13 @@ internal static partial class SecurityStatus
     private const int HealthPoor = 2;
     private const int HealthSnooze = 3;
 
-    public static IReadOnlyList<SecurityCheck> Read() =>
+    public static IReadOnlyList<SecurityCheck> Read() => SecurityRules.Evaluate(SecurityFactsReader.Read(), FromWindows());
+
+    private static SecurityCheck[] FromWindows() =>
     [
         FromProductList() ?? WithDefenderFallback(FromCenter("antivirus", T("Antivirus"), Antivirus, T("On"), T("Off or out of date"), T("Snoozed"))),
         FromCenter("firewall", T("Firewall"), Firewall, T("On"), T("Off"), T("Snoozed")),
         FromCenter("updates", T("Automatic updates"), AutoUpdate, T("On"), T("Turned off"), T("Paused")),
-        SecureBoot(),
         Uac(),
     ];
 
@@ -122,14 +123,6 @@ internal static partial class SecurityStatus
             return false;
         }
     }
-
-    private static SecurityCheck SecureBoot() =>
-        ReadDword(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled") switch
-        {
-            1 => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Good, T("On")),
-            0 => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Warning, T("Off: can be turned on in the PC's UEFI settings")),
-            _ => new SecurityCheck("secureboot", T("Secure Boot"), SecurityState.Unknown, T("Not supported or not reported")),
-        };
 
     private static SecurityCheck Uac()
     {

@@ -5,7 +5,8 @@ Client and discussions are in French; code, comments and commits in English.
 
 ## Layout
 - `src/HubWarden.Core`: contracts only (net10.0). `IFeatureModule`, scan models, elevation and restore point interfaces.
-- `src/HubWarden.Modules.<Tab>`: one project per tab (Registry, Disk, Drivers, Cve). Logic only, implements `IFeatureModule`.
+- `src/HubWarden.Modules.<Tab>`: one project per tab (Registry, Disk, Drivers, Cve, Security). Logic only, implements `IFeatureModule`.
+  Security is read-only: `SecurityRules` (Core) judges the facts of `SecurityFactsReader` (Platform); Windows screens open only through the fixed list of `WindowsScreen`.
 - `src/HubWarden.Presentation`: view models (CommunityToolkit.Mvvm, manual properties, no WinUI types).
 - `src/HubWarden.Platform`: Windows services used by the UI (`ElevationService`, `RestorePointService`).
 - `src/HubWarden.Elevated`: NativeAOT helper run through UAC. Closed command list (`ElevatedCommand`), exit codes only.

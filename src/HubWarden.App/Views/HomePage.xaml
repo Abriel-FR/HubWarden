@@ -302,12 +302,12 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock Text="{app:T Text='Windows security'}" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="{app:T Text='Security'}" FontSize="16" FontWeight="SemiBold" />
               <TextBlock Text="{app:T Text='as reported by Windows on this PC'}" VerticalAlignment="Bottom" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             </StackPanel>
-            <HyperlinkButton Grid.Column="1" Padding="0" Content="{app:T Text='Open Windows Security'}" Click="OnOpenWindowsSecurity" />
+            <HyperlinkButton Grid.Column="1" Padding="0" Content="{app:T Text='Open Security'}" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="security" />
           </Grid>
-          <ItemsRepeater ItemsSource="{x:Bind ViewModel.SecurityChecks, Mode=OneWay}">
+          <ItemsRepeater ItemsSource="{x:Bind ViewModel.SecurityTiles, Mode=OneWay}">
             <ItemsRepeater.Layout>
               <UniformGridLayout MinItemWidth="210" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
             </ItemsRepeater.Layout>

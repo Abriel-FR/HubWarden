@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Security" tab: explains each Windows protection and opens the right Windows screen. Never changes a setting.
+       The values are read by HubWarden.Platform; the rules are in HubWarden.Core/Health/SecurityRules.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+  </ItemGroup>
+</Project>

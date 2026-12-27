@@ -9,6 +9,7 @@ using HubWarden.Modules.Disk;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
 using HubWarden.Presentation.Report;
+using HubWarden.Presentation.Security;
 using static HubWarden.Core.Localization.L10n;
 
 namespace HubWarden.Presentation.Home;
@@ -329,7 +330,7 @@ public sealed class HomeViewModel : ObservableObject
                 Area("drivers", T("Drivers"), DriverKind, DriverNote),
                 Area("cve", T("Vulnerabilities"), VulnerabilityKind, VulnerabilityNote),
                 Area("registry", T("Registry"), RegistryKind, RegistryNote),
-                Area("security", T("Windows security"), health.TabKinds.GetValueOrDefault("security", "Neutral"), SecurityNote),
+                Area("security", T("Security"), health.TabKinds.GetValueOrDefault("security", "Neutral"), SecurityNote),
             ];
         }
     }
@@ -356,7 +357,9 @@ public sealed class HomeViewModel : ObservableObject
     };
 
     private string SecurityNote => Snapshot.Security is not { Checks.Count: > 0 } s ? T("Not checked yet")
-        : T("{0} of {1} protections on", s.Checks.Count(c => c.State == SecurityState.Good), s.Checks.Count);
+        : s.Checks.Count(c => c.State is SecurityState.Off or SecurityState.Warning) is > 0 and var todo
+            ? $"{N(todo, "{0} point to improve", "{0} points to improve")} · {T("{0} in place", s.Checks.Count(c => c.State == SecurityState.Good))}"
+            : T("{0} in place", s.Checks.Count(c => c.State == SecurityState.Good));
 
     // ---- Disk card ----
 
@@ -460,9 +463,16 @@ public sealed class HomeViewModel : ObservableObject
         _ => "Good",
     };
 
-    // ---- Windows security card (A-04) ----
+    // ---- Security card (A-04) ----
 
     public IReadOnlyList<SecurityRow> SecurityChecks => (Snapshot.Security?.Checks ?? []).Select(c => new SecurityRow(c)).ToList();
+
+    /// <summary>What Home shows of them: the points to improve first, then the main protections, six at most. The tab has the rest.</summary>
+    public IReadOnlyList<SecurityRow> SecurityTiles => SecurityChecks
+        .OrderBy(r => r.Check.State switch { SecurityState.Off => 0, SecurityState.Warning => 1, _ => 2 })
+        .ThenBy(r => r.Check.Id is SecurityRules.AntivirusId or SecurityRules.FirewallId or SecurityRules.UpdatesId or SecurityRules.UacId or SecurityRules.SecureBootId ? 0 : 1)
+        .Take(6)
+        .ToList();
 
     // ---- Health score (A-03) ----
 
@@ -669,6 +679,10 @@ public sealed class HomeViewModel : ObservableObject
     public void ApplyDrivers(IReadOnlyList<InstalledDriver> drivers) =>
         Apply(s => s with { Drivers = HomeSources.Summarize(_clock, drivers) });
 
+    /// <summary>A reading made in the Security tab.</summary>
+    public void ApplySecurity(IReadOnlyList<SecurityCheck> checks) =>
+        Apply(s => s with { Security = new SecurityHealth(_clock.GetUtcNow(), checks) });
+
     /// <summary>An analysis made in the Registry tab.</summary>
     public void ApplyRegistry(IReadOnlyList<RegistryIssue> issues) =>
         Apply(s => s with { Registry = HomeSources.Summarize(_clock.GetUtcNow(), issues) });
@@ -825,19 +839,8 @@ public sealed record SecurityRow(SecurityCheck Check)
     public string Detail => Check.Detail;
 
     /// <summary>Pill colour: off is red, half-on amber, unknown neutral (never alarming when Windows does not say).</summary>
-    public string Kind => Check.State switch
-    {
-        SecurityState.Good => "Good",
-        SecurityState.Warning => "Warning",
-        SecurityState.Off => "Critical",
-        _ => "Neutral",
-    };
+    public string Kind => SecurityRowViewModel.KindOf(Check.State);
 
-    public string StateText => Check.State switch
-    {
-        SecurityState.Good => T("On"),
-        SecurityState.Warning => T("Check"),
-        SecurityState.Off => T("Off"),
-        _ => T("Unknown"),
-    };
+    /// <summary>Same words as the Security tab.</summary>
+    public string StateText => SecurityRowViewModel.TextOf(Check.State);
 }

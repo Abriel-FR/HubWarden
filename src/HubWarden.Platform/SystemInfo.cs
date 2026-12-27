@@ -115,6 +115,8 @@ public sealed partial class SystemInfo : ISystemInfo
 
     public IReadOnlyList<SecurityCheck> ReadSecurity() => SecurityStatus.Read();
 
+    public SecureBootSetup ReadSecureBootSetup() => SecurityFactsReader.ReadSetup();
+
     private static string ReadOperatingSystem()
     {
         const string key = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";

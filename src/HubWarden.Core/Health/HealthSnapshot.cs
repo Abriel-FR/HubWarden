@@ -27,10 +27,17 @@ public enum SecurityState
     Warning,
     Off,
     Unknown,
+
+    /// <summary>Not on, but a choice rather than a fault: advice only, never lowers the score.</summary>
+    Optional,
 }
 
-/// <summary>One Windows protection (antivirus, firewall, automatic updates, Secure Boot, UAC) and its state.</summary>
-public sealed record SecurityCheck(string Id, string Name, SecurityState State, string Detail);
+/// <summary>One Windows protection (antivirus, firewall, Secure Boot...) and its state. Ids: <see cref="SecurityRules"/>.</summary>
+public sealed record SecurityCheck(string Id, string Name, SecurityState State, string Detail)
+{
+    /// <summary>Secure Boot is on but still uses the certificates that expired in 2026.</summary>
+    public bool OldCertificates { get; init; }
+}
 
 public sealed record SecurityHealth(DateTimeOffset CheckedAt, IReadOnlyList<SecurityCheck> Checks);
 
@@ -41,6 +48,9 @@ public interface ISystemInfo
 
     /// <summary>Asks Windows (Security Center and registry) whether its protections are on. Local only.</summary>
     IReadOnlyList<SecurityCheck> ReadSecurity();
+
+    /// <summary>What must be known before anyone turns Secure Boot on. Local, no admin rights.</summary>
+    SecureBootSetup ReadSecureBootSetup() => SecureBootSetup.Unknown;
 
     /// <summary>Current processor and graphics load (Windows performance counters, no admin). Null parts are unknown.</summary>
     LiveLoad ReadLoad() => LiveLoad.Unknown;

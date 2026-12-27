@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\src\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
     <ProjectReference Include="..\..\src\HubWarden.Modules.Cve\HubWarden.Modules.Cve.csproj" />
     <ProjectReference Include="..\..\src\HubWarden.Modules.Registry\HubWarden.Modules.Registry.csproj" />
+    <ProjectReference Include="..\..\src\HubWarden.Modules.Security\HubWarden.Modules.Security.csproj" />
   </ItemGroup>
 </Project>

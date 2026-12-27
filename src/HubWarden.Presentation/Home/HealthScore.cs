@@ -25,7 +25,7 @@ public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions
     /// </summary>
     public int? AreaScore(string tab) =>
         TabKinds.TryGetValue(tab, out var kind) && kind != "Neutral"
-            ? Math.Max(0, 100 - (2 * Actions.Where(a => a.TabId == (tab == "security" ? HealthScore.WindowsSecurity : tab)).Sum(a => a.Points)))
+            ? Math.Max(0, 100 - (2 * Actions.Where(a => a.TabId == tab).Sum(a => a.Points)))
             : null;
 }
 
@@ -37,9 +37,6 @@ public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions
 public static class HealthScore
 {
     public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(14);
-
-    /// <summary>Action target that opens the Windows Security app instead of a HubWarden tab.</summary>
-    public const string WindowsSecurity = "windows-security";
 
     public static HealthResult Compute(HealthSnapshot snapshot, DateTimeOffset now)
     {
@@ -140,11 +137,11 @@ public static class HealthScore
             {
                 var full = check.Id switch
                 {
-                    "antivirus" => 20,
-                    "firewall" => 10,
-                    "uac" => 10,
-                    "updates" => 5,
-                    "secureboot" => 4,
+                    SecurityRules.AntivirusId => 20,
+                    SecurityRules.FirewallId or SecurityRules.UacId or SecurityRules.RemoteDesktopId or SecurityRules.Smb1Id => 10,
+                    SecurityRules.EncryptionId => 6,
+                    SecurityRules.UpdatesId => 5,
+                    SecurityRules.SecureBootId or SecurityRules.TpmId or SecurityRules.MemoryIntegrityId => 4,
                     _ => 0,
                 };
                 var points = check.State switch
@@ -153,7 +150,7 @@ public static class HealthScore
                     SecurityState.Warning => full / 2,
                     _ => 0,
                 };
-                Add(actions, WindowsSecurity, T("Turn on {0}", check.Name), points);
+                Add(actions, "security", ActionFor(check), points);
             }
 
             kinds["security"] = security.Checks.Any(c => c.State == SecurityState.Off) ? "Critical"
@@ -163,6 +160,14 @@ public static class HealthScore
         var ordered = actions.OrderByDescending(a => a.Points).ToList();
         return new HealthResult(Math.Max(0, 100 - ordered.Sum(a => a.Points)), ordered, kinds, stale);
     }
+
+    private static string ActionFor(SecurityCheck check) => check switch
+    {
+        { Id: SecurityRules.RemoteDesktopId } => T("Close Remote Desktop if you do not use it"),
+        { Id: SecurityRules.Smb1Id } => T("Remove the old SMBv1 file sharing"),
+        { OldCertificates: true } => T("Renew the certificates of Secure Boot"),
+        _ => T("Turn on {0}", check.Name),
+    };
 
     private static void Add(List<HealthAction> actions, string tab, string text, int points)
     {

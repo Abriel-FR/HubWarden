@@ -12,6 +12,7 @@ using HubWarden.Modules.Disk;
 using HubWarden.Modules.Disk.Tidy;
 using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
+using HubWarden.Modules.Security;
 using HubWarden.Platform;
 using HubWarden.Presentation;
 using HubWarden.Presentation.Updates;
@@ -21,6 +22,7 @@ using HubWarden.Presentation.Drivers;
 using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Languages;
 using HubWarden.Presentation.Registry;
+using HubWarden.Presentation.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 
@@ -76,6 +78,8 @@ public partial class App : Application
         services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<DriversModule>());
         services.AddSingleton<CveModule>();
         services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<CveModule>());
+        services.AddSingleton<SecurityModule>();
+        services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<SecurityModule>());
 
         services.AddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRestorePointService, RestorePointService>();
@@ -98,6 +102,7 @@ public partial class App : Application
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<VulnerabilitiesViewModel>();
         services.AddSingleton<RegistryViewModel>();
+        services.AddSingleton<SecurityViewModel>();
         services.AddSingleton<HomeViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();

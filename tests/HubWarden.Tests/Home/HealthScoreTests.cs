@@ -53,6 +53,27 @@ public sealed class HealthScoreTests
     }
 
     [Fact]
+    public void Security_choices_and_unknown_points_never_count()
+    {
+        var checks = SecurityRules.Order.Select((id, i) => new SecurityCheck(id, id, i % 2 == 0 ? SecurityState.Optional : SecurityState.Unknown, string.Empty)).ToList();
+
+        var result = HealthScore.Compute(new HealthSnapshot(Security: new SecurityHealth(Now, checks)), Now);
+
+        Assert.Equal(100, result.Score);
+        Assert.Empty(result.Actions);
+    }
+
+    [Fact]
+    public void An_open_door_costs_half_its_weight_and_says_what_to_close()
+    {
+        var checks = new List<SecurityCheck> { new(SecurityRules.RemoteDesktopId, "Remote Desktop", SecurityState.Warning, "Open") };
+
+        var action = Assert.Single(HealthScore.Compute(new HealthSnapshot(Security: new SecurityHealth(Now, checks)), Now).Actions);
+
+        Assert.Equal(("security", 5, "Close Remote Desktop if you do not use it"), (action.TabId, action.Points, action.Text));
+    }
+
+    [Fact]
     public void To_check_items_never_count()
     {
         var result = HealthScore.Compute(
@@ -94,7 +115,7 @@ public sealed class HealthScoreTests
         var result = HealthScore.Compute(new HealthSnapshot(Security: security), Now);
 
         Assert.Equal(100 - 20 - 5, result.Score);
-        Assert.Equal(HealthScore.WindowsSecurity, result.Actions[0].TabId);
+        Assert.Equal("security", result.Actions[0].TabId);
         Assert.Equal("Turn on Antivirus", result.Actions[0].Text);
         Assert.Equal("Critical", result.TabKinds["security"]);
         Assert.True(result.AreaScore("security") < 100, "A protection turned off must lower its own sector.");

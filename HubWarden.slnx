@@ -16,6 +16,7 @@
     <Project Path="src/HubWarden.Modules.Disk/HubWarden.Modules.Disk.csproj" />
     <Project Path="src/HubWarden.Modules.Drivers/HubWarden.Modules.Drivers.csproj" />
     <Project Path="src/HubWarden.Modules.Registry/HubWarden.Modules.Registry.csproj" />
+    <Project Path="src/HubWarden.Modules.Security/HubWarden.Modules.Security.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HubWarden.Tests/HubWarden.Tests.csproj" />

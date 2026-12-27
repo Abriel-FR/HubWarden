@@ -49,16 +49,18 @@ the legend and the hover text name each family.
 - Header of a tab: the home ring in small (`Controls/AreaRing`, 64 px) with the sector of the tab lit and its score, then title and status, actions on the right.
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Scores: 0-69 critical, 70-84 warning, 85-100 good.
-- Home (`Controls/HealthChip`): a ring of five sectors (Storage, Drivers, Vulnerabilities, Registry, Windows security, clockwise from
+- Home (`Controls/HealthChip`): a ring of five sectors (Storage, Drivers, Vulnerabilities, Registry, Security, clockwise from
   12 o'clock), each filled to its score and wired to the chip in the middle, which carries the overall score. The chip is dark in both themes.
   Areas are listed on the left, the three best actions on the right. Pointing at an area brings out its sector, the chip never changes; a click opens the tab.
   Current runs along the traces only while a check runs, and never when Windows animations are off.
 - Home adapts to the window width (ultra-wide, from 1500 view px: a 1920 px screen at 100 %, or zoomed out: flaws and folders in a side column; wide: areas, ring and actions side by side; medium: actions under the ring; narrow: one column;
-  Windows security tiles wrap). No card may be cut off.
+  Security tiles wrap: six at most, the points to improve first). No card may be cut off.
+- Security: In place green, To improve amber, To fix red, Optional and Unknown grey. Optional is a choice of the user: it never counts in the score.
+  Each point says what it is, why it matters and what to know first, then opens the right Windows screen. HubWarden changes nothing there.
 
 ## Health report (exported file)
 One HTML page (`Presentation/Report/HealthReport.cs`), always in the light palette because it is made for paper (A4) too.
-- Order: score and actions, summary per tab, programs to update, devices in error, Windows security, drives, largest folders.
+- Order: score and actions, summary per tab, programs to update, devices in error, security, drives, largest folders.
 - Same words, pills, score and five-sector ring as Home. No script, link or outside file: styles and logo are inside the page.
 - Two versions: complete, and to share (no name of the PC, a program, a device or a folder; no antivirus name).
 
